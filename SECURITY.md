@@ -34,5 +34,6 @@ Every pull request and push to `main` runs, in addition to the test suite:
 - **Container image scan** (Trivy) — CRITICAL/HIGH vulnerabilities in the built `xscan` and `xscan-controller` images, fails the build on anything without an available fix.
 - **Secret scanning** (gitleaks) — catches committed credentials/API keys/tokens.
 - **Dogfooding** (`make dogfood`) — the project's own Helm chart, rendered via `helm template`, is scanned by `xscan` itself using the project's own rule set. The chart must pass its own tool's checks.
+- **OpenSSF Scorecard** ([.github/workflows/scorecard.yml](.github/workflows/scorecard.yml)) — runs weekly (and on branch-protection changes), scoring the repo's overall supply-chain security posture (branch protection, pinned dependencies, SAST/fuzzing presence, etc.). Results publish to [scorecard.dev](https://scorecard.dev/viewer/?uri=github.com/openchack/xscan) and the badge in [README.md](README.md).
 
 None of these replace human review for logic bugs or design issues — they catch the mechanical stuff so reviewers can focus on the rest.

@@ -40,6 +40,56 @@ jobs:
       - name: gosec (SAST)
         run: make sast
 
+  # Publishes the total test coverage as a shields.io endpoint badge: writes
+  # coverage.json to a dedicated orphan "badges" branch (never merged into
+  # main), which README.md's badge reads over raw.githubusercontent.com.
+  # Only on push to main, not PRs, so the badge reflects main's coverage and
+  # PRs never need push access to another branch.
+  coverage-badge:
+    name: publish coverage badge
+    runs-on: ubuntu-latest
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: compute coverage percentage
+        id: coverage
+        run: |
+          go test -count=1 -coverprofile=coverage.out ./... >/dev/null
+          pct="$(go tool cover -func=coverage.out | tail -1 | awk '{print $3}' | tr -d '%')"
+          echo "pct=$pct" >> "$GITHUB_OUTPUT"
+          color=red
+          awk -v p="$pct" 'BEGIN { exit !(p >= 80) }' && color=brightgreen
+          awk -v p="$pct" 'BEGIN { exit !(p >= 60 && p < 80) }' && color=yellow
+          echo "color=$color" >> "$GITHUB_OUTPUT"
+
+      - name: publish to the badges branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          if git ls-remote --exit-code --heads origin badges >/dev/null 2>&1; then
+            git fetch origin badges:refs/remotes/origin/badges
+            git checkout -B badges origin/badges
+          else
+            git checkout --orphan badges
+            git rm -rf . >/dev/null 2>&1 || true
+          fi
+
+          cat > coverage.json <<JSON
+          {"schemaVersion":1,"label":"coverage","message":"${{ steps.coverage.outputs.pct }}%","color":"${{ steps.coverage.outputs.color }}"}
+          JSON
+
+          git add coverage.json
+          git diff --cached --quiet || git commit -m "chore: update coverage badge [skip ci]"
+          git push origin badges
+
   helm-lint:
     name: helm lint
     runs-on: ubuntu-latest
