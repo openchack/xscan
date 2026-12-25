@@ -23,8 +23,10 @@ profile.cov
 # Locally built CLI binary (`make dev-up-cli`)
 /bin/
 
-# Host-cross-compiled controller binary for the Tilt hot-reload loop (`make tilt-up`)
-/build/
+# Host-cross-compiled controller binary for the Tilt hot-reload loop
+# (`make tilt-up`) — NOT the whole build/ directory, which also holds the
+# checked-in Dockerfiles (build/<image>/Dockerfile*).
+/build/tilt-xscan-controller
 
 # Docs site (`make docs-build`/`docs-serve`) — content/static are generated
 # by hack/gendocs from docs/*.md, public/ is Hugo's build output, the rest

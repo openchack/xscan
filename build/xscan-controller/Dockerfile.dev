@@ -1,0 +1,25 @@
+# Dev-only image for the Tilt hot-reload loop (see ../../Tiltfile). Unlike
+# the production Dockerfile, this does NOT compile Go code in-container —
+# the binary is cross-compiled on the host by Tilt's local_resource and
+# synced in via live_update. This file only builds the minimal runtime
+# around it; the production Dockerfile is untouched.
+#
+# Base is busybox, not scratch: Tilt's restart_process extension (see
+# docker_build_with_restart in the Tiltfile) layers on a `RUN ["touch", ...]`
+# step to set up its restart-watcher, which needs `touch`/`chmod` to exist
+# in the image — a truly empty scratch doesn't have them. Fine to accept
+# here since this image never ships; it's local-only, torn down with the
+# rest of the Tilt session.
+FROM alpine:latest AS certs
+RUN apk add --no-cache ca-certificates
+
+FROM busybox:stable
+COPY --from=certs /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+# live_update's tar sync unlinks-then-recreates the binary in place, which
+# needs write on the containing directory. `/` itself is the container's
+# overlayfs mountpoint, not a regular layer directory, so chown-ing it
+# doesn't stick — a real directory works fine, so the binary lives in /app
+# instead. --chown here also chowns the auto-created /app itself.
+COPY --chown=65532:65532 build/tilt-xscan-controller /app/xscan-controller
+USER 65532:65532
+ENTRYPOINT ["/app/xscan-controller"]
