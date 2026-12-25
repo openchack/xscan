@@ -20,6 +20,25 @@ profile.cov
 # Dependency directories (remove the comment below to include it)
 # vendor/
 
+# Locally built CLI binary (`make dev-up-cli`)
+/bin/
+
+# Host-cross-compiled controller binary for the Tilt hot-reload loop (`make tilt-up`)
+/build/
+
+# Docs site (`make docs-build`/`docs-serve`) — content/static are generated
+# by hack/gendocs from docs/*.md, public/ is Hugo's build output, the rest
+# is Hugo's own cache/lock state. None of it is checked in.
+/site/content/
+/site/static/
+/site/public/
+/site/resources/
+/site/.hugo_build.lock
+
+# Stray binary from running `go build ./hack/gendocs/...` directly instead
+# of `go run` — not meant to be built standalone, but easy to do by habit.
+/gendocs
+
 # Go workspace file
 go.work
 go.work.sum
@@ -30,3 +49,6 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+
+# Claude Code local config and skills
+.claude/

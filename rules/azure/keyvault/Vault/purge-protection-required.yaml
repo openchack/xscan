@@ -1,0 +1,25 @@
+title: Key Vault must enable purge protection
+description: >
+  Without purge protection, a deleted Key Vault (or its secrets/keys) can
+  be permanently purged before its soft-delete retention period expires,
+  removing any recovery window if the deletion was accidental or
+  malicious.
+severity: medium
+likelihood: low
+category: configuration
+
+resourceSelectors:
+  - provider: { family: azure, name: keyvault }
+    apiGroup: keyvault.azure.upbound.io
+    version: "*"
+    kind: Vault
+
+check:
+  path: spec.forProvider.purgeProtectionEnabled
+  operator: equals
+  value: false
+
+remediation:
+  message: 'Vault "{{ .resource.metadata.name }}" has purgeProtectionEnabled set to false.'
+  links:
+    - https://learn.microsoft.com/en-us/azure/key-vault/general/soft-delete-overview

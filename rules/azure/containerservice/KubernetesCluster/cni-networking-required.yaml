@@ -1,0 +1,25 @@
+title: AKS cluster must use Azure CNI networking
+description: >
+  Using kubenet (or no CNI plugin at all) instead of Azure CNI limits
+  Kubernetes network policy enforcement and pod-to-pod visibility, and
+  complicates integrating the cluster with existing VNet-based network
+  controls.
+severity: medium
+likelihood: medium
+category: networking
+
+resourceSelectors:
+  - provider: { family: azure, name: containerservice }
+    apiGroup: containerservice.azure.upbound.io
+    version: "*"
+    kind: KubernetesCluster
+
+check:
+  path: spec.forProvider.networkProfile.networkPlugin
+  operator: notEquals
+  value: azure
+
+remediation:
+  message: 'AKS cluster "{{ .resource.metadata.name }}" has networkProfile.networkPlugin set to "{{ .value }}" instead of "azure".'
+  links:
+    - https://learn.microsoft.com/en-us/azure/aks/concepts-network-cni-overview

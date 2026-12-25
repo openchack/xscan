@@ -1,0 +1,24 @@
+title: AKS cluster API server should not be publicly reachable
+description: >
+  An AKS cluster with privateClusterEnabled set to false exposes the
+  Kubernetes API server's endpoint on the public internet instead of
+  restricting it to a private network.
+severity: medium
+likelihood: medium
+category: network
+
+resourceSelectors:
+  - provider: { family: azure, name: containerservice }
+    apiGroup: containerservice.azure.upbound.io
+    version: "*"
+    kind: KubernetesCluster
+
+check:
+  path: spec.forProvider.privateClusterEnabled
+  operator: equals
+  value: false
+
+remediation:
+  message: 'KubernetesCluster "{{ .resource.metadata.name }}" has privateClusterEnabled set to false.'
+  links:
+    - https://learn.microsoft.com/en-us/azure/aks/private-clusters

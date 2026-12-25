@@ -1,0 +1,24 @@
+title: ClusterRole must not grant all verbs
+description: >
+  A rule with verbs set to "*" grants every possible action on the matched
+  resources, including destructive ones like delete, far beyond what most
+  roles legitimately need.
+severity: high
+likelihood: medium
+category: access-control
+
+resourceSelectors:
+  - provider: { name: kubernetes }
+    apiGroup: rbac.authorization.k8s.io
+    version: v1
+    kind: ClusterRole
+
+check:
+  path: rules[*].verbs[*]
+  operator: equals
+  value: "*"
+
+remediation:
+  message: 'ClusterRole "{{ .resource.metadata.name }}" grants all verbs ("*").'
+  links:
+    - https://kubernetes.io/docs/reference/access-authn-authz/rbac/#role-and-clusterrole

@@ -1,0 +1,185 @@
+package xscan
+
+import (
+	"bytes"
+	"strings"
+	"text/template"
+)
+
+type Violation struct {
+	RuleID     string `json:"ruleId"`
+	Severity   string `json:"severity"`
+	Likelihood string `json:"likelihood"`
+	Message    string `json:"message"`
+	// Acknowledged, AckReason and AckLink are never set by Evaluate — they
+	// exist purely for the Controller's HTTP layer (see
+	// cmd/xscan-controller/http.go), which annotates a copy of each
+	// violation at read time against its current exceptions. Every
+	// CLI-produced violation leaves these at their zero value, so they're
+	// omitted from JSON output entirely (omitempty) and this is a purely
+	// additive change for the engine/CLI.
+	Acknowledged bool   `json:"acknowledged,omitempty"`
+	AckReason    string `json:"ackReason,omitempty"`
+	AckLink      string `json:"ackLink,omitempty"`
+}
+
+// Report is the result of scanning one or more resources: every violation
+// found, plus an overall score pipelines can gate merges on.
+type Report struct {
+	Violations []Violation `json:"violations"`
+	Score      int         `json:"score"`
+}
+
+// impactWeight ranks severity (OWASP Risk Rating's "Impact" axis). Unknown
+// severities rank 0.
+var impactWeight = map[string]int{
+	"critical": 5,
+	"high":     4,
+	"medium":   3,
+	"low":      2,
+	"info":     1,
+}
+
+// likelihoodWeight ranks a rule's likelihood (OWASP Risk Rating's
+// "Likelihood" axis: how often/easily this class of issue is actually
+// exploited or occurs). A rule that doesn't set likelihood is treated as
+// "medium" so existing rules keep scoring without changes.
+var likelihoodWeight = map[string]int{
+	"high":   3,
+	"medium": 2,
+	"low":    1,
+}
+
+const defaultLikelihoodWeight = 2 // "medium"
+
+// IsKnownSeverity reports whether s is one of the recognized severity levels.
+func IsKnownSeverity(s string) bool {
+	_, ok := impactWeight[s]
+	return ok
+}
+
+// SeverityMeetsThreshold reports whether severity is at least as severe as
+// threshold, ranked by the same weights used for scoring. False if either
+// value is unrecognized.
+func SeverityMeetsThreshold(severity, threshold string) bool {
+	sevWeight, ok1 := impactWeight[severity]
+	threshWeight, ok2 := impactWeight[threshold]
+	return ok1 && ok2 && sevWeight >= threshWeight
+}
+
+// riskWeight is OWASP Risk Rating's Risk = Impact x Likelihood, applied to a
+// single violation.
+func riskWeight(v Violation) int {
+	lw, ok := likelihoodWeight[v.Likelihood]
+	if !ok {
+		lw = defaultLikelihoodWeight
+	}
+	return impactWeight[v.Severity] * lw
+}
+
+func NewReport(violations []Violation) Report {
+	score := 100
+	for _, v := range violations {
+		score -= riskWeight(v)
+	}
+	if score < 0 {
+		score = 0
+	}
+	if violations == nil {
+		violations = []Violation{}
+	}
+	return Report{Violations: violations, Score: score}
+}
+
+// Evaluate matches rule's resourceSelectors against resource and returns one
+// Violation per value that satisfies the rule's check.
+func Evaluate(rule *Rule, resource Resource) []Violation {
+	group, version := splitAPIVersion(toString(resource["apiVersion"]))
+	kind := toString(resource["kind"])
+
+	var violations []Violation
+	for _, sel := range rule.ResourceSelectors {
+		if !selectorMatches(sel, group, version, kind) {
+			continue
+		}
+
+		root := resolveBase(resource, sel.BasePath)
+		if root == nil || !guardPasses(root, sel.When) {
+			continue
+		}
+
+		matches := resolvePath(root, rule.Check.Path)
+		for _, v := range matchOperator(matches, rule.Check.Operator, rule.Check.Value) {
+			violations = append(violations, Violation{
+				RuleID:     rule.ID,
+				Severity:   rule.Severity,
+				Likelihood: rule.Likelihood,
+				Message:    renderMessage(rule.Remediation.Message, v, resource),
+			})
+		}
+	}
+	return violations
+}
+
+func selectorMatches(sel ResourceSelector, group, version, kind string) bool {
+	if sel.ApiGroup != group {
+		return false
+	}
+	if sel.Version != "*" && sel.Version != version {
+		return false
+	}
+	return sel.Kind == kind
+}
+
+func resolveBase(resource Resource, basePath string) interface{} {
+	if basePath == "" {
+		return resource
+	}
+	vals := resolvePath(resource, basePath)
+	if len(vals) == 0 {
+		return nil
+	}
+	return vals[0]
+}
+
+func guardPasses(root interface{}, when []Condition) bool {
+	for _, cond := range when {
+		vals := resolvePath(root, cond.Path)
+		if len(matchOperator(vals, cond.Operator, cond.Value)) == 0 {
+			return false
+		}
+	}
+	return true
+}
+
+func splitAPIVersion(apiVersion string) (group, version string) {
+	if i := strings.LastIndex(apiVersion, "/"); i >= 0 {
+		return apiVersion[:i], apiVersion[i+1:]
+	}
+	return "", apiVersion
+}
+
+func renderMessage(tmpl string, value interface{}, resource Resource) string {
+	t, err := template.New("remediation").Parse(tmpl)
+	if err != nil {
+		return sanitizeMessage(tmpl)
+	}
+	var buf bytes.Buffer
+	ctx := map[string]interface{}{"value": value, "resource": resource}
+	if err := t.Execute(&buf, ctx); err != nil {
+		return sanitizeMessage(tmpl)
+	}
+	return sanitizeMessage(buf.String())
+}
+
+// sanitizeMessage strips carriage returns and newlines from a rendered
+// message. value/resource (interpolated above) come straight from the
+// scanned resource with no validation — a field like a container image tag
+// or an annotation can legally contain "\n" — so without this, a crafted
+// manifest could inject fake log lines wherever Violation.Message is later
+// written to a plain-text stream (the CLI's text output, the Controller's
+// stdout log line in cmd/xscan-controller/main.go). JSON output already
+// escapes control characters on its own and isn't affected either way.
+func sanitizeMessage(s string) string {
+	return strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ").Replace(s)
+}

@@ -1,0 +1,87 @@
+package main
+
+import (
+	"context"
+	"regexp"
+
+	xscan "github.com/openchack/xscan"
+	corev1 "k8s.io/api/core/v1"
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"k8s.io/apimachinery/pkg/labels"
+	"k8s.io/apimachinery/pkg/runtime/schema"
+	"k8s.io/apimachinery/pkg/types"
+	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+)
+
+// PodGVK is a convenience GVK for tests (see reconciler_integration_test.go).
+// Production watches every GVK any loaded rule targets, discovered
+// dynamically at startup (see discover.go) — a Reconciler is just configured
+// with one GVK at a time, Pod being the one tests exercise most.
+var PodGVK = schema.GroupVersionKind{Group: "", Version: "v1", Kind: "Pod"}
+
+// Reconciler evaluates every reconciled object of the configured GVK against
+// a fixed rule set and reports any violations via OnViolations. It fetches
+// the object as unstructured rather than a typed Go struct so it composes
+// directly with the engine's Resource type (map[string]interface{}) and
+// works for any GVK, including CRDs, without a rewrite.
+type Reconciler struct {
+	client.Client
+	GVK schema.GroupVersionKind
+	// NamespaceRegex, if set, restricts reconciliation to namespaces whose
+	// name matches. Nil means no filtering (every namespace is watched).
+	NamespaceRegex *regexp.Regexp
+	// NamespaceLabelSelector, if set, restricts reconciliation to namespaces
+	// whose Namespace *object* has matching labels — distinct from
+	// NamespaceRegex, which only looks at the name. Checking it costs an
+	// extra Get per reconcile.
+	NamespaceLabelSelector labels.Selector
+	Rules                  []*xscan.Rule
+	// OnResult is called on every reconcile, even when there are zero
+	// violations (object is clean, or was deleted). That's deliberate: a
+	// Store keyed by NamespacedName relies on the unconditional call to
+	// clear a stale entry once an object stops violating anything.
+	OnResult func(name types.NamespacedName, violations []xscan.Violation)
+}
+
+func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
+	if r.NamespaceRegex != nil && !r.NamespaceRegex.MatchString(req.Namespace) {
+		return ctrl.Result{}, nil
+	}
+
+	if r.NamespaceLabelSelector != nil {
+		var ns corev1.Namespace
+		if err := r.Get(ctx, types.NamespacedName{Name: req.Namespace}, &ns); err != nil {
+			if apierrors.IsNotFound(err) {
+				return ctrl.Result{}, nil
+			}
+			return ctrl.Result{}, err
+		}
+		if !r.NamespaceLabelSelector.Matches(labels.Set(ns.Labels)) {
+			return ctrl.Result{}, nil
+		}
+	}
+
+	var obj unstructured.Unstructured
+	obj.SetGroupVersionKind(r.GVK)
+
+	var violations []xscan.Violation
+	if err := r.Get(ctx, req.NamespacedName, &obj); err != nil {
+		if !apierrors.IsNotFound(err) {
+			return ctrl.Result{}, err
+		}
+		// Object gone: report zero violations rather than returning early,
+		// so OnResult still fires and any stored result for it gets cleared.
+	} else {
+		for _, rule := range r.Rules {
+			violations = append(violations, xscan.Evaluate(rule, obj.Object)...)
+		}
+	}
+
+	if r.OnResult != nil {
+		r.OnResult(req.NamespacedName, violations)
+	}
+
+	return ctrl.Result{}, nil
+}

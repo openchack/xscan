@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "xscan-controller.fullname" . }}
+  labels:
+    {{- include "xscan-controller.labels" . | nindent 4 }}
+spec:
+  selector:
+    {{- include "xscan-controller.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: report
+      port: {{ .Values.reportPort }}
+      targetPort: report

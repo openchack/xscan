@@ -1,0 +1,59 @@
+package xscan
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"io"
+
+	"gopkg.in/yaml.v3"
+)
+
+// Resource is a parsed Kubernetes/Crossplane object. Defined as an alias
+// (not a distinct type) so it interchanges freely with map[string]interface{}
+// values produced while walking a resource in path.go/operator.go.
+type Resource = map[string]interface{}
+
+// ResourceNamespaceName returns resource's metadata.namespace and
+// metadata.name (either may be "" if absent — e.g. a cluster-scoped kind
+// has no namespace).
+func ResourceNamespaceName(resource Resource) (namespace, name string) {
+	if vals := resolvePath(resource, "metadata.namespace"); len(vals) > 0 {
+		namespace, _ = vals[0].(string)
+	}
+	if vals := resolvePath(resource, "metadata.name"); len(vals) > 0 {
+		name, _ = vals[0].(string)
+	}
+	return namespace, name
+}
+
+func ParseResource(data []byte) (Resource, error) {
+	var res Resource
+	if err := yaml.Unmarshal(data, &res); err != nil {
+		return nil, fmt.Errorf("parse resource: %w", err)
+	}
+	return res, nil
+}
+
+// ParseResources parses a multi-document YAML file (documents separated by
+// "---"), skipping empty documents. This is what manifest files scanned from
+// disk go through, since a single file commonly holds several objects.
+func ParseResources(data []byte) ([]Resource, error) {
+	dec := yaml.NewDecoder(bytes.NewReader(data))
+
+	var resources []Resource
+	for {
+		var res Resource
+		if err := dec.Decode(&res); err != nil {
+			if errors.Is(err, io.EOF) {
+				break
+			}
+			return nil, fmt.Errorf("parse resource: %w", err)
+		}
+		if res == nil {
+			continue
+		}
+		resources = append(resources, res)
+	}
+	return resources, nil
+}

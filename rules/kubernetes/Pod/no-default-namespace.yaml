@@ -1,0 +1,25 @@
+title: Resource should not be deployed to the default namespace
+description: >
+  The default namespace has no dedicated RBAC, network policy, or resource
+  quota scoping of its own — deploying workloads there makes it harder to
+  apply least-privilege controls and easy to mix unrelated workloads
+  together by accident.
+severity: low
+likelihood: low
+category: access-control
+
+resourceSelectors:
+  - provider: { name: kubernetes }
+    apiGroup: ""
+    version: v1
+    kind: Pod
+
+check:
+  path: metadata.namespace
+  operator: equals
+  value: "default"
+
+remediation:
+  message: 'Pod "{{ .resource.metadata.name }}" is deployed to the default namespace.'
+  links:
+    - https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/

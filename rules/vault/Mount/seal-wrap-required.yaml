@@ -1,0 +1,25 @@
+title: Secrets mount should enable seal wrap
+description: >
+  Seal wrap encrypts a mount's values an extra time using the seal's
+  (e.g. HSM or KMS) key, so that even a leaked storage backend doesn't
+  expose plaintext secrets without also compromising the seal. Leaving
+  it disabled relies solely on Vault's own barrier encryption.
+severity: low
+likelihood: low
+category: encryption
+
+resourceSelectors:
+  - provider: { name: vault }
+    apiGroup: vault.vault.m.upbound.io
+    version: v1alpha1
+    kind: Mount
+
+check:
+  path: spec.forProvider.sealWrap
+  operator: equals
+  value: false
+
+remediation:
+  message: 'Mount "{{ .resource.metadata.name }}" has sealWrap set to false.'
+  links:
+    - https://developer.hashicorp.com/vault/docs/enterprise/sealwrap

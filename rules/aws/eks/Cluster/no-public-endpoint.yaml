@@ -1,0 +1,24 @@
+title: EKS cluster API endpoint must not be publicly accessible
+description: >
+  An EKS cluster with vpcConfig.endpointPublicAccess set to true exposes
+  the Kubernetes API server to the internet, rather than only to clients
+  within the VPC (or over VPN/Direct Connect).
+severity: high
+likelihood: medium
+category: network
+
+resourceSelectors:
+  - provider: { family: aws, name: eks }
+    apiGroup: eks.aws.upbound.io
+    version: "*"
+    kind: Cluster
+
+check:
+  path: spec.forProvider.vpcConfig[*].endpointPublicAccess
+  operator: equals
+  value: true
+
+remediation:
+  message: 'Cluster "{{ .resource.metadata.name }}" has vpcConfig.endpointPublicAccess set to true.'
+  links:
+    - https://docs.aws.amazon.com/eks/latest/userguide/cluster-endpoint.html

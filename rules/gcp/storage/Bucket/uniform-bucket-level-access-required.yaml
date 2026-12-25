@@ -1,0 +1,24 @@
+title: GCS bucket must enable uniform bucket-level access
+description: >
+  Without uniform bucket-level access, object-level ACLs can grant access
+  that bypasses the bucket's IAM policy, making it harder to reason about
+  who can actually read or write objects in the bucket.
+severity: medium
+likelihood: medium
+category: access-control
+
+resourceSelectors:
+  - provider: { family: gcp, name: storage }
+    apiGroup: storage.gcp.upbound.io
+    version: "*"
+    kind: Bucket
+
+check:
+  path: spec.forProvider.uniformBucketLevelAccess
+  operator: equals
+  value: false
+
+remediation:
+  message: 'Bucket "{{ .resource.metadata.name }}" has uniformBucketLevelAccess set to false.'
+  links:
+    - https://cloud.google.com/storage/docs/uniform-bucket-level-access

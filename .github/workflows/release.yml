@@ -1,0 +1,79 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  packages: write
+  id-token: write   # required for cosign keyless (OIDC) signing
+
+jobs:
+  release:
+    name: build, sign, and publish
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        image: [xscan, xscan-controller]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: derive version from tag
+        id: version
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          # A semver pre-release identifier (the "-alpha.1" in "0.1.0-alpha.1")
+          # must never become :latest — that tag is what CI pipeline examples
+          # and the Helm chart's default image.tag effectively point users
+          # at, and it's supposed to mean "the latest stable release."
+          if [[ "$version" == *-* ]]; then
+            echo "is_prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "is_prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: build
+        run: |
+          tags=(-t "ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}:${{ steps.version.outputs.version }}")
+          if [ "${{ steps.version.outputs.is_prerelease }}" = "false" ]; then
+            tags+=(-t "ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}:latest")
+          fi
+          docker build -f build/${{ matrix.image }}/Dockerfile "${tags[@]}" .
+
+      - name: push
+        run: docker push --all-tags ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
+
+      - name: generate SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          image: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}:${{ steps.version.outputs.version }}
+          format: spdx-json
+          output-file: ${{ matrix.image }}-sbom.spdx.json
+
+      - uses: sigstore/cosign-installer@v3
+
+      # Keyless signing: cosign resolves the tag to its digest and signs
+      # that, using GitHub Actions' own OIDC token as the identity — no
+      # signing key to generate, store, or rotate.
+      - name: sign image
+        run: cosign sign --yes ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}:${{ steps.version.outputs.version }}
+
+      - name: attest SBOM
+        run: |
+          cosign attest --yes \
+            --predicate ${{ matrix.image }}-sbom.spdx.json \
+            --type spdxjson \
+            ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}:${{ steps.version.outputs.version }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.image }}-sbom
+          path: ${{ matrix.image }}-sbom.spdx.json

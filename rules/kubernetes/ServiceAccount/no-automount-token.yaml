@@ -1,0 +1,24 @@
+title: ServiceAccount must not automount its token by default
+description: >
+  A ServiceAccount with automountServiceAccountToken set to true mounts an
+  API credential into every Pod that uses it by default, even Pods that
+  never need to call the Kubernetes API.
+severity: medium
+likelihood: medium
+category: access-control
+
+resourceSelectors:
+  - provider: { name: kubernetes }
+    apiGroup: ""
+    version: v1
+    kind: ServiceAccount
+
+check:
+  path: automountServiceAccountToken
+  operator: equals
+  value: true
+
+remediation:
+  message: 'ServiceAccount "{{ .resource.metadata.name }}" has automountServiceAccountToken set to true.'
+  links:
+    - https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/#opt-out-of-api-credential-automounting

@@ -1,0 +1,24 @@
+title: RDS instance must enable encryption at rest
+description: >
+  An RDS instance with storageEncrypted set to false stores its data
+  (and automated backups/snapshots) unencrypted, exposing it to anyone
+  who gains access to the underlying storage.
+severity: high
+likelihood: medium
+category: encryption
+
+resourceSelectors:
+  - provider: { family: aws, name: rds }
+    apiGroup: rds.aws.upbound.io
+    version: "*"
+    kind: Instance
+
+check:
+  path: spec.forProvider.storageEncrypted
+  operator: equals
+  value: false
+
+remediation:
+  message: 'Instance "{{ .resource.metadata.name }}" has storageEncrypted set to false.'
+  links:
+    - https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Overview.Encryption.html

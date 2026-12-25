@@ -1,0 +1,27 @@
+title: LoadBalancer Service should restrict source IP ranges
+description: >
+  A LoadBalancer Service with no loadBalancerSourceRanges accepts traffic
+  from any source IP, exposing whatever ports it publishes to the entire
+  internet.
+severity: medium
+likelihood: medium
+category: network
+
+resourceSelectors:
+  - provider: { name: kubernetes }
+    apiGroup: ""
+    version: v1
+    kind: Service
+    when:
+      - path: spec.type
+        operator: equals
+        value: LoadBalancer
+
+check:
+  path: spec.loadBalancerSourceRanges
+  operator: notExists
+
+remediation:
+  message: 'Service "{{ .resource.metadata.name }}" is of type LoadBalancer but does not set spec.loadBalancerSourceRanges.'
+  links:
+    - https://kubernetes.io/docs/concepts/services-networking/service/#loadbalancer

@@ -1,0 +1,23 @@
+title: Compute instance must not have a public IP
+description: >
+  A network interface with an accessConfig block assigns the instance an
+  external, internet-routable IP address, exposing it directly to the
+  internet instead of keeping it reachable only over a private network.
+severity: medium
+likelihood: medium
+category: network
+
+resourceSelectors:
+  - provider: { family: gcp, name: compute }
+    apiGroup: compute.gcp.upbound.io
+    version: "*"
+    kind: Instance
+
+check:
+  path: spec.forProvider.networkInterface[*].accessConfig[*]
+  operator: exists
+
+remediation:
+  message: 'Instance "{{ .resource.metadata.name }}" has a network interface with an accessConfig (public IP).'
+  links:
+    - https://cloud.google.com/compute/docs/ip-addresses#externaladdresses

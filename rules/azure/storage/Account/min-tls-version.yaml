@@ -1,0 +1,24 @@
+title: Storage account must require a modern minimum TLS version
+description: >
+  Allowing TLS 1.0 or 1.1 as the minimum accepted protocol version
+  permits clients to negotiate connections using outdated, weaker TLS
+  versions with known cryptographic weaknesses.
+severity: high
+likelihood: medium
+category: encryption
+
+resourceSelectors:
+  - provider: { family: azure, name: storage }
+    apiGroup: storage.azure.upbound.io
+    version: "*"
+    kind: Account
+
+check:
+  path: spec.forProvider.minTlsVersion
+  operator: in
+  value: ["TLS1_0", "TLS1_1"]
+
+remediation:
+  message: 'Account "{{ .resource.metadata.name }}" has minTlsVersion set to "{{ .value }}".'
+  links:
+    - https://learn.microsoft.com/en-us/azure/storage/common/transport-layer-security-configure-minimum-version

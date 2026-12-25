@@ -1,0 +1,24 @@
+title: Pod must not use the host network namespace
+description: >
+  A Pod with hostNetwork set to true shares the host's network namespace,
+  exposing host network interfaces and bypassing Kubernetes network
+  policies entirely.
+severity: high
+likelihood: low
+category: privilege-escalation
+
+resourceSelectors:
+  - provider: { name: kubernetes }
+    apiGroup: ""
+    version: v1
+    kind: Pod
+
+check:
+  path: spec.hostNetwork
+  operator: equals
+  value: true
+
+remediation:
+  message: 'Pod "{{ .resource.metadata.name }}" has hostNetwork set to true.'
+  links:
+    - https://kubernetes.io/docs/concepts/security/pod-security-standards/

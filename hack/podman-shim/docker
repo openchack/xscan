@@ -1,0 +1,7 @@
+#!/bin/sh
+# kind's podman provider still shells out to a binary literally named
+# "docker" for some image operations (known bug:
+# https://github.com/kubernetes-sigs/kind/issues/2760), even when podman is
+# correctly detected otherwise. This shim exists so PATH can point kind at
+# podman under the name it's looking for, without a system-wide symlink.
+exec podman "$@"

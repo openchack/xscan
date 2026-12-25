@@ -1,0 +1,6 @@
+apiVersion: v2
+name: xscan-controller
+description: In-cluster continuous security scanner for Kubernetes/Crossplane resources (xscan Controller)
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

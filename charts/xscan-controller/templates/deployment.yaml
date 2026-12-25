@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "xscan-controller.fullname" . }}
+  labels:
+    {{- include "xscan-controller.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "xscan-controller.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "xscan-controller.selectorLabels" . | nindent 8 }}
+    spec:
+      serviceAccountName: {{ include "xscan-controller.fullname" . }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: xscan-controller
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args:
+            - -health-addr=:{{ .Values.healthPort }}
+            - -report-addr=:{{ .Values.reportPort }}
+            {{- if .Values.namespaceRegex }}
+            - -namespace-regex={{ .Values.namespaceRegex }}
+            {{- end }}
+            {{- if .Values.namespaceLabelSelector }}
+            - -namespace-label-selector={{ .Values.namespaceLabelSelector }}
+            {{- end }}
+            {{- if .Values.apiGroupRegex }}
+            - -apigroup-regex={{ .Values.apiGroupRegex }}
+            {{- end }}
+            {{- if .Values.exceptions.configMapSelector }}
+            - -exceptions-configmap-selector={{ .Values.exceptions.configMapSelector }}
+            - -exceptions-namespace={{ .Release.Namespace }}
+            {{- end }}
+            {{- if .Values.exceptions.affectScore }}
+            - -exceptions-affect-score=true
+            {{- end }}
+            {{- if .Values.otel.endpoint }}
+            - -otel-endpoint={{ .Values.otel.endpoint }}
+            - -otel-export-interval={{ .Values.otel.exportInterval }}
+            {{- end }}
+          ports:
+            - name: report
+              containerPort: {{ .Values.reportPort }}
+            - name: health
+              containerPort: {{ .Values.healthPort }}
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: health
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: health
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: {{ .Values.readOnlyRootFilesystem }}
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}

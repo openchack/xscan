@@ -1,0 +1,23 @@
+title: Pod must not share the host's process namespace
+description: >
+  A Pod with hostPID set to true can see and interact with every process
+  running on the host, including those outside any container.
+severity: high
+likelihood: low
+category: privilege-escalation
+
+resourceSelectors:
+  - provider: { name: kubernetes }
+    apiGroup: ""
+    version: v1
+    kind: Pod
+
+check:
+  path: spec.hostPID
+  operator: equals
+  value: true
+
+remediation:
+  message: 'Pod "{{ .resource.metadata.name }}" has hostPID set to true.'
+  links:
+    - https://kubernetes.io/docs/concepts/security/pod-security-standards/

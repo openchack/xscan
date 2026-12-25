@@ -1,0 +1,74 @@
+{
+  "score": 54,
+  "results": [
+    {
+      "namespace": "payments",
+      "name": "api",
+      "violations": [
+        {
+          "ruleId": "kubernetes/Pod/no-privileged-container",
+          "severity": "critical",
+          "likelihood": "high",
+          "message": "Container \"api\" in Pod \"api\" runs privileged."
+        },
+        {
+          "ruleId": "kubernetes/Pod/no-automount-service-account-token",
+          "severity": "medium",
+          "likelihood": "medium",
+          "message": "Pod \"api\" automounts its ServiceAccount token.",
+          "acknowledged": true,
+          "ackReason": "A sidecar reads the token for an internal auth check; tracked in PLAT-4821.",
+          "ackLink": "https://example.atlassian.net/browse/PLAT-4821"
+        }
+      ]
+    },
+    {
+      "namespace": "network",
+      "name": "bastion-sg",
+      "violations": [
+        {
+          "ruleId": "aws/ec2/SecurityGroupIngressRule/no-public-ssh-ingress",
+          "severity": "critical",
+          "likelihood": "high",
+          "message": "SecurityGroupIngressRule \"bastion-sg\" allows SSH ingress from 0.0.0.0/0."
+        }
+      ]
+    },
+    {
+      "namespace": "crossplane-system",
+      "name": "default",
+      "violations": [
+        {
+          "ruleId": "azure/ProviderConfig/no-static-credentials",
+          "severity": "high",
+          "likelihood": "medium",
+          "message": "ProviderConfig \"default\" uses credentials.source \"Secret\" instead of workload identity (InjectedIdentity)."
+        }
+      ]
+    },
+    {
+      "namespace": "data",
+      "name": "exports-bucket",
+      "violations": [
+        {
+          "ruleId": "gcp/storage/Bucket/uniform-bucket-level-access-required",
+          "severity": "medium",
+          "likelihood": "medium",
+          "message": "Bucket \"exports-bucket\" has uniformBucketLevelAccess set to false."
+        }
+      ]
+    },
+    {
+      "namespace": "web",
+      "name": "frontend",
+      "violations": [
+        {
+          "ruleId": "kubernetes/Pod/no-latest-tag",
+          "severity": "medium",
+          "likelihood": "medium",
+          "message": "Container \"frontend\" in Pod \"frontend\" uses the \"latest\" tag."
+        }
+      ]
+    }
+  ]
+}

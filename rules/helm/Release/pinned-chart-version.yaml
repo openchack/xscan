@@ -1,0 +1,23 @@
+title: Helm chart version must be pinned
+description: >
+  Leaving chart.version unset resolves to the latest chart version at
+  install/upgrade time, making releases non-reproducible and prone to
+  unexpected upgrades.
+severity: medium
+likelihood: low
+category: versioning
+
+resourceSelectors:
+  - provider: { name: helm }
+    apiGroup: helm.crossplane.io
+    version: "*"
+    kind: Release
+
+check:
+  path: spec.forProvider.chart.version
+  operator: notExists
+
+remediation:
+  message: 'Release "{{ .resource.metadata.name }}" does not pin spec.forProvider.chart.version.'
+  links:
+    - https://docs.crossplane.io/latest/concepts/managed-resources/

@@ -1,0 +1,24 @@
+title: GKE cluster must enable private nodes
+description: >
+  A GKE cluster with privateClusterConfig.enablePrivateNodes set to
+  false assigns its nodes external IP addresses, exposing them directly
+  to the internet instead of keeping node traffic on a private network.
+severity: high
+likelihood: medium
+category: network
+
+resourceSelectors:
+  - provider: { family: gcp, name: container }
+    apiGroup: container.gcp.upbound.io
+    version: "*"
+    kind: Cluster
+
+check:
+  path: spec.forProvider.privateClusterConfig[*].enablePrivateNodes
+  operator: equals
+  value: false
+
+remediation:
+  message: 'Cluster "{{ .resource.metadata.name }}" has privateClusterConfig.enablePrivateNodes set to false.'
+  links:
+    - https://cloud.google.com/kubernetes-engine/docs/how-to/private-clusters

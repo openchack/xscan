@@ -1,0 +1,23 @@
+title: S3 Bucket must not use a public-read ACL
+description: >
+  A publicly readable bucket ACL exposes objects to anyone on the internet
+  unless overridden by an explicit bucket policy.
+severity: high
+likelihood: high
+category: access-control
+
+resourceSelectors:
+  - provider: { family: aws, name: s3 }
+    apiGroup: s3.aws.upbound.io
+    version: "*"
+    kind: Bucket
+
+check:
+  path: spec.forProvider.acl
+  operator: in
+  value: ["public-read", "public-read-write"]
+
+remediation:
+  message: 'Bucket "{{ .resource.metadata.name }}" has ACL "{{ .value }}", which allows public access.'
+  links:
+    - https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html

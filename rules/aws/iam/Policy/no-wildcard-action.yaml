@@ -1,0 +1,28 @@
+title: IAM policy must not grant wildcard actions
+description: >
+  A policy statement with Action set to "*" grants every IAM action
+  across every service it's scoped to, far beyond what almost any policy
+  should allow. This is a regex heuristic over the raw policy JSON string
+  (spec.forProvider.policy), not a structural parse of the document, so
+  it can miss equivalent wildcards expressed differently (e.g. within an
+  array of actions) or, rarely, false-positive on a resource whose
+  unrelated fields happen to match the pattern.
+severity: critical
+likelihood: medium
+category: access-control
+
+resourceSelectors:
+  - provider: { family: aws, name: iam }
+    apiGroup: iam.aws.upbound.io
+    version: "*"
+    kind: Policy
+
+check:
+  path: spec.forProvider.policy
+  operator: matches
+  value: '"Action"\s*:\s*"\*"'
+
+remediation:
+  message: 'Policy "{{ .resource.metadata.name }}" grants a wildcard ("*") action.'
+  links:
+    - https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html#grant-least-privilege

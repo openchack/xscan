@@ -1,0 +1,24 @@
+title: Storage account must require HTTPS traffic
+description: >
+  A Storage Account with enableHttpsTrafficOnly set to false accepts
+  plain HTTP connections, exposing requests and responses to
+  interception on the network.
+severity: high
+likelihood: medium
+category: encryption
+
+resourceSelectors:
+  - provider: { family: azure, name: storage }
+    apiGroup: storage.azure.upbound.io
+    version: "*"
+    kind: Account
+
+check:
+  path: spec.forProvider.enableHttpsTrafficOnly
+  operator: equals
+  value: false
+
+remediation:
+  message: 'Account "{{ .resource.metadata.name }}" has enableHttpsTrafficOnly set to false.'
+  links:
+    - https://learn.microsoft.com/en-us/azure/storage/common/storage-require-secure-transfer

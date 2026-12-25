@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/openchack/xscan/schemas/rule.schema.json",
+  "title": "xscan rule",
+  "description": "A single xscan rule file under rules/. See docs/rule-schema.md for the full reference.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["title", "severity", "resourceSelectors", "check"],
+  "properties": {
+    "title": {
+      "type": "string",
+      "description": "Short, human-readable summary."
+    },
+    "description": {
+      "type": "string",
+      "description": "Longer explanation of the issue and why it matters."
+    },
+    "severity": {
+      "$ref": "#/$defs/severity",
+      "description": "Impact if exploited."
+    },
+    "likelihood": {
+      "$ref": "#/$defs/likelihood",
+      "description": "How often/easily this class of issue is actually exploited or occurs. Defaults to \"medium\" if omitted."
+    },
+    "category": {
+      "type": "string",
+      "description": "Free-text grouping, e.g. \"access-control\", \"images\", \"versioning\"."
+    },
+    "resourceSelectors": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/resourceSelector" }
+    },
+    "check": {
+      "$ref": "#/$defs/condition",
+      "description": "The condition that, if it matches, is a violation."
+    },
+    "remediation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "message": {
+          "type": "string",
+          "description": "Go text/template string. Available fields: .value, .resource."
+        },
+        "links": {
+          "type": "array",
+          "items": { "type": "string", "format": "uri" }
+        }
+      }
+    },
+    "references": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source", "id"],
+        "properties": {
+          "source": { "type": "string" },
+          "id": { "type": "string" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "severity": {
+      "type": "string",
+      "enum": ["critical", "high", "medium", "low", "info"]
+    },
+    "likelihood": {
+      "type": "string",
+      "enum": ["high", "medium", "low"]
+    },
+    "operator": {
+      "type": "string",
+      "enum": ["equals", "notEquals", "matches", "notMatches", "in", "notIn", "exists", "notExists"]
+    },
+    "condition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "operator"],
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Dot-separated path, e.g. spec.containers[*].image. [*] expands every array element, [N] selects one index."
+        },
+        "operator": { "$ref": "#/$defs/operator" },
+        "value": {
+          "description": "Scalar for equals/notEquals/matches/notMatches; a list for in/notIn; omitted for exists/notExists."
+        }
+      }
+    },
+    "resourceSelector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["apiGroup", "version", "kind"],
+      "properties": {
+        "provider": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "family": {
+              "type": "string",
+              "description": "Optional. Provider family (e.g. \"aws\") for providers split into family + sub-provider packages."
+            },
+            "name": {
+              "type": "string",
+              "description": "Provider name (e.g. \"s3\", \"kubernetes\", \"helm\", \"core\")."
+            }
+          }
+        },
+        "apiGroup": {
+          "type": "string",
+          "description": "The resource's API group. Empty string for core Kubernetes types."
+        },
+        "version": {
+          "type": "string",
+          "description": "A specific version (e.g. \"v1beta1\"), or \"*\" to match any version."
+        },
+        "kind": {
+          "type": "string",
+          "description": "The resource kind, e.g. \"Pod\", \"Bucket\"."
+        },
+        "basePath": {
+          "type": "string",
+          "description": "Optional. Re-roots path evaluation into a nested field, e.g. spec.forProvider.manifest."
+        },
+        "when": {
+          "type": "array",
+          "description": "Guard conditions (ANDed), relative to basePath, evaluated before check runs.",
+          "items": { "$ref": "#/$defs/condition" }
+        }
+      }
+    }
+  }
+}

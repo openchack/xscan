@@ -1,0 +1,25 @@
+title: ClusterRoleBinding must not bind to cluster-admin
+description: >
+  cluster-admin grants unrestricted access to every resource in the
+  cluster. Binding a subject to it directly bypasses least-privilege RBAC
+  entirely and makes that subject's compromise equivalent to a full
+  cluster compromise.
+severity: critical
+likelihood: medium
+category: access-control
+
+resourceSelectors:
+  - provider: { name: kubernetes }
+    apiGroup: rbac.authorization.k8s.io
+    version: v1
+    kind: ClusterRoleBinding
+
+check:
+  path: roleRef.name
+  operator: equals
+  value: "cluster-admin"
+
+remediation:
+  message: 'ClusterRoleBinding "{{ .resource.metadata.name }}" binds to cluster-admin.'
+  links:
+    - https://kubernetes.io/docs/reference/access-authn-authz/rbac/#user-facing-roles

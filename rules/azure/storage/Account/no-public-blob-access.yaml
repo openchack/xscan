@@ -1,0 +1,24 @@
+title: Storage Account must not allow public blob/container access
+description: >
+  Allowing nested items (blobs, containers) to be made public means anyone
+  can enable anonymous read access to individual containers without further
+  account-level controls — a common source of accidental data exposure.
+severity: high
+likelihood: medium
+category: access-control
+
+resourceSelectors:
+  - provider: { family: azure, name: storage }
+    apiGroup: storage.azure.upbound.io
+    version: "*"
+    kind: Account
+
+check:
+  path: spec.forProvider.allowNestedItemsToBePublic
+  operator: equals
+  value: true
+
+remediation:
+  message: 'Storage Account "{{ .resource.metadata.name }}" has allowNestedItemsToBePublic set to true.'
+  links:
+    - https://learn.microsoft.com/en-us/azure/storage/blobs/anonymous-read-access-configure

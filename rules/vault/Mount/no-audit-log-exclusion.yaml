@@ -1,0 +1,23 @@
+title: Secrets mount must not exclude request fields from audit HMAC hashing
+description: >
+  Fields listed in auditNonHmacRequestKeys are written to audit logs in
+  plaintext instead of being HMAC-hashed, which can leak sensitive
+  request data (e.g. passwords) into audit log storage.
+severity: high
+likelihood: low
+category: logging
+
+resourceSelectors:
+  - provider: { name: vault }
+    apiGroup: vault.vault.m.upbound.io
+    version: v1alpha1
+    kind: Mount
+
+check:
+  path: spec.forProvider.auditNonHmacRequestKeys[*]
+  operator: exists
+
+remediation:
+  message: 'Mount "{{ .resource.metadata.name }}" excludes request keys from audit HMAC hashing via auditNonHmacRequestKeys.'
+  links:
+    - https://developer.hashicorp.com/vault/docs/audit

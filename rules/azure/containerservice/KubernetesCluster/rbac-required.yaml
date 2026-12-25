@@ -1,0 +1,24 @@
+title: AKS cluster must enable Kubernetes RBAC
+description: >
+  An AKS cluster with roleBasedAccessControlEnabled set to false has no
+  Kubernetes RBAC authorization in place, leaving authorization decisions
+  to whatever weaker legacy mode the cluster falls back to.
+severity: high
+likelihood: low
+category: access-control
+
+resourceSelectors:
+  - provider: { family: azure, name: containerservice }
+    apiGroup: containerservice.azure.upbound.io
+    version: "*"
+    kind: KubernetesCluster
+
+check:
+  path: spec.forProvider.roleBasedAccessControlEnabled
+  operator: equals
+  value: false
+
+remediation:
+  message: 'KubernetesCluster "{{ .resource.metadata.name }}" has roleBasedAccessControlEnabled set to false.'
+  links:
+    - https://learn.microsoft.com/en-us/azure/aks/manage-azure-rbac

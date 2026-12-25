@@ -1,0 +1,22 @@
+title: Ingress must configure TLS
+description: >
+  An Ingress with no spec.tls block serves traffic over plain HTTP,
+  exposing requests and responses to interception on the network.
+severity: medium
+likelihood: medium
+category: encryption
+
+resourceSelectors:
+  - provider: { name: kubernetes }
+    apiGroup: networking.k8s.io
+    version: v1
+    kind: Ingress
+
+check:
+  path: spec.tls
+  operator: notExists
+
+remediation:
+  message: 'Ingress "{{ .resource.metadata.name }}" does not configure spec.tls.'
+  links:
+    - https://kubernetes.io/docs/concepts/services-networking/ingress/#tls

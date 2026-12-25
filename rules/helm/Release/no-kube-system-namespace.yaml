@@ -1,0 +1,25 @@
+title: Helm Release should not target kube-system
+description: >
+  kube-system hosts the cluster's own control-plane components. Installing
+  arbitrary application charts into it increases the chance of naming
+  collisions and makes it harder to reason about what's safe to touch
+  there.
+severity: medium
+likelihood: low
+category: access-control
+
+resourceSelectors:
+  - provider: { name: helm }
+    apiGroup: helm.crossplane.io
+    version: "*"
+    kind: Release
+
+check:
+  path: spec.forProvider.namespace
+  operator: equals
+  value: "kube-system"
+
+remediation:
+  message: 'Release "{{ .resource.metadata.name }}" targets the kube-system namespace.'
+  links:
+    - https://docs.crossplane.io/latest/concepts/managed-resources/

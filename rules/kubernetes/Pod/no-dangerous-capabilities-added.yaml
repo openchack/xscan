@@ -1,0 +1,24 @@
+title: Container must not add dangerous Linux capabilities
+description: >
+  Adding capabilities such as SYS_ADMIN or NET_ADMIN hands a container
+  kernel-level privileges that go well beyond what most workloads need,
+  and are a common path to container breakout.
+severity: high
+likelihood: medium
+category: privilege-escalation
+
+resourceSelectors:
+  - provider: { name: kubernetes }
+    apiGroup: ""
+    version: v1
+    kind: Pod
+
+check:
+  path: spec.containers[*].securityContext.capabilities.add[*]
+  operator: in
+  value: ["ALL", "SYS_ADMIN", "NET_ADMIN", "NET_RAW", "SYS_PTRACE", "SYS_MODULE", "SYS_BOOT", "DAC_READ_SEARCH"]
+
+remediation:
+  message: 'Pod "{{ .resource.metadata.name }}" has a container adding the dangerous capability "{{ .value }}".'
+  links:
+    - https://kubernetes.io/docs/tasks/configure-pod-container/security-context/

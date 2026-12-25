@@ -1,0 +1,24 @@
+title: Firewall must not allow unrestricted ingress
+description: >
+  A firewall rule with a 0.0.0.0/0 source range accepts traffic from
+  anywhere on the internet, exposing whatever ports it allows to
+  unauthenticated scanning and attack.
+severity: high
+likelihood: high
+category: network
+
+resourceSelectors:
+  - provider: { family: gcp, name: compute }
+    apiGroup: compute.gcp.upbound.io
+    version: "*"
+    kind: Firewall
+
+check:
+  path: spec.forProvider.sourceRanges[*]
+  operator: equals
+  value: "0.0.0.0/0"
+
+remediation:
+  message: 'Firewall "{{ .resource.metadata.name }}" allows ingress from 0.0.0.0/0.'
+  links:
+    - https://cloud.google.com/firewall/docs/firewalls

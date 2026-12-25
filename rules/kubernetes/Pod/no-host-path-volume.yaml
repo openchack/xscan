@@ -1,0 +1,23 @@
+title: Pod must not mount a hostPath volume
+description: >
+  A hostPath volume mounts a path from the node's filesystem directly into
+  the container, which can be used to read sensitive host files or escape
+  the container's isolation entirely.
+severity: high
+likelihood: medium
+category: privilege-escalation
+
+resourceSelectors:
+  - provider: { name: kubernetes }
+    apiGroup: ""
+    version: v1
+    kind: Pod
+
+check:
+  path: spec.volumes[*].hostPath
+  operator: exists
+
+remediation:
+  message: 'Pod "{{ .resource.metadata.name }}" mounts a hostPath volume.'
+  links:
+    - https://kubernetes.io/docs/concepts/storage/volumes/#hostpath

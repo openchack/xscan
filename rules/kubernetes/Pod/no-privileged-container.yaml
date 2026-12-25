@@ -1,0 +1,24 @@
+title: Container must not run in privileged mode
+description: >
+  A privileged container has near-total access to the host — it can access
+  all host devices, bypasses most kernel isolation, and can typically be
+  used to escalate to full host compromise.
+severity: critical
+likelihood: medium
+category: privilege-escalation
+
+resourceSelectors:
+  - provider: { name: kubernetes }
+    apiGroup: ""
+    version: v1
+    kind: Pod
+
+check:
+  path: spec.containers[*].securityContext.privileged
+  operator: equals
+  value: true
+
+remediation:
+  message: 'Pod "{{ .resource.metadata.name }}" has a container running with securityContext.privileged: true.'
+  links:
+    - https://kubernetes.io/docs/tasks/configure-pod-container/security-context/

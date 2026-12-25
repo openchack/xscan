@@ -1,0 +1,28 @@
+title: Security group must not allow unrestricted RDP ingress
+description: >
+  An ingress rule for port 3389 with a 0.0.0.0/0 source CIDR exposes RDP
+  to unauthenticated scanning and brute-force attacks from anywhere on
+  the internet.
+severity: critical
+likelihood: high
+category: network
+
+resourceSelectors:
+  - provider: { family: aws, name: ec2 }
+    apiGroup: ec2.aws.upbound.io
+    version: "*"
+    kind: SecurityGroupIngressRule
+    when:
+      - path: spec.forProvider.fromPort
+        operator: equals
+        value: 3389
+
+check:
+  path: spec.forProvider.cidrIpv4
+  operator: equals
+  value: "0.0.0.0/0"
+
+remediation:
+  message: 'SecurityGroupIngressRule "{{ .resource.metadata.name }}" allows RDP ingress from 0.0.0.0/0.'
+  links:
+    - https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html

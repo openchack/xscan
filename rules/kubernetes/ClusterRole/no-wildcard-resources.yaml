@@ -1,0 +1,24 @@
+title: ClusterRole must not grant access to all resources
+description: >
+  A rule with resources set to "*" grants access to every resource type in
+  the matched API groups, including ones that don't exist yet, far beyond
+  what most roles legitimately need.
+severity: high
+likelihood: medium
+category: access-control
+
+resourceSelectors:
+  - provider: { name: kubernetes }
+    apiGroup: rbac.authorization.k8s.io
+    version: v1
+    kind: ClusterRole
+
+check:
+  path: rules[*].resources[*]
+  operator: equals
+  value: "*"
+
+remediation:
+  message: 'ClusterRole "{{ .resource.metadata.name }}" grants access to all resources ("*").'
+  links:
+    - https://kubernetes.io/docs/reference/access-authn-authz/rbac/#role-and-clusterrole

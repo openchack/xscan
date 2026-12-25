@@ -1,0 +1,24 @@
+title: Container must not allow privilege escalation
+description: >
+  allowPrivilegeEscalation set to true lets a process gain more privileges
+  than its parent (e.g. via a setuid binary), undermining any other
+  privilege-dropping controls configured on the container.
+severity: high
+likelihood: medium
+category: privilege-escalation
+
+resourceSelectors:
+  - provider: { name: kubernetes }
+    apiGroup: ""
+    version: v1
+    kind: Pod
+
+check:
+  path: spec.containers[*].securityContext.allowPrivilegeEscalation
+  operator: equals
+  value: true
+
+remediation:
+  message: 'Pod "{{ .resource.metadata.name }}" has a container with allowPrivilegeEscalation set to true.'
+  links:
+    - https://kubernetes.io/docs/tasks/configure-pod-container/security-context/

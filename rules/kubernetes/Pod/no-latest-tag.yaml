@@ -1,0 +1,39 @@
+title: Container image must not use the "latest" tag
+description: >
+  Pinning to "latest" (or omitting a tag) means the exact image content
+  is not reproducible and can drift without a corresponding config change.
+  Applies to native Pods and to Pods deployed via provider-kubernetes'
+  Object wrapper.
+severity: medium
+likelihood: medium
+category: images
+
+resourceSelectors:
+  # Native Kubernetes Pod.
+  - provider: { name: kubernetes }
+    apiGroup: ""
+    version: v1
+    kind: Pod
+
+  # Crossplane's provider-kubernetes Object, wrapping an embedded Pod
+  # manifest — a different "kubernetes" than the selector above (this one's
+  # Crossplane's provider package, not the native API).
+  - provider: { name: kubernetes }
+    apiGroup: kubernetes.crossplane.io
+    version: "*"
+    kind: Object
+    basePath: spec.forProvider.manifest
+    when:
+      - path: kind
+        operator: equals
+        value: Pod
+
+check:
+  path: spec.containers[*].image
+  operator: matches
+  value: '(:latest$)|(^[^:]*$)'
+
+remediation:
+  message: 'Container image "{{ .value }}" is not pinned to a specific, non-latest tag.'
+  links:
+    - https://kubernetes.io/docs/concepts/configuration/overview/#container-images

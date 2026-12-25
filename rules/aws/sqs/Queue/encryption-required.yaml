@@ -1,0 +1,23 @@
+title: SQS queue must enable server-side encryption
+description: >
+  An SQS queue with no kmsMasterKeyId stores messages unencrypted at
+  rest, exposing their contents to anyone who gains access to the
+  underlying storage.
+severity: medium
+likelihood: low
+category: encryption
+
+resourceSelectors:
+  - provider: { family: aws, name: sqs }
+    apiGroup: sqs.aws.upbound.io
+    version: "*"
+    kind: Queue
+
+check:
+  path: spec.forProvider.kmsMasterKeyId
+  operator: notExists
+
+remediation:
+  message: 'Queue "{{ .resource.metadata.name }}" does not set spec.forProvider.kmsMasterKeyId.'
+  links:
+    - https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-server-side-encryption.html

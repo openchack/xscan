@@ -1,0 +1,89 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ include "xscan-controller.fullname" . }}
+  labels:
+    {{- include "xscan-controller.labels" . | nindent 4 }}
+rules:
+  # Cluster-scoped because namespaceRegex/namespaceLabelSelector filter
+  # client-side, after the watch is established, not at the API server.
+  #
+  # One rule per kind any built-in rule (rules/*.yaml) could target — the
+  # controller discovers at startup which of these are actually served by
+  # the cluster (see discoverWatchGVKs) and only watches those, but RBAC is
+  # static, so it must grant the full potential set up front regardless of
+  # -apigroup-regex or which CRDs happen to be installed. If a new rule
+  # targets a kind not listed here, this must be updated too.
+  - apiGroups: [""]
+    resources: ["pods", "services", "serviceaccounts"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["rbac.authorization.k8s.io"]
+    resources: ["clusterroles", "clusterrolebindings"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["kubernetes.crossplane.io"]
+    resources: ["objects"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["s3.aws.upbound.io"]
+    resources: ["buckets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["helm.crossplane.io"]
+    resources: ["releases"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["compute.gcp.upbound.io"]
+    resources: ["firewalls", "instances"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["storage.gcp.upbound.io"]
+    resources: ["buckets"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["sql.gcp.upbound.io"]
+    resources: ["databaseinstances"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["container.gcp.upbound.io"]
+    resources: ["clusters"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["storage.azure.upbound.io"]
+    resources: ["accounts"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["containerservice.azure.upbound.io"]
+    resources: ["kubernetesclusters"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["keyvault.azure.upbound.io"]
+    resources: ["vaults"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["ec2.aws.upbound.io"]
+    resources: ["securitygroupingressrules", "volumes"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["rds.aws.upbound.io"]
+    resources: ["instances"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["kms.aws.upbound.io"]
+    resources: ["keys"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["iam.aws.upbound.io"]
+    resources: ["policies"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["eks.aws.upbound.io"]
+    resources: ["clusters"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["sqs.aws.upbound.io"]
+    resources: ["queues"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["sns.aws.upbound.io"]
+    resources: ["topics"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["vault.vault.m.upbound.io"]
+    resources: ["mounts"]
+    verbs: ["get", "list", "watch"]
+  {{- if .Values.namespaceLabelSelector }}
+  # Only needed when namespaceLabelSelector is set. get/list/watch, not just
+  # get: the controller-runtime client is cache-backed, so even a single
+  # Get(Namespace) requires the cache to run a list+watch informer for the
+  # type — get-only leaves that informer permanently failing to sync and
+  # every reconcile silently produces nothing.
+  - apiGroups: [""]
+    resources: ["namespaces"]
+    verbs: ["get", "list", "watch"]
+  {{- end }}

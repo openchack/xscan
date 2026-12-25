@@ -1,0 +1,27 @@
+title: Container must not explicitly run as root
+description: >
+  A container with securityContext.runAsNonRoot explicitly set to false is
+  allowed to run as the root user inside its container, widening the blast
+  radius of a container breakout. Note this only catches the explicit
+  "false" case — a container that simply omits runAsNonRoot (which also
+  defaults to running as whatever user the image specifies, often root) is
+  not flagged by this rule.
+severity: high
+likelihood: medium
+category: privilege-escalation
+
+resourceSelectors:
+  - provider: { name: kubernetes }
+    apiGroup: ""
+    version: v1
+    kind: Pod
+
+check:
+  path: spec.containers[*].securityContext.runAsNonRoot
+  operator: equals
+  value: false
+
+remediation:
+  message: 'Pod "{{ .resource.metadata.name }}" has a container with securityContext.runAsNonRoot set to false.'
+  links:
+    - https://kubernetes.io/docs/tasks/configure-pod-container/security-context/

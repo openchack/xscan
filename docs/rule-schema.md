@@ -1,0 +1,90 @@
+# Rule schema reference
+
+A rule is one YAML file under `rules/`. Its ID is derived from its path (minus the `rules/` prefix and `.yaml` suffix) — there's no separate ID field to keep in sync. See [docs/components/rules/CONTRIBUTING.md](components/rules/CONTRIBUTING.md) for the directory convention and a worked example; this is the field-by-field reference.
+
+There's also a machine-readable version: [schemas/rule.schema.json](../schemas/rule.schema.json). `.vscode/settings.json` wires it up for autocomplete/inline validation in VS Code, and `go test ./...` validates every rule file against it (`TestRulesMatchSchema`) plus checks each rule's canonical selector matches its directory location (`TestAllEmbeddedRulesPassLint`) — both run on every PR via CI.
+
+## Top level
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `title` | string | yes | Short, human-readable summary. |
+| `description` | string | no | Longer explanation of the issue and why it matters. |
+| `severity` | string | yes | `critical` \| `high` \| `medium` \| `low` \| `info`. Impact if exploited. |
+| `likelihood` | string | no | `high` \| `medium` \| `low`. How often/easily this class of issue is actually exploited or occurs. Defaults to `medium` if omitted. |
+| `category` | string | no | Free-text grouping (e.g. `access-control`, `images`, `versioning`). |
+| `resourceSelectors` | list of [ResourceSelector](#resourceselector) | yes | What this rule matches. A rule can have more than one selector — see below. |
+| `check` | [Check](#check) | yes | The condition that, if it matches, is a violation. Shared across all of a rule's selectors. |
+| `remediation` | [Remediation](#remediation) | no | Guidance shown alongside a violation. |
+| `references` | list of [Reference](#reference) | no | Links to external sources (e.g. an equivalent check ID in a benchmark or standard). |
+
+## Scoring
+
+`severity` × `likelihood` produce the score deduction for a violation (OWASP-style Risk = Impact × Likelihood):
+
+| | critical | high | medium | low | info |
+|---|---|---|---|---|---|
+| **weight** | 5 | 4 | 3 | 2 | 1 |
+
+| | high | medium (default) | low |
+|---|---|---|---|
+| **weight** | 3 | 2 | 1 |
+
+A report starts at 100 and subtracts `severity weight × likelihood weight` per violation, floored at 0.
+
+## ResourceSelector
+
+| Field | Type | Notes |
+|---|---|---|
+| `provider.family` | string | Optional. Provider family (e.g. `aws`) for providers split into family + sub-provider packages. |
+| `provider.name` | string | Provider name (e.g. `s3`, `kubernetes`, `helm`). Only used for organization/documentation — matching is driven by `apiGroup`/`kind` below, not this field. |
+| `apiGroup` | string | The resource's API group. Empty string for core Kubernetes types (`v1`). |
+| `version` | string | A specific version (e.g. `v1beta1`), or `"*"` to match any version. |
+| `kind` | string | The resource `kind` (e.g. `Pod`, `Bucket`). |
+| `basePath` | string | Optional. Re-roots path evaluation (for both `when` and `check`) into a nested field — e.g. `spec.forProvider.manifest` for provider-kubernetes' `Object`, which wraps an arbitrary embedded manifest. |
+| `when` | list of [Condition](#condition) | Optional. Guard conditions (ANDed) evaluated, relative to `basePath`, before `check` runs. All must hold for this selector to apply. |
+
+**Multiple selectors**: when a rule lists more than one, each is tried independently against a resource; the shared `check` runs against whichever selector matched (using that selector's `basePath`). This is how a single rule can cover both a native resource and a wrapped/embedded form of it — see `rules/kubernetes/Pod/no-latest-tag.yaml` for a rule that matches both a native `Pod` and a `Pod` manifest embedded in provider-kubernetes' `Object`.
+
+## Condition
+
+Used by both `resourceSelectors[].when` (a guard) and `check` (the violation condition) — same shape, different role.
+
+| Field | Type | Notes |
+|---|---|---|
+| `path` | string | Dot-separated path into the resource, e.g. `spec.containers[*].image`. `[*]` expands every element of an array; `[N]` selects one index. Relative to the selector's `basePath` if set. |
+| `operator` | string | See [Operators](#operators). |
+| `value` | any | The comparison value. A scalar for `equals`/`notEquals`/`matches`/`notMatches`; a list for `in`/`notIn`; omitted for `exists`/`notExists`. |
+
+## Check
+
+Same fields as [Condition](#condition) (`path`, `operator`, `value`) — a rule has exactly one `check`, evaluated once a selector's `when` guards (if any) have passed.
+
+## Operators
+
+| Operator | Matches when |
+|---|---|
+| `equals` | the value at `path` equals `value` |
+| `notEquals` | the value at `path` does not equal `value` |
+| `matches` | the value at `path`, as a string, matches the regex in `value` |
+| `notMatches` | the value at `path` does not match the regex in `value` |
+| `in` | the value at `path` is a member of the list in `value` |
+| `notIn` | the value at `path` is not a member of the list in `value` |
+| `exists` | `path` resolves to at least one value |
+| `notExists` | `path` resolves to no value at all (missing field) |
+
+For `check.path` values that resolve to multiple elements (via `[*]`), one violation is produced per matching element — e.g. a Pod with three containers, two of which use `:latest`, produces two violations.
+
+## Remediation
+
+| Field | Type | Notes |
+|---|---|---|
+| `message` | string | Go `text/template` string, rendered per violation. Available fields: `.value` (the specific matched value) and `.resource` (the full resource map, e.g. `.resource.metadata.name`). |
+| `links` | list of string | Documentation URLs. |
+
+## Reference
+
+| Field | Type | Notes |
+|---|---|---|
+| `source` | string | Where this cross-reference comes from (e.g. the name of a benchmark or standard). |
+| `id` | string | The ID in that source. |

@@ -1,0 +1,23 @@
+title: SNS topic must enable server-side encryption
+description: >
+  An SNS topic with no kmsMasterKeyId stores published messages
+  unencrypted at rest, exposing their contents to anyone who gains
+  access to the underlying storage.
+severity: medium
+likelihood: low
+category: encryption
+
+resourceSelectors:
+  - provider: { family: aws, name: sns }
+    apiGroup: sns.aws.upbound.io
+    version: "*"
+    kind: Topic
+
+check:
+  path: spec.forProvider.kmsMasterKeyId
+  operator: notExists
+
+remediation:
+  message: 'Topic "{{ .resource.metadata.name }}" does not set spec.forProvider.kmsMasterKeyId.'
+  links:
+    - https://docs.aws.amazon.com/sns/latest/dg/sns-server-side-encryption.html

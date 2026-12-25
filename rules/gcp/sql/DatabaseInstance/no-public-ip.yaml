@@ -1,0 +1,24 @@
+title: Cloud SQL instance must not have a public IP
+description: >
+  A Cloud SQL instance with ipv4Enabled set to true is assigned a public
+  IP address, exposing the database directly to the internet rather than
+  only to clients within a private network.
+severity: high
+likelihood: medium
+category: network
+
+resourceSelectors:
+  - provider: { family: gcp, name: sql }
+    apiGroup: sql.gcp.upbound.io
+    version: "*"
+    kind: DatabaseInstance
+
+check:
+  path: spec.forProvider.settings[*].ipConfiguration[*].ipv4Enabled
+  operator: equals
+  value: true
+
+remediation:
+  message: 'DatabaseInstance "{{ .resource.metadata.name }}" has settings.ipConfiguration.ipv4Enabled set to true.'
+  links:
+    - https://cloud.google.com/sql/docs/mysql/configure-private-ip

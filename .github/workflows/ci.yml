@@ -1,0 +1,147 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: build, vet, test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: gofmt check
+        run: |
+          fmt_out="$(gofmt -l .)"
+          if [ -n "$fmt_out" ]; then
+            echo "The following files are not gofmt'd:"
+            echo "$fmt_out"
+            exit 1
+          fi
+
+      - name: go vet (default and integration build tags)
+        run: |
+          go vet ./...
+          go vet -tags=integration ./...
+
+      - run: go build ./...
+      - run: go test -count=1 -v ./...
+      - run: go tool govulncheck ./...
+
+      - name: gosec (SAST)
+        run: make sast
+
+  helm-lint:
+    name: helm lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - run: helm lint charts/xscan-controller
+
+  dogfood:
+    name: scan our own Helm chart with xscan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: azure/setup-helm@v4
+      - run: make dogfood
+
+  secret-scan:
+    name: gitleaks (secret scanning)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  image-build:
+    name: build container images
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        image: [xscan, xscan-controller]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f build/${{ matrix.image }}/Dockerfile -t ${{ matrix.image }}:ci .
+
+      - name: trivy image scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ matrix.image }}:ci
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+          ignore-unfixed: true
+
+  # Runs the reconciler-level integration tests plus a full Helm install
+  # against a real kind cluster. The go-test-only step exercises
+  # Reconciler.Reconcile directly; the Helm step is what actually catches
+  # RBAC/manager-wiring bugs — go test alone would not have caught the
+  # get-vs-list/watch RBAC bug found during development, since it bypasses
+  # the manager/cache layer entirely.
+  integration:
+    name: kind integration + helm smoke test
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: xscan-dev
+
+      - name: go test -tags=integration
+        run: go test -tags=integration -count=1 -v ./cmd/xscan-controller/...
+
+      - name: build and load the xscan-controller image into kind
+        run: |
+          docker build -f build/xscan-controller/Dockerfile -t xscan-controller:ci .
+          kind load docker-image xscan-controller:ci --name xscan-dev
+
+      - uses: azure/setup-helm@v4
+
+      - name: helm install and wait for rollout
+        run: |
+          helm install xscan charts/xscan-controller \
+            --set image.repository=xscan-controller --set image.tag=ci
+          kubectl rollout status deployment/xscan-xscan-controller --timeout=90s
+
+      - name: create a violation and verify the report API
+        run: |
+          kubectl create namespace ci-smoke
+          kubectl run nginx --image=nginx:latest --namespace=ci-smoke --restart=Never
+          kubectl wait --for=condition=Ready pod/nginx --namespace=ci-smoke --timeout=60s
+          sleep 3
+          kubectl port-forward svc/xscan-xscan-controller 8082:8082 &
+          sleep 2
+          out="$(curl -sf http://localhost:8082/violations)"
+          echo "$out"
+          echo "$out" | grep -q "kubernetes/Pod/no-latest-tag"
+
+      - name: describe pod and dump controller logs on failure
+        if: failure()
+        run: |
+          kubectl get pods -A
+          kubectl describe pod -l app.kubernetes.io/instance=xscan || true
+          kubectl logs -l app.kubernetes.io/instance=xscan --tail=200 || true
+
+      - name: helm uninstall
+        if: always()
+        run: helm uninstall xscan || true

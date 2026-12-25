@@ -1,0 +1,24 @@
+title: Security group ingress rule must not allow unrestricted access
+description: >
+  An ingress rule with a 0.0.0.0/0 source CIDR accepts traffic from
+  anywhere on the internet, exposing whatever port it opens to
+  unauthenticated scanning and attack.
+severity: high
+likelihood: high
+category: network
+
+resourceSelectors:
+  - provider: { family: aws, name: ec2 }
+    apiGroup: ec2.aws.upbound.io
+    version: "*"
+    kind: SecurityGroupIngressRule
+
+check:
+  path: spec.forProvider.cidrIpv4
+  operator: equals
+  value: "0.0.0.0/0"
+
+remediation:
+  message: 'SecurityGroupIngressRule "{{ .resource.metadata.name }}" allows ingress from 0.0.0.0/0.'
+  links:
+    - https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html

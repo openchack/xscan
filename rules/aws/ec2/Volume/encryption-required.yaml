@@ -1,0 +1,24 @@
+title: EBS volume must be encrypted
+description: >
+  An EBS volume with encrypted set to false stores its data unencrypted,
+  exposing it to anyone who gains access to the underlying storage or a
+  snapshot taken from it.
+severity: high
+likelihood: medium
+category: encryption
+
+resourceSelectors:
+  - provider: { family: aws, name: ec2 }
+    apiGroup: ec2.aws.upbound.io
+    version: "*"
+    kind: Volume
+
+check:
+  path: spec.forProvider.encrypted
+  operator: equals
+  value: false
+
+remediation:
+  message: 'Volume "{{ .resource.metadata.name }}" has encrypted set to false.'
+  links:
+    - https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/EBSEncryption.html

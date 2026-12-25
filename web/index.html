@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>xscan — violations</title>
+<style>
+  :root {
+    --ink: #14233d;
+    --ink-mute: #4d5f7c;
+    --paper: #f4f7fc;
+    --panel: #ffffff;
+    --line: #c7d4e8;
+    --accent: #2e6fa8;
+    --critical: #b3261e;
+    --high: #b3541e;
+    --medium: #9a7d0a;
+    --low: #2e6fa8;
+    --info: #5d6f8d;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ink: #e4ecf7;
+      --ink-mute: #93a6c4;
+      --paper: #0b1626;
+      --panel: #101d33;
+      --line: #22344f;
+      --accent: #7fb8e8;
+      --critical: #ff6b60;
+      --high: #ffa552;
+      --medium: #f0cf5a;
+      --low: #7fb8e8;
+      --info: #8faac9;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    padding: 24px;
+  }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: var(--ink-mute); font-size: 13px; margin: 0 0 20px; }
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  input, select, button {
+    font: inherit;
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--panel);
+    color: var(--ink);
+  }
+  button {
+    cursor: pointer;
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  #apiUrl { min-width: 260px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  th, td {
+    text-align: left;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+    font-size: 13.5px;
+  }
+  th {
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    color: var(--ink-mute);
+  }
+  tr:last-child td { border-bottom: none; }
+  .sev {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 999px;
+    color: #fff;
+  }
+  .sev-critical { background: var(--critical); }
+  .sev-high { background: var(--high); }
+  .sev-medium { background: var(--medium); }
+  .sev-low { background: var(--low); }
+  .sev-info { background: var(--info); }
+  .empty, .error {
+    padding: 24px;
+    text-align: center;
+    color: var(--ink-mute);
+  }
+  .error { color: var(--critical); }
+  #status { font-size: 12px; color: var(--ink-mute); }
+  .ack {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--ink-mute);
+    color: var(--panel);
+  }
+  tr.acknowledged { opacity: 0.6; background: var(--paper); }
+  .ack-link { color: var(--accent); }
+</style>
+</head>
+<body>
+  <h1>xscan — violations</h1>
+  <p class="sub" id="subText">Reads from an xscan-controller's <code>/violations</code> report API — defaults to this page's own origin (the normal case, when xscan-controller serves this page itself). Set a different URL only when running this viewer standalone, e.g. for local dev.</p>
+
+  <div class="bar" id="connectBar">
+    <input id="apiUrl" type="text" placeholder="(default: this page's own origin)" aria-label="Report API base URL override">
+    <button id="connect">Connect</button>
+    <span id="status"></span>
+  </div>
+
+  <div class="bar">
+    <input id="filterNamespace" type="text" placeholder="Filter by namespace…" aria-label="Filter by namespace">
+    <input id="filterRule" type="text" placeholder="Filter by rule ID…" aria-label="Filter by rule ID">
+    <select id="filterSeverity" aria-label="Filter by severity">
+      <option value="">All severities</option>
+      <option value="critical">Critical</option>
+      <option value="high">High</option>
+      <option value="medium">Medium</option>
+      <option value="low">Low</option>
+      <option value="info">Info</option>
+    </select>
+    <label><input id="filterHideAck" type="checkbox"> Hide acknowledged</label>
+    <button id="refresh">Refresh</button>
+  </div>
+
+  <div id="content"></div>
+
+<script>
+  const STORAGE_KEY = "xscan.apiUrl";
+  const REFRESH_MS = 10000;
+
+  // Demo mode (?demo present, any value): fetch the static, pre-recorded
+  // violations.json this page ships alongside it, instead of a live
+  // controller's /violations — e.g. the docs site, which has no controller
+  // behind it at all (see hack/gendocs and web/demo-violations.json).
+  // Everything past this point in load()/render() is otherwise unchanged,
+  // so the real and demo cases can never drift.
+  //
+  // Deliberately a boolean, not "what URL to fetch" taken from the query
+  // string: fetching a URL an attacker supplies would let a crafted link
+  // make this page, under this site's own trusted origin, render arbitrary
+  // attacker-controlled "scan results" (content spoofing/phishing) — the
+  // demo has exactly one fixed, same-origin data source and nothing else.
+  const isDemo = new URLSearchParams(location.search).has("demo");
+  const DEMO_DATA_URL = "violations.json";
+
+  const apiUrlInput = document.getElementById("apiUrl");
+  const statusEl = document.getElementById("status");
+  const contentEl = document.getElementById("content");
+  const filterNamespace = document.getElementById("filterNamespace");
+  const filterRule = document.getElementById("filterRule");
+  const filterSeverity = document.getElementById("filterSeverity");
+  const filterHideAck = document.getElementById("filterHideAck");
+
+  let rows = [];
+  let timer = null;
+
+  apiUrlInput.value = localStorage.getItem(STORAGE_KEY) || "";
+
+  if (isDemo) {
+    document.getElementById("connectBar").style.display = "none";
+    document.getElementById("subText").textContent =
+      "Showing example data — not a live scan. Run xscan against your own manifests or cluster to see real results.";
+  }
+
+  document.getElementById("connect").addEventListener("click", () => {
+    localStorage.setItem(STORAGE_KEY, apiUrlInput.value.trim());
+    load();
+  });
+  document.getElementById("refresh").addEventListener("click", load);
+  [filterNamespace, filterRule, filterSeverity].forEach((el) =>
+    el.addEventListener("input", render)
+  );
+  filterHideAck.addEventListener("change", render);
+
+  async function load() {
+    // Empty base means "this page's own origin" — fetch("/violations")
+    // resolves relative to it automatically. That's the normal deployment
+    // (xscan-controller serving this page itself), so it just works with
+    // no configuration. An explicit override is only needed when this
+    // page is running standalone, on a different origin than the API
+    // (e.g. `make web` for local dev).
+    const base = apiUrlInput.value.trim().replace(/\/$/, "");
+    const url = isDemo ? DEMO_DATA_URL : base + "/violations";
+
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const payload = await res.json();
+
+      rows = [];
+      for (const r of payload.results || []) {
+        for (const v of r.violations || []) {
+          rows.push({ namespace: r.namespace, name: r.name, ...v });
+        }
+      }
+      statusEl.textContent = isDemo
+        ? "example score " + payload.score + "/100"
+        : "score " + payload.score + "/100 — updated " + new Date().toLocaleTimeString();
+      render();
+    } catch (err) {
+      statusEl.textContent = "";
+      const target = isDemo ? DEMO_DATA_URL : base || "this page's own origin/violations";
+      const hint = isDemo
+        ? ""
+        : " If this viewer is running standalone (not served by xscan-controller itself), set the controller's URL above and click Connect.";
+      contentEl.innerHTML = '<div class="error">Could not reach ' + escapeHtml(target) + " (" + escapeHtml(err.message) + ")." + hint + "</div>";
+    }
+
+    // A static demo file never changes, so there's nothing to poll for.
+    if (!isDemo) {
+      clearTimeout(timer);
+      timer = setTimeout(load, REFRESH_MS);
+    }
+  }
+
+  function render() {
+    const ns = filterNamespace.value.trim().toLowerCase();
+    const rule = filterRule.value.trim().toLowerCase();
+    const sev = filterSeverity.value;
+
+    const filtered = rows.filter((r) =>
+      (!ns || r.namespace.toLowerCase().includes(ns)) &&
+      (!rule || r.ruleId.toLowerCase().includes(rule)) &&
+      (!sev || r.severity === sev) &&
+      (!filterHideAck.checked || !r.acknowledged)
+    );
+
+    if (filtered.length === 0) {
+      contentEl.innerHTML = '<div class="empty">No violations' + (rows.length ? " match these filters." : ".") + "</div>";
+      return;
+    }
+
+    const body = filtered
+      .map(
+        (r) => `<tr class="${r.acknowledged ? "acknowledged" : ""}">
+          <td>${escapeHtml(r.namespace)}</td>
+          <td>${escapeHtml(r.name)}</td>
+          <td>${escapeHtml(r.ruleId)}</td>
+          <td><span class="sev sev-${escapeHtml(r.severity)}">${escapeHtml(r.severity)}</span></td>
+          <td>${r.acknowledged ? `<span class="ack" title="${escapeHtml(r.ackReason || "")}">ACK</span>` : ""}</td>
+          <td>${r.ackLink ? (isSafeLink(r.ackLink) ? `<a class="ack-link" href="${escapeHtml(r.ackLink)}" target="_blank" rel="noopener">doc</a>` : escapeHtml(r.ackLink)) : ""}</td>
+          <td>${escapeHtml(r.message)}</td>
+        </tr>`
+      )
+      .join("");
+
+    contentEl.innerHTML = `<table>
+      <thead><tr><th>Namespace</th><th>Name</th><th>Rule</th><th>Severity</th><th>Ack</th><th>Ack link</th><th>Message</th></tr></thead>
+      <tbody>${body}</tbody>
+    </table>`;
+  }
+
+  function escapeHtml(s) {
+    return String(s ?? "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    }[c]));
+  }
+
+  // isSafeLink restricts Exception.Link (set by whoever can write an
+  // exceptions ConfigMap or local exceptions file) to http(s) before it's
+  // ever rendered as a clickable href — escapeHtml alone stops attribute
+  // breakout but doesn't block a javascript: URI, which needs none of the
+  // characters it escapes.
+  function isSafeLink(s) {
+    return /^https?:\/\//i.test(String(s ?? "").trim());
+  }
+
+  load();
+</script>
+</body>
+</html>

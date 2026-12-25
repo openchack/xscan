@@ -1,0 +1,10 @@
+xscan-controller is running.
+
+The report API and web UI are served from the same endpoint — no
+configuration needed, the web UI defaults to fetching from its own origin.
+
+  kubectl port-forward -n {{ .Release.Namespace }} svc/{{ include "xscan-controller.fullname" . }} {{ .Values.reportPort }}:{{ .Values.reportPort }}
+
+Then open:
+
+  http://localhost:{{ .Values.reportPort }}/

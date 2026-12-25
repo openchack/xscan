@@ -1,0 +1,23 @@
+title: Pod must not share the host's IPC namespace
+description: >
+  A Pod with hostIPC set to true can access and potentially tamper with
+  other processes' shared memory on the host.
+severity: medium
+likelihood: low
+category: privilege-escalation
+
+resourceSelectors:
+  - provider: { name: kubernetes }
+    apiGroup: ""
+    version: v1
+    kind: Pod
+
+check:
+  path: spec.hostIPC
+  operator: equals
+  value: true
+
+remediation:
+  message: 'Pod "{{ .resource.metadata.name }}" has hostIPC set to true.'
+  links:
+    - https://kubernetes.io/docs/concepts/security/pod-security-standards/

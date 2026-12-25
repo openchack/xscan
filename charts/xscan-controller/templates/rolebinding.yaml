@@ -1,0 +1,16 @@
+{{- if .Values.exceptions.configMapSelector }}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "xscan-controller.fullname" . }}
+  labels:
+    {{- include "xscan-controller.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "xscan-controller.fullname" . }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "xscan-controller.fullname" . }}
+    namespace: {{ .Release.Namespace }}
+{{- end }}

@@ -1,0 +1,24 @@
+title: RDS instance must not be publicly accessible
+description: >
+  An RDS instance with publiclyAccessible set to true is assigned a
+  public IP, exposing the database directly to the internet rather than
+  only to clients within the VPC.
+severity: critical
+likelihood: medium
+category: network
+
+resourceSelectors:
+  - provider: { family: aws, name: rds }
+    apiGroup: rds.aws.upbound.io
+    version: "*"
+    kind: Instance
+
+check:
+  path: spec.forProvider.publiclyAccessible
+  operator: equals
+  value: true
+
+remediation:
+  message: 'Instance "{{ .resource.metadata.name }}" has publiclyAccessible set to true.'
+  links:
+    - https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_VPC.html

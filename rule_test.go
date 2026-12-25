@@ -1,0 +1,99 @@
+package xscan
+
+import "testing"
+
+// TestDefaultRulesLoad guards the go:embed wiring in embed.go: it's easy for
+// a rename or a broken embed pattern to silently ship a binary with an empty
+// or wrong rule set, since embed.go's DefaultRules() was previously only
+// ever exercised by manually running the built container image.
+func TestDefaultRulesLoad(t *testing.T) {
+	rules, err := LoadRules(DefaultRules())
+	if err != nil {
+		t.Fatalf("LoadRules(DefaultRules()): %v", err)
+	}
+
+	want := []string{
+		"kubernetes/Pod/no-latest-tag",
+		"kubernetes/Pod/no-privileged-container",
+		"aws/s3/Bucket/no-public-acl",
+		"aws/ec2/SecurityGroupIngressRule/no-public-ingress",
+		"gcp/compute/Firewall/no-public-ingress",
+		"azure/storage/Account/no-public-blob-access",
+		"azure/containerservice/KubernetesCluster/cni-networking-required",
+		"helm/Release/pinned-chart-version",
+		"kubernetes/Pod/run-as-non-root",
+		"kubernetes/Pod/no-privilege-escalation",
+		"kubernetes/Pod/no-host-network",
+		"kubernetes/Pod/no-host-pid",
+		"kubernetes/Pod/no-host-ipc",
+		"kubernetes/Pod/no-host-path-volume",
+		"kubernetes/Pod/no-automount-service-account-token",
+		"kubernetes/Pod/seccomp-profile-required",
+		"kubernetes/Pod/no-dangerous-capabilities-added",
+		"kubernetes/Pod/no-default-namespace",
+		"kubernetes/Service/loadbalancer-source-ranges-required",
+		"kubernetes/Ingress/tls-required",
+		"kubernetes/ServiceAccount/no-automount-token",
+		"kubernetes/ClusterRole/no-wildcard-resources",
+		"kubernetes/ClusterRole/no-wildcard-verbs",
+		"kubernetes/ClusterRoleBinding/no-cluster-admin-binding",
+		"helm/Release/no-kube-system-namespace",
+		"aws/rds/Instance/encryption-at-rest-required",
+		"aws/rds/Instance/no-public-access",
+		"aws/ec2/Volume/encryption-required",
+		"aws/kms/Key/key-rotation-required",
+		"aws/ec2/SecurityGroupIngressRule/no-public-ssh-ingress",
+		"aws/ec2/SecurityGroupIngressRule/no-public-rdp-ingress",
+		"aws/iam/Policy/no-wildcard-action",
+		"aws/eks/Cluster/no-public-endpoint",
+		"aws/sqs/Queue/encryption-required",
+		"aws/sns/Topic/encryption-required",
+		"azure/storage/Account/https-traffic-only-required",
+		"azure/storage/Account/min-tls-version",
+		"azure/containerservice/KubernetesCluster/rbac-required",
+		"azure/containerservice/KubernetesCluster/private-cluster-required",
+		"azure/keyvault/Vault/purge-protection-required",
+		"gcp/storage/Bucket/uniform-bucket-level-access-required",
+		"gcp/sql/DatabaseInstance/no-public-ip",
+		"gcp/container/Cluster/private-cluster-required",
+		"gcp/compute/Instance/no-public-ip",
+		"vault/Mount/seal-wrap-required",
+		"vault/Mount/no-audit-log-exclusion",
+		"aws/ProviderConfig/no-static-credentials",
+		"azure/ProviderConfig/no-static-credentials",
+		"gcp/ProviderConfig/no-static-credentials",
+	}
+
+	got := make(map[string]*Rule, len(rules))
+	for _, r := range rules {
+		got[r.ID] = r
+	}
+
+	if len(got) != len(want) {
+		t.Errorf("loaded %d rules, want %d: %v", len(got), len(want), got)
+	}
+
+	for _, id := range want {
+		rule, ok := got[id]
+		if !ok {
+			t.Errorf("expected embedded rule %q, not found", id)
+			continue
+		}
+		if rule.Title == "" {
+			t.Errorf("rule %q has no title", id)
+		}
+		if !IsKnownSeverity(rule.Severity) {
+			t.Errorf("rule %q has unknown severity %q", id, rule.Severity)
+		}
+		if len(rule.ResourceSelectors) == 0 {
+			t.Errorf("rule %q has no resourceSelectors", id)
+		}
+	}
+}
+
+func TestLoadRuleFSMissingFile(t *testing.T) {
+	_, err := LoadRuleFS(DefaultRules(), "does/not/exist")
+	if err == nil {
+		t.Error("expected an error loading a nonexistent rule, got nil")
+	}
+}

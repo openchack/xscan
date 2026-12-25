@@ -1,0 +1,23 @@
+title: Pod must set a seccomp profile
+description: >
+  Without a seccomp profile, a container's processes can make any syscall
+  the kernel allows, including many that are never needed by normal
+  application code and are a common route to container breakout exploits.
+severity: medium
+likelihood: medium
+category: privilege-escalation
+
+resourceSelectors:
+  - provider: { name: kubernetes }
+    apiGroup: ""
+    version: v1
+    kind: Pod
+
+check:
+  path: spec.securityContext.seccompProfile.type
+  operator: notExists
+
+remediation:
+  message: 'Pod "{{ .resource.metadata.name }}" does not set spec.securityContext.seccompProfile.type.'
+  links:
+    - https://kubernetes.io/docs/tutorials/security/seccomp/

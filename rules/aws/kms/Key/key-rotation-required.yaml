@@ -1,0 +1,24 @@
+title: KMS key must enable automatic rotation
+description: >
+  Without automatic key rotation, a KMS key's backing key material is
+  never refreshed, increasing the impact if it is ever compromised and
+  making periodic rotation a manual, easy-to-forget process instead.
+severity: medium
+likelihood: low
+category: encryption
+
+resourceSelectors:
+  - provider: { family: aws, name: kms }
+    apiGroup: kms.aws.upbound.io
+    version: "*"
+    kind: Key
+
+check:
+  path: spec.forProvider.enableKeyRotation
+  operator: equals
+  value: false
+
+remediation:
+  message: 'Key "{{ .resource.metadata.name }}" has enableKeyRotation set to false.'
+  links:
+    - https://docs.aws.amazon.com/kms/latest/developerguide/rotate-keys.html

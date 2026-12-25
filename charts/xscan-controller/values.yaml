@@ -1,0 +1,73 @@
+replicaCount: 1
+
+# Default matches a local `podman build` + `kind load image-archive` dev
+# loop (podman-built images land in the node as localhost/<name>:<tag>).
+# Override with a real registry path for a non-local install.
+image:
+  repository: localhost/xscan-controller
+  tag: dev
+  pullPolicy: IfNotPresent
+
+# Restrict watching to namespaces whose name matches this regex.
+# Empty means watch every namespace.
+namespaceRegex: ""
+
+# Restrict watching to namespaces whose Namespace object matches this label
+# selector (e.g. "team=platform,env!=prod"). Empty means no label filtering.
+# Granting the extra `get namespaces` RBAC permission this requires is
+# conditional on this being set — see templates/clusterrole.yaml.
+namespaceLabelSelector: ""
+
+# Restrict watching to resource kinds whose apiGroup matches this regex,
+# narrowing what the loaded rules would otherwise watch (e.g. "\\.aws\\."
+# to only watch AWS provider kinds). Empty means watch every kind any
+# loaded rule targets that's actually available in this cluster.
+apiGroupRegex: ""
+
+# Port serving GET /violations — the report a web UI (Phase 3) reads from.
+reportPort: 8082
+# Port serving /healthz and /readyz.
+healthPort: 8081
+
+exceptions:
+  # Label selector (same syntax as namespaceLabelSelector) for ConfigMaps,
+  # in this release's own namespace, to treat as exception/risk-acceptance
+  # sources — see docs/components/controller/README.md's "Exceptions"
+  # section for the ConfigMap YAML format. Exception ConfigMaps are only
+  # ever watched in this chart's own release namespace, never cluster-wide
+  # or in an arbitrary workload namespace — see
+  # templates/role.yaml/templates/rolebinding.yaml. Empty disables the
+  # whole feature (no watch, no RBAC exercised). The default means any
+  # engineer can add exceptions just by applying a ConfigMap labeled
+  # `xscan.openchack.com/exceptions: "true"` in this release's namespace —
+  # no Helm release change needed.
+  configMapSelector: "xscan.openchack.com/exceptions=true"
+  # Whether an acknowledged (exception-matched) violation still counts
+  # toward the /violations score. Defaults to false (excluded from the
+  # score) — an acknowledged violation still appears in the result list
+  # with its ack reason/link, it just doesn't pull the score down.
+  affectScore: false
+
+otel:
+  # OTLP/HTTP Collector endpoint (host:port, no scheme) to export metrics
+  # to, e.g. "otel-collector.observability:4318" — a Collector *you* run,
+  # never a project-run endpoint. Empty (the default) disables metrics
+  # entirely: no exporter is constructed, no network activity ever occurs.
+  # See docs/components/controller/README.md's "Observability" section for
+  # the full metric list.
+  endpoint: ""
+  # How often to collect and export metrics to endpoint. Has no effect
+  # while endpoint is empty.
+  exportInterval: "30s"
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    memory: 64Mi
+
+# Keep true for any real install. The Tilt hot-reload dev loop (see
+# ../../Tiltfile) overrides this to false, since live_update writes the
+# rebuilt binary directly into the running container's filesystem.
+readOnlyRootFilesystem: true

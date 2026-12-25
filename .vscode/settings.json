@@ -1,0 +1,5 @@
+{
+  "yaml.schemas": {
+    "./schemas/rule.schema.json": "rules/**/*.yaml"
+  }
+}
