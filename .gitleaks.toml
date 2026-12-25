@@ -1,0 +1,14 @@
+title = "xscan gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "xscan-specific false positives: Gherkin fixtures for the planned generic-secret-detection rule are deliberately secret-shaped test data (see features-planned/README.md), and a rule's apiGroup field (e.g. \"ec2.aws.upbound.io\", a Kubernetes API group name) occasionally has enough entropy to trip generic-api-key"
+paths = [
+  '''features-planned/secret-detection\.feature''',
+]
+regexTarget = "line"
+regexes = [
+  '''apiGroup:\s*\S+''',
+]
