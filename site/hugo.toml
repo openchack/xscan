@@ -68,9 +68,13 @@ contentDir = "content"
   url = "/reference/"
   weight = 3
 [[menu.main]]
+  name = "Recommendations"
+  url = "/recommendations/"
+  weight = 4
+[[menu.main]]
   name = "Contributing"
   url = "/contributing/"
-  weight = 4
+  weight = 5
 
 # Publishes a raw-Markdown copy of every page alongside its HTML (e.g.
 # /guides/workload-identity/index.md next to .../index.html) — lets

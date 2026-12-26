@@ -36,33 +36,33 @@ Released versions are listed on the [releases page](https://github.com/openchack
 
 Point xscan at a file or a directory. Directories are scanned recursively for `.yaml` and `.yml` files, and a file can hold several documents separated by `---`.
 
-To try it on something you know is insecure, save this as `pod.yaml`:
+To try it on something you know is insecure, save this Crossplane Azure `ProviderConfig` as `providerconfig.yaml`. It authenticates with a long-lived key stored in a Kubernetes Secret:
 
 ```yaml
-apiVersion: v1
-kind: Pod
+apiVersion: azure.upbound.io/v1beta1
+kind: ProviderConfig
 metadata:
-  name: web
-  namespace: shop
+  name: default
 spec:
-  containers:
-    - name: web
-      image: nginx:latest
-      securityContext:
-        privileged: true
+  credentials:
+    source: Secret
+    secretRef:
+      namespace: crossplane-system
+      name: azure-creds
+      key: credentials
 ```
 
 ```sh
-xscan pod.yaml
+xscan providerconfig.yaml
 ```
 
 ```
-[medium] kubernetes/Pod/no-latest-tag: Container image "nginx:latest" is not pinned to a specific, non-latest tag.
-[critical] kubernetes/Pod/no-privileged-container: Pod "web" has a container running with securityContext.privileged: true.
-[medium] kubernetes/Pod/seccomp-profile-required: Pod "web" does not set spec.securityContext.seccompProfile.type.
+[high] azure/ProviderConfig/no-static-credentials: ProviderConfig "default" uses credentials.source "Secret", a static key, instead of workload identity (OIDCTokenFile).
 
-score: 78/100 (3 violation(s))
+score: 92/100 (1 violation(s))
 ```
+
+To fix it, switch the provider to Azure Workload Identity (`source: OIDCTokenFile`), as shown in [Azure ProviderConfig: Workload identity](recommendations/azure/providerconfig.md#workload-identity).
 
 ## 3. Read the results
 
@@ -84,13 +84,13 @@ For tools and dashboards, use `--format json`:
 {
   "violations": [
     {
-      "ruleId": "kubernetes/Pod/no-privileged-container",
-      "severity": "critical",
+      "ruleId": "azure/ProviderConfig/no-static-credentials",
+      "severity": "high",
       "likelihood": "medium",
-      "message": "Pod \"web\" has a container running with securityContext.privileged: true."
+      "message": "ProviderConfig \"default\" uses credentials.source \"Secret\", a static key, instead of workload identity (OIDCTokenFile)."
     }
   ],
-  "score": 78
+  "score": 92
 }
 ```
 

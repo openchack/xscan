@@ -1,6 +1,8 @@
 package main
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -84,5 +86,61 @@ func TestRuleCatalog(t *testing.T) {
 	// Rule IDs link to the rule's source file.
 	if !strings.Contains(got, repoURL+"/blob/main/rules/aws/s3/Bucket/no-public-acl.yaml") {
 		t.Error("rule source link missing")
+	}
+}
+
+// Every top-level nav section with child pages folds, so the sidebar
+// shows just the section titles until the reader opens one.
+func TestGenPageCollapsesTopSections(t *testing.T) {
+	t.Chdir("../..") // source paths are repo-relative
+	for _, src := range []string{"docs/guides/README.md", "docs/recommendations/README.md", "docs/recommendations/azure/README.md", "docs/recommendations/aws/README.md", "docs/recommendations/gcp/README.md", "docs/reference/README.md", "docs/contributing/README.md"} {
+		content := t.TempDir()
+		if err := genPage(src, content); err != nil {
+			t.Fatalf("genPage(%q): %v", src, err)
+		}
+		out, err := os.ReadFile(filepath.Join(content, destFilePath(src)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(out), "\nbookCollapseSection: true\n") {
+			t.Errorf("%s: front matter lacks bookCollapseSection: true", src)
+		}
+	}
+}
+
+// Released xscan binaries embed remediation links to the old
+// /guides/workload-identity/ page, so that URL must keep resolving after
+// the content moved to the per-cloud recommendations pages.
+func TestGenPageKeepsOldWorkloadIdentityURL(t *testing.T) {
+	t.Chdir("../..") // source paths are repo-relative
+	content := t.TempDir()
+	src := "docs/recommendations/README.md"
+	if err := genPage(src, content); err != nil {
+		t.Fatalf("genPage(%q): %v", src, err)
+	}
+	out, err := os.ReadFile(filepath.Join(content, destFilePath(src)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(out), "\naliases: [\"/guides/workload-identity/\"]\n") {
+		t.Errorf("front matter lacks alias for /guides/workload-identity/:\n%s", out)
+	}
+}
+
+// Recommendations sits just above Contributing in the sidebar: after every
+// other top-level page, before the developer docs.
+func TestRecommendationsNavOrder(t *testing.T) {
+	r := weight["recommendations/"]
+	for p, w := range weight {
+		if strings.Count(p, "/") != 1 || p == "recommendations/" {
+			continue
+		}
+		if p == "contributing/" {
+			if w <= r {
+				t.Errorf("contributing/ (%d) should sort after recommendations/ (%d)", w, r)
+			}
+		} else if w >= r {
+			t.Errorf("%s (%d) should sort before recommendations/ (%d)", p, w, r)
+		}
 	}
 }

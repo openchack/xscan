@@ -38,7 +38,6 @@ var weight = map[string]int{
 	"guides/cluster-monitoring/":    2,
 	"guides/exceptions/":            3,
 	"guides/custom-rules/":          4,
-	"guides/workload-identity/":     5,
 	"reference/":                    30,
 	"reference/rules/":              1,
 	"reference/cli/":                2,
@@ -46,6 +45,10 @@ var weight = map[string]int{
 	"reference/rule-schema/":        4,
 	"limitations/":                  40,
 	"security/":                     50,
+	"recommendations/":              60, // just above contributing
+	"recommendations/azure/":        1,
+	"recommendations/aws/":          2,
+	"recommendations/gcp/":          3,
 	"contributing/":                 90, // developer docs live under this one section
 	"contributing/rules/":           1,
 	"contributing/cli/":             2,
@@ -56,10 +59,24 @@ var weight = map[string]int{
 	"contributing/releasing/":       7,
 }
 
-// collapsed sections start folded in the nav, so developer material doesn't
-// crowd the user-facing pages above it.
+// collapsed sections get a fold toggle in the nav: they start folded unless
+// the reader is on the section or one of its pages, so the sidebar shows
+// the top-level sections at a glance instead of every page at once.
 var collapsed = map[string]bool{
-	"contributing/": true,
+	"guides/":                true,
+	"recommendations/":       true,
+	"recommendations/azure/": true,
+	"recommendations/aws/":   true,
+	"recommendations/gcp/":   true,
+	"reference/":             true,
+	"contributing/":          true,
+}
+
+// aliases are old URLs a page must keep answering, as Hugo redirects.
+// Released xscan binaries embed remediation links, so a moved page keeps
+// its old URL here rather than 404ing for users on older versions.
+var aliases = map[string][]string{
+	"recommendations/": {"/guides/workload-identity/"},
 }
 
 // providerNames is how each top-level rules/ directory is titled in the
@@ -202,6 +219,13 @@ func genPage(src, content string) error {
 	front := fmt.Sprintf("title: %q\nweight: %d\nsourcePath: %q\n", title, weight[dest], src)
 	if collapsed[dest] {
 		front += "bookCollapseSection: true\n"
+	}
+	if a := aliases[dest]; len(a) > 0 {
+		quoted := make([]string, len(a))
+		for i, u := range a {
+			quoted[i] = fmt.Sprintf("%q", u)
+		}
+		front += "aliases: [" + strings.Join(quoted, ", ") + "]\n"
 	}
 	out := "---\n" + front + "---\n\n" + body
 	return os.WriteFile(destFile, []byte(out), 0o600) // #nosec G304 G703 -- destFile is computed from src by destFilePath, rooted under site/content, never external input

@@ -7,11 +7,13 @@
 <nav class="top-nav">
   {{/*
     Logo inlined (not <img>) so its navy frame and wordmark can follow the
-    doc theme via currentColor; the teal/yellow "x" stays fixed.
+    doc theme via currentColor; the teal/yellow "x" stays fixed. Only the
+    root <svg>'s width/height are stripped (CSS sizes it): the mask and its
+    <rect> need theirs, or the yellow stroke is masked out entirely.
   */}}
   {{ $logo := resources.Get "images/xscan-logo.svg" }}
   <a class="top-nav-brand" href="{{ "/" | relURL }}" aria-label="{{ .Site.Title }}">
-    {{ $logo.Content | replaceRE `#183D54` "currentColor" | replaceRE `\s(width|height)="\d+"` "" | safeHTML }}
+    {{ $logo.Content | replaceRE `#183D54` "currentColor" | replaceRE `^(<svg[^>]*?)\s+width="\d+"\s+height="\d+"` "$1" | safeHTML }}
   </a>
   <ul class="top-nav-tabs">
     {{ range .Site.Menus.main }}
