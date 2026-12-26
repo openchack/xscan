@@ -47,7 +47,7 @@ Add xscan to CI to catch misconfigurations before they are deployed:
 
 - **Reject the merge.** xscan exits non-zero when a finding crosses your threshold: any finding, anything at or above a severity (`--fail-on-severity high`), or a score below a minimum (`--min-score 80`).
 - **Send a report.** `--format json` gives a machine-readable report to keep as a build artifact, post on the pull request or feed into your own tooling.
-- **Run it anywhere.** GitHub Actions, GitLab CI, Jenkins, an Argo CD pre-sync hook or your laptop. The CLI reads files by default, and with `--cluster` it can audit what's already running in your current kubectl context.
+- **Run it anywhere.** GitHub Actions, GitLab CI, Jenkins, an Argo CD pre-sync hook or your laptop. `xscan files` scans manifests on disk or piped in, `xscan cluster` audits what's already running in a kubectl context, and `xscan rules` lists and explains every check. Add your own rules with `--rules-dir`, alongside the built-in ones.
 
 ### In your AI assistant: `xscan mcp`
 
@@ -78,7 +78,7 @@ Scan a directory of Crossplane manifests with the published container image:
 
 ```sh
 docker run --rm -v "$PWD:/workspace" -w /workspace \
-  ghcr.io/openchack/xscan:0.1.0-alpha.4 path/to/manifests/
+  ghcr.io/openchack/xscan:0.1.0-alpha.4 files path/to/manifests/
 ```
 
 ```

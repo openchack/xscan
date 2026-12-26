@@ -1,6 +1,6 @@
 // Package discover resolves the kinds xscan's rules select to the concrete
 // API resources a cluster serves. Both the controller (which watches them)
-// and the CLI's --cluster mode (which lists them once) use it, so the two
+// and the CLI's cluster mode (which lists them once) use it, so the two
 // always agree on what "every kind a rule applies to" means.
 package discover
 

@@ -34,7 +34,7 @@ Released versions are listed on the [releases page](https://github.com/openchack
 
 ## 2. Run your first scan
 
-Point xscan at a file or a directory. Directories are scanned recursively for `.yaml` and `.yml` files, and a file can hold several documents separated by `---`.
+Point `xscan files` at a file or a directory. Directories are scanned recursively for `.yaml` and `.yml` files, and a file can hold several documents separated by `---`.
 
 To try it on something you know is insecure, save this Crossplane Azure `ProviderConfig` as `providerconfig.yaml`. It authenticates with a long-lived key stored in a Kubernetes Secret:
 
@@ -53,7 +53,7 @@ spec:
 ```
 
 ```sh
-xscan providerconfig.yaml
+xscan files providerconfig.yaml
 ```
 
 ```
@@ -64,16 +64,33 @@ score: 92/100 (1 violation(s))
 
 To fix it, switch the provider to Azure Workload Identity (`source: OIDCTokenFile`), as shown in [Azure ProviderConfig: Workload identity](recommendations/azure/providerconfig.md#workload-identity).
 
+### Or scan what's running in your cluster
+
+`xscan cluster` checks the objects already in a cluster instead of files. It uses your kubeconfig, like `kubectl`, and only reads:
+
+```sh
+# The cluster your current kubectl context points at
+xscan cluster
+
+# Another context from your kubeconfig
+xscan cluster --context staging
+
+# Only one kind, for example every ProviderConfig
+xscan cluster --context staging --resource ProviderConfig
+```
+
+`--resource` takes a kind, or a kind and its API group such as `ProviderConfig.aws.upbound.io`, and can be repeated. It works for file scans too. See [Scanning a live cluster](reference/cli.md#scanning-a-live-cluster) for the permissions it needs and `--namespace`.
+
 ## 3. Read the results
 
 Each line is one **violation** in this form:
 
 ```
-[severity] rule-id: what is wrong, and with which resource
+[severity] rule-id (resource): what is wrong
 ```
 
 - **Severity** is how much damage the issue could cause: `critical`, `high`, `medium`, `low` or `info`.
-- **Rule ID** names the check that fired. Look it up in the [rule catalog](https://xscan.openchack.com/reference/rules/) to see exactly what it checks and why.
+- **Rule ID** names the check that fired. Run `xscan rules <rule-id>` or look it up in the [rule catalog](https://xscan.openchack.com/reference/rules/) to see exactly what it checks and why.
 - **Score** starts at 100 and drops with every violation; more serious findings cost more points. [How the score is calculated](reference/rule-schema.md#scoring).
 
 If nothing is wrong, xscan prints `xscan: no issues found` and `score: 100/100`.
@@ -105,10 +122,10 @@ By default, **any** violation makes xscan exit with code `1`. That's usually too
 
 ```sh
 # Fail only on high or critical findings; report the rest
-xscan --fail-on-severity high manifests/
+xscan files --fail-on-severity high manifests/
 
 # Fail if the overall score drops below 80
-xscan --min-score 80 manifests/
+xscan files --min-score 80 manifests/
 ```
 
 You can combine both. The run fails if either threshold is crossed. A common way to roll xscan out is to start at `--fail-on-severity critical`, fix what it finds, then tighten the threshold over time.

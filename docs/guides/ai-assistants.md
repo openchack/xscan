@@ -38,18 +38,18 @@ Add `--scope project` to save it in the repository's `.mcp.json`, so everyone wo
 }
 ```
 
-To use your own rules or accept known findings, add the same flags the CLI takes: `["mcp", "--rules-dir", "policies/", "--exceptions", "xscan-exceptions.yaml"]`.
+To add your own rules or accept known findings, add the same flags the other modes take: `["mcp", "--rules-dir", "policies/", "--exceptions", "xscan-exceptions.yaml"]`. `--rules-dir` adds to the built-in rules and can be repeated; add `--no-builtin-rules` to serve only your own. See [Writing your own rules](custom-rules.md). `xscan mcp -h` lists every flag it takes.
 
 ## What the assistant can do
 
 | Tool | What it does |
 |---|---|
 | `scan_manifests` | Scans YAML the assistant passes in. Returns each finding with the resource it's about, its severity, what's wrong and links to the fix, plus the score. |
-| `scan_cluster` | Scans live objects in your current kubectl context, like [`xscan --cluster`](../reference/cli.md#scanning-a-live-cluster). Takes an optional namespace and context. |
-| `list_rules` | Lists the rules, optionally for one provider (`aws`, `azure`, `gcp`, `kubernetes`, `helm`, `vault`) or one kind (`Bucket`, `Pod`). |
-| `explain_rule` | Explains one rule: why it matters, the exact field it checks, and how to fix it. |
+| `scan_cluster` | Scans live objects in your current kubectl context, like [`xscan cluster`](../reference/cli.md#scanning-a-live-cluster). Takes an optional namespace and context. |
+| `list_rules` | Lists the rules, optionally for one provider (`aws`, `azure`, `gcp`, `kubernetes`, `helm`, `vault`) or one kind (`Bucket`, `Pod`). The same list as `xscan rules`. |
+| `explain_rule` | Explains one rule: why it matters, the exact field it checks, and how to fix it. The same answer as `xscan rules <id>`. |
 
-All four only read. `scan_cluster` uses your kubeconfig and makes the same read-only `list` requests as `xscan --cluster`, so it sees whatever your current context can see. Most assistants ask before running a tool; keep that on for `scan_cluster` if your context points at production.
+All four only read. `scan_cluster` uses your kubeconfig and makes the same read-only `list` requests as `xscan cluster`, so it sees whatever your current context can see. Most assistants ask before running a tool; keep that on for `scan_cluster` if your context points at production.
 
 ## Try it
 

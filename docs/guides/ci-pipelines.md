@@ -8,9 +8,11 @@ Running xscan on every pull request catches insecure resources before anyone mer
 
 - **Choose a threshold.** By default, any finding fails the job. Most teams start with `--fail-on-severity high` (or `critical` on an existing codebase) and tighten it later. See [Decide what should fail](../getting-started.md#4-decide-what-should-fail).
 - **Pin a version.** Use an exact image tag (for example `0.1.0-alpha.4`) so a new release can't change your results unexpectedly. Available versions are on the [releases page](https://github.com/openchack/xscan/releases).
-- **Render templates first.** xscan reads plain YAML. If your manifests come from Helm, Kustomize, or a Crossplane Composition, render them first and pipe the output in with `-`, for example `helm template ... | xscan -`, or write them to files in an earlier step.
+- **Render templates first.** xscan reads plain YAML. If your manifests come from Helm, Kustomize, or a Crossplane Composition, render them first and pipe the output in with `-`, for example `helm template ... | xscan files -`, or write them to files in an earlier step.
 
 In the examples below, replace `manifests/` with the directory holding your YAML.
+
+The examples use `xscan files`, the mode for scanning manifests, which is new after v0.1.0-alpha.4. Pipelines written for earlier releases, as `xscan [flags] <paths>`, keep working but print a deprecation notice; see [Older forms](../reference/cli.md#older-forms).
 
 ## Crossplane: scan a Composition's rendered output
 
@@ -18,7 +20,7 @@ In the examples below, replace `manifests/` with the directory holding your YAML
 
 ```sh
 set -o pipefail
-crossplane render xr.yaml composition.yaml functions.yaml | xscan --fail-on-severity high -
+crossplane render xr.yaml composition.yaml functions.yaml | xscan files --fail-on-severity high -
 ```
 
 `set -o pipefail` makes the step fail if `crossplane render` itself fails. As a backstop, xscan exits `2` if nothing arrives on standard input, so a broken render never shows up as a clean scan.
@@ -40,7 +42,7 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/workspace" -w /workspace \
             ghcr.io/openchack/xscan:0.1.0-alpha.4 \
-            --fail-on-severity high manifests/
+            files --fail-on-severity high manifests/
 ```
 
 To make this check required before merging, add it under **Settings → Branches → Branch protection rules → Require status checks**.
@@ -55,7 +57,7 @@ xscan:
   image: golang:1.26
   script:
     - go install github.com/openchack/xscan/cmd/xscan@v0.1.0-alpha.4
-    - xscan --fail-on-severity high manifests/
+    - xscan files --fail-on-severity high manifests/
 ```
 
 If your runners support Docker-in-Docker, you can use the same `docker run` command as in the GitHub Actions example.
@@ -68,11 +70,21 @@ stage('xscan') {
     sh '''
       docker run --rm -v "$WORKSPACE:/workspace" -w /workspace \
         ghcr.io/openchack/xscan:0.1.0-alpha.4 \
-        --fail-on-severity high manifests/
+        files --fail-on-severity high manifests/
     '''
   }
 }
 ```
+
+## Scan a live cluster on a schedule
+
+The same image can audit what's already deployed, from any job whose kubeconfig can `list` the kinds xscan checks:
+
+```sh
+xscan cluster --context production --fail-on-severity high
+```
+
+Add `--resource ProviderConfig` (or any other kind) to check only that kind. For continuous monitoring inside the cluster, [deploy the controller](deploy-to-cluster.md) instead.
 
 ## ArgoCD and other pre-deploy hooks
 
@@ -80,8 +92,8 @@ The same command works anywhere you can run a container before a sync or deploy,
 
 ## Reading a failed job
 
-- **Exit code `1`**: xscan found a problem at or above your threshold. The job log lists each finding with its rule ID and what to change. Look up the rule ID in the [rule catalog](https://xscan.openchack.com/reference/rules/) for background.
-- **Exit code `2`**: xscan couldn't run, for example because of a mistyped flag, a wrong path or invalid YAML. xscan reports this separately so a configuration mistake never looks like a clean scan or a real finding.
+- **Exit code `1`**: xscan found a problem at or above your threshold. The job log lists each finding with its rule ID and what to change. Run `xscan rules <rule-id>`, or look it up in the [rule catalog](https://xscan.openchack.com/reference/rules/), for background.
+- **Exit code `2`**: xscan couldn't run, for example because of a mistyped flag, a wrong path, invalid YAML or `xscan files` given no paths. xscan reports this separately so a configuration mistake never looks like a clean scan or a real finding.
 
 If a finding is intentional, don't weaken the threshold for everyone. [Add an exception](exceptions.md) for that resource and point xscan at the file with `--exceptions exceptions.yaml`.
 

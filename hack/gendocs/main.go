@@ -701,7 +701,7 @@ func rulePage(r *xscan.Rule, examples []featureExample) string {
 		b.WriteString("\n")
 	}
 
-	fmt.Fprintf(&b, "## Use it\n\nFail a pipeline on this rule and anything at least as severe:\n\n```sh\nxscan --fail-on-severity %s manifests/\n```\n\n", r.Severity)
+	fmt.Fprintf(&b, "## Use it\n\nFail a pipeline on this rule and anything at least as severe:\n\n```sh\nxscan files --fail-on-severity %s manifests/\n```\n\n", r.Severity)
 	fmt.Fprintf(&b, "If one resource is a reviewed, accepted risk, add an [exception](/guides/exceptions/) for it rather than lowering the threshold:\n\n```yaml\nexceptions:\n  - ruleId: %s\n    name: <resource name>\n    reason: <why this is accepted>\n```\n\n", r.ID)
 	fmt.Fprintf(&b, "Source: [rule definition](%s/blob/main/rules/%s.yaml) · [tests](%s/blob/main/features/rules/%s.feature)\n", repoURL, r.ID, repoURL, r.ID)
 	return b.String()

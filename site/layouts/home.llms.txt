@@ -7,7 +7,7 @@
 
 > {{ .Description }}
 
-xscan checks Crossplane managed resources (AWS, Azure, GCP), provider credentials, Helm releases, Vault mounts and everyday Kubernetes objects against built-in security rules. The CLI scans YAML files, stdin (e.g. `crossplane render ... | xscan -`) or a live cluster (`xscan --cluster`) and fails CI by exit code; the controller runs in-cluster and keeps reporting on live resources. Every page below links to its Markdown source. All docs in one file: {{ "llms-full.txt" | absURL }}
+xscan checks Crossplane managed resources (AWS, Azure, GCP), provider credentials, Helm releases, Vault mounts and everyday Kubernetes objects against built-in security rules. The CLI scans YAML files, stdin (`xscan files`, e.g. `crossplane render ... | xscan files -`) or a live cluster (`xscan cluster`) and fails CI by exit code; the controller runs in-cluster and keeps reporting on live resources. Every page below links to its Markdown source. All docs in one file: {{ "llms-full.txt" | absURL }}
 
 Source code: {{ .Site.Params.BookRepo }}
 {{ range where .Pages.ByWeight "Section" "ne" "contributing" }}

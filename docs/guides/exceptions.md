@@ -40,7 +40,7 @@ Keep exceptions as narrow as you can. One rule for one named resource is ideal. 
 Commit the exceptions file next to your manifests and pass it in:
 
 ```sh
-xscan --exceptions exceptions.yaml --fail-on-severity high manifests/
+xscan files --exceptions exceptions.yaml --fail-on-severity high manifests/
 ```
 
 Because the file is in Git, every new exception goes through code review like any other change.

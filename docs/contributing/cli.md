@@ -1,6 +1,6 @@
 # CLI
 
-The `xscan` binary (`cmd/xscan/`) is a light, one-shot CLI for git pipelines and ArgoCD pre-deploy hooks — scans files, prints a report, exits non-zero to block a merge.
+The `xscan` binary (`cmd/xscan/`) is a light, one-shot CLI for git pipelines and ArgoCD pre-deploy hooks — scans files or a live cluster, prints a report, exits non-zero to block a merge. Each mode (`files`, `cluster`, `mcp`, `rules`) has its own `flag.FlagSet`; the flags `files` and `cluster` share are registered once, in `addScanFlags` (`flags.go`), so the two can't drift apart.
 
 ## Setup
 
@@ -15,14 +15,15 @@ podman/Docker is only needed if you're touching `build/xscan/Dockerfile` (see "B
 ## Running it
 
 ```sh
-go run ./cmd/xscan path/to/manifests/
+go run ./cmd/xscan files path/to/manifests/
 ```
 
 Or build the binary directly:
 
 ```sh
 make dev-up-cli   # builds ./bin/xscan
-./bin/xscan rules/
+./bin/xscan rules
+./bin/xscan files charts/
 ```
 
 Full flag/exit-code reference: [CLI reference](../reference/cli.md).

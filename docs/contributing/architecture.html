@@ -471,9 +471,9 @@ flowchart LR
   'edgeLabelBackground':'#0f2444'
 }}}%%
 flowchart TD
-  A["git pipeline / ArgoCD pre-deploy step"] --> B["xscan [flags] file-or-dir ..."]
+  A["git pipeline / ArgoCD pre-deploy step"] --> B["xscan files [flags] path-or- ..."]
   B --> C{"paths given?"}
-  C -- no --> X2["usage to stderr\nexit 2"]
+  C -- no --> X2["no paths given\nexit 2"]
   C -- yes --> D["collectManifestFiles(paths)\nwalk dirs, keep .yaml / .yml"]
   D --> E["ParseResources(data)\nsplit --- documents"]
   E --> F["Evaluate(rule, resource)\nfor every resource x rule"]
@@ -495,7 +495,8 @@ flowchart TD
           <tr><th><code>--format</code></th><td>output as <strong>text</strong> (human) or <strong>json</strong> (machine-readable, for pipeline tooling to parse)</td></tr>
           <tr><th><code>--min-score</code></th><td>fail if the report's score drops below this. Unset: any violation at all fails the run</td></tr>
           <tr><th><code>--fail-on-severity</code></th><td>fail only when a violation is at or above this severity (e.g. block on <strong>high</strong>+, ignore <strong>low</strong>/<strong>info</strong>)</td></tr>
-          <tr><th><code>--rules-dir</code></th><td>load rules from disk instead of the rule set embedded in the binary</td></tr>
+          <tr><th><code>--rules-dir</code></th><td>add rules from disk to the rule set embedded in the binary (repeatable; <code>--no-builtin-rules</code> drops the embedded set)</td></tr>
+          <tr><th><code>--resource</code></th><td>scan only these kinds, as <code>Kind</code> or <code>Kind.group</code></td></tr>
         </tbody>
       </table>
     </div>
@@ -693,7 +694,7 @@ flowchart TD
         <tbody>
           <tr><th>trigger</th><td>one invocation per pipeline run</td><td>continuous — a live k8s watch</td></tr>
           <tr><th>input</th><td>file paths / directories of YAML</td><td>live objects fetched from the API server</td></tr>
-          <tr><th>scope control</th><td><code>--rules-dir</code> override</td><td><code>-namespace-regex</code>, <code>-namespace-label-selector</code>, <code>-apigroup-regex</code></td></tr>
+          <tr><th>scope control</th><td><code>--rules-dir</code>, <code>--no-builtin-rules</code>, <code>--resource</code></td><td><code>-namespace-regex</code>, <code>-namespace-label-selector</code>, <code>-apigroup-regex</code></td></tr>
           <tr><th>watched kinds</th><td>whatever's in the file — no restriction</td><td>every kind any loaded rule targets, discovered dynamically at startup</td></tr>
           <tr><th>output</th><td>stdout report (text / json) + exit code</td><td>report API (<code>/violations</code> JSON) + embedded web UI, same origin</td></tr>
           <tr><th>failure semantics</th><td>exit 0 / 1 / 2 — a pipeline step reads this to gate a merge</td><td>none — a continuous watcher has no "done" to gate</td></tr>

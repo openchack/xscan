@@ -69,7 +69,7 @@ sast:
 dogfood:
 	@tmp=$$(mktemp); \
 	helm template charts/xscan-controller > "$$tmp" && \
-	go run ./cmd/xscan "$$tmp"; \
+	go run ./cmd/xscan files "$$tmp"; \
 	status=$$?; rm -f "$$tmp"; exit $$status
 
 .PHONY: check
@@ -113,7 +113,8 @@ dev-up-cli:
 	go build -o bin/xscan ./cmd/xscan
 	@echo ""
 	@echo "xscan CLI built at ./bin/xscan. Try:"
-	@echo "  ./bin/xscan rules/"
+	@echo "  ./bin/xscan rules"
+	@echo "  ./bin/xscan files path/to/manifests/"
 
 # Builds xscan-controller, loads it into the kind cluster (creating one if
 # needed), and helm-installs it — the exact manual sequence used throughout
