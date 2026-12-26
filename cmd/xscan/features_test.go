@@ -37,11 +37,14 @@ type scenarioState struct {
 	dir   string
 	files map[string]string // name given in Gherkin -> absolute path under dir
 
+	stdin          string
 	stdout, stderr bytes.Buffer
 	exitCode       int
 
 	report        xscan.Report
 	reportDecoded bool
+
+	cluster *fakeCluster
 }
 
 func InitializeScenario(ctx *godog.ScenarioContext) {
@@ -59,6 +62,8 @@ func InitializeScenario(ctx *godog.ScenarioContext) {
 
 	ctx.Given(`^a manifest file "([^"]*)":$`, s.aFileNamed)
 	ctx.Given(`^an exceptions file "([^"]*)":$`, s.aFileNamed)
+	ctx.Given(`^stdin contains:$`, s.stdinContains)
+	registerClusterSteps(ctx, s)
 	ctx.When(`^I run xscan with args "([^"]*)"$`, s.iRunXscanWithArgs)
 	ctx.Then(`^the exit code should be (\d+)$`, s.theExitCodeShouldBe)
 	ctx.Then(`^stdout should contain "([^"]*)"$`, s.stdoutShouldContain)
@@ -82,6 +87,12 @@ func (s *scenarioState) aFileNamed(name, content string) error {
 	return nil
 }
 
+// stdinContains sets what the next iRunXscanWithArgs feeds xscan on stdin.
+func (s *scenarioState) stdinContains(content *godog.DocString) error {
+	s.stdin = content.Content
+	return nil
+}
+
 // iRunXscanWithArgs splits argsLine on whitespace and resolves any token
 // that matches a file written via aFileNamed to its real temp-dir path —
 // the Gherkin text itself never needs to know the temp dir. Tokens that
@@ -101,7 +112,7 @@ func (s *scenarioState) iRunXscanWithArgs(argsLine string) error {
 	s.stdout.Reset()
 	s.stderr.Reset()
 	s.reportDecoded = false
-	s.exitCode = run(args, &s.stdout, &s.stderr)
+	s.exitCode = run(args, strings.NewReader(s.stdin), &s.stdout, &s.stderr)
 	return nil
 }
 

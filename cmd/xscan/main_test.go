@@ -13,7 +13,7 @@ import (
 
 func TestVersionFlag(t *testing.T) {
 	var stdout, stderr bytes.Buffer
-	code := run([]string{"-version"}, &stdout, &stderr)
+	code := run([]string{"-version"}, strings.NewReader(""), &stdout, &stderr)
 	if code != 0 {
 		t.Fatalf("exit code = %d, want 0", code)
 	}

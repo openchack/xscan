@@ -6,9 +6,22 @@ Running xscan on every pull request catches insecure resources before anyone mer
 
 - **Choose a threshold.** By default, any finding fails the job. Most teams start with `--fail-on-severity high` (or `critical` on an existing codebase) and tighten it later. See [Decide what should fail](../getting-started.md#4-decide-what-should-fail).
 - **Pin a version.** Use an exact image tag (for example `0.1.0-alpha.4`) so a new release can't change your results unexpectedly. Available versions are on the [releases page](https://github.com/openchack/xscan/releases).
-- **Render templates first.** xscan reads plain YAML. If your manifests come from Helm or Kustomize, render them to files in an earlier step, for example `helm template ... > rendered/app.yaml`.
+- **Render templates first.** xscan reads plain YAML. If your manifests come from Helm, Kustomize, or a Crossplane Composition, render them first and pipe the output in with `-`, for example `helm template ... | xscan -`, or write them to files in an earlier step.
 
 In the examples below, replace `manifests/` with the directory holding your YAML.
+
+## Crossplane: scan a Composition's rendered output
+
+[`crossplane render`](https://docs.crossplane.io/latest/cmd/crossplane_render/) runs a Composition's functions locally, against a Composite Resource (XR), and prints the composite resource plus every managed resource the functions produced — no live cluster needed. Pipe that straight into xscan (`-` means read from standard input) to catch problems like a public S3 bucket or a static-credentials `ProviderConfig` before they reach the cluster:
+
+```sh
+set -o pipefail
+crossplane render xr.yaml composition.yaml functions.yaml | xscan --fail-on-severity high -
+```
+
+`set -o pipefail` makes the step fail if `crossplane render` itself fails. As a backstop, xscan exits `2` if nothing arrives on standard input, so a broken render never shows up as a clean scan.
+
+Run it as its own step before `kubectl apply` or a GitOps sync. A non-zero exit blocks the change, just like a `helm template` or raw-manifest scan. `crossplane render` runs functions in Docker by default, so the CI runner needs Docker available.
 
 ## GitHub Actions
 

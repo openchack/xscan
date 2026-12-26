@@ -1,12 +1,16 @@
 package main
 
 import (
+	"bytes"
+	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"io/fs"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"strings"
 	"time"
@@ -19,10 +23,10 @@ import (
 var version = "dev"
 
 func main() {
-	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
+	os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
 }
 
-func run(args []string, stdout, stderr io.Writer) int {
+func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	flagSet := flag.NewFlagSet("xscan", flag.ContinueOnError)
 	showVersion := flagSet.Bool("version", false, "print the xscan version and exit")
 	format := flagSet.String("format", "text", "output format: text or json")
@@ -31,11 +35,14 @@ func run(args []string, stdout, stderr io.Writer) int {
 	rulesDir := flagSet.String("rules-dir", "", "load rules from this directory instead of the built-in rule set")
 	exceptionsFile := flagSet.String("exceptions", "", "path to a local exceptions/risk-acceptance YAML file (same format as a Controller exceptions ConfigMap's data value); empty disables the exceptions feature entirely")
 	exceptionsAffectScore := flagSet.Bool("exceptions-affect-score", false, "if set, an acknowledged (exception-matched) violation still counts toward the score and the pass/fail gate; by default it's excluded from both but still shown in the report")
+	cluster := flagSet.Bool("cluster", false, "scan live objects in the current kubeconfig context instead of files: every kind a loaded rule selects, across all namespaces")
+	namespace := flagSet.String("namespace", "", "with -cluster, scan only this namespace (cluster-scoped kinds are skipped)")
+	kubeContext := flagSet.String("context", "", "with -cluster, the kubeconfig context to use instead of the current one")
 	flagSet.SetOutput(stderr)
 	flagSet.Usage = func() {
 		// Best-effort: nothing sensible to do if a diagnostic write to
 		// stderr itself fails right before exiting non-zero anyway.
-		_, _ = fmt.Fprintln(stderr, "usage: xscan [flags] <file-or-dir> [file-or-dir ...]")
+		_, _ = fmt.Fprintln(stderr, "usage: xscan [flags] <file-or-dir> [file-or-dir ...]\n       xscan [flags] -cluster [-namespace ns] [-context name]\n\nUse - to read manifests from stdin, e.g. crossplane render ... | xscan -")
 		flagSet.PrintDefaults()
 	}
 	if err := flagSet.Parse(args); err != nil {
@@ -48,7 +55,14 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 
 	paths := flagSet.Args()
-	if len(paths) == 0 {
+	switch {
+	case *cluster && len(paths) > 0:
+		_, _ = fmt.Fprintln(stderr, "xscan: --cluster scans the cluster; don't pass paths too")
+		return 2
+	case !*cluster && (*namespace != "" || *kubeContext != ""):
+		_, _ = fmt.Fprintln(stderr, "xscan: --namespace and --context only apply with --cluster")
+		return 2
+	case !*cluster && len(paths) == 0:
 		flagSet.Usage()
 		return 2
 	}
@@ -83,7 +97,12 @@ func run(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 
-	files, err := collectManifestFiles(paths)
+	var resources []xscan.Resource
+	if *cluster {
+		resources, err = clusterResources(rules, *kubeContext, *namespace)
+	} else {
+		resources, err = fileResources(paths, stdin)
+	}
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "xscan:", err)
 		return 2
@@ -92,29 +111,15 @@ func run(args []string, stdout, stderr io.Writer) int {
 	now := time.Now()
 
 	var violations []xscan.Violation
-	for _, path := range files {
-		data, err := os.ReadFile(path) // #nosec G304 -- path is exactly what the user passed on the command line; reading an arbitrary user-specified file is this CLI's whole purpose
-		if err != nil {
-			_, _ = fmt.Fprintln(stderr, "xscan:", err)
-			return 2
-		}
+	for _, resource := range resources {
+		namespace, name := xscan.ResourceNamespaceName(resource)
 
-		resources, err := xscan.ParseResources(data)
-		if err != nil {
-			_, _ = fmt.Fprintf(stderr, "xscan: %s: %v\n", path, err)
-			return 2
+		var resourceViolations []xscan.Violation
+		for _, rule := range rules {
+			resourceViolations = append(resourceViolations, xscan.Evaluate(rule, resource)...)
 		}
-
-		for _, resource := range resources {
-			namespace, name := xscan.ResourceNamespaceName(resource)
-
-			var resourceViolations []xscan.Violation
-			for _, rule := range rules {
-				resourceViolations = append(resourceViolations, xscan.Evaluate(rule, resource)...)
-			}
-			xscan.AcknowledgeViolations(resourceViolations, exceptions, namespace, name, now)
-			violations = append(violations, resourceViolations...)
-		}
+		xscan.AcknowledgeViolations(resourceViolations, exceptions, namespace, name, now)
+		violations = append(violations, resourceViolations...)
 	}
 
 	scoringViolations := xscan.ScoringViolations(violations, *exceptionsAffectScore)
@@ -131,6 +136,41 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	return 0
+}
+
+// fileResources reads and parses every manifest under paths (stdinPath
+// meaning stdin).
+func fileResources(paths []string, stdin io.Reader) ([]xscan.Resource, error) {
+	files, err := collectManifestFiles(paths)
+	if err != nil {
+		return nil, err
+	}
+
+	var resources []xscan.Resource
+	for _, path := range files {
+		data, err := readManifest(path, stdin)
+		if err != nil {
+			return nil, err
+		}
+		parsed, err := xscan.ParseResources(data)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", path, err)
+		}
+		resources = append(resources, parsed...)
+	}
+	return resources, nil
+}
+
+// clusterResources lists the live objects -cluster scans, from kubeContext
+// (or the current context). Ctrl-C cancels in-flight requests.
+func clusterResources(rules []*xscan.Rule, kubeContext, namespace string) ([]xscan.Resource, error) {
+	mapper, client, err := newClusterClient(kubeContext)
+	if err != nil {
+		return nil, err
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	return listClusterResources(ctx, mapper, client, rules, namespace)
 }
 
 // gated reports whether the scan should fail the pipeline, based on score
@@ -158,11 +198,44 @@ func gated(score int, countable []xscan.Violation, minScore int, failOnSeverity 
 	return false
 }
 
+// stdinPath is the path argument that means "read manifests from stdin",
+// following the usual Unix convention (crossplane render ... | xscan -).
+const stdinPath = "-"
+
+// readManifest returns the contents of path, or all of stdin for stdinPath.
+// Empty stdin is an error rather than a clean scan: it almost always means
+// the command feeding the pipe failed (and without `set -o pipefail` the
+// shell wouldn't notice), so passing would hide a broken pipeline.
+func readManifest(path string, stdin io.Reader) ([]byte, error) {
+	if path != stdinPath {
+		return os.ReadFile(path) // #nosec G304 -- path is exactly what the user passed on the command line; reading an arbitrary user-specified file is this CLI's whole purpose
+	}
+	data, err := io.ReadAll(stdin)
+	if err != nil {
+		return nil, fmt.Errorf("reading stdin: %w", err)
+	}
+	if len(bytes.TrimSpace(data)) == 0 {
+		return nil, errors.New("no input on stdin (did the command piping into xscan fail?)")
+	}
+	return data, nil
+}
+
 // collectManifestFiles expands paths into a flat list of files, walking any
-// directories and keeping only .yaml/.yml files found within them.
+// directories and keeping only .yaml/.yml files found within them. stdinPath
+// is passed through as-is (at most once) for readManifest to handle.
 func collectManifestFiles(paths []string) ([]string, error) {
 	var files []string
+	stdinSeen := false
 	for _, p := range paths {
+		if p == stdinPath {
+			if stdinSeen {
+				return nil, errors.New("stdin (-) given more than once")
+			}
+			stdinSeen = true
+			files = append(files, p)
+			continue
+		}
+
 		info, err := os.Stat(p)
 		if err != nil {
 			return nil, err

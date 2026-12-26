@@ -45,7 +45,7 @@ Add xscan to CI to catch misconfigurations before they are deployed:
 
 - **Reject the merge.** xscan exits non-zero when a finding crosses your threshold: any finding, anything at or above a severity (`--fail-on-severity high`), or a score below a minimum (`--min-score 80`).
 - **Send a report.** `--format json` gives a machine-readable report to keep as a build artifact, post on the pull request or feed into your own tooling.
-- **Run it anywhere.** GitHub Actions, GitLab CI, Jenkins, an Argo CD pre-sync hook or your laptop. The CLI only reads files and never talks to a cluster.
+- **Run it anywhere.** GitHub Actions, GitLab CI, Jenkins, an Argo CD pre-sync hook or your laptop. The CLI reads files by default, and with `--cluster` it can audit what's already running in your current kubectl context.
 
 ### In your cluster: the xscan operator
 

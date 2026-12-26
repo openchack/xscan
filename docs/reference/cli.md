@@ -2,9 +2,24 @@
 
 ```
 xscan [flags] <file-or-dir> [file-or-dir ...]
+xscan [flags] --cluster [--namespace <ns>] [--context <name>]
 ```
 
-Scans one or more files or directories. Directories are searched recursively for `.yaml` and `.yml` files, and each file may contain several `---`-separated documents. The CLI reads files only; it never connects to a cluster.
+Scans one or more files or directories. Pass `-` to read manifests from standard input instead, for example `crossplane render ... | xscan -`; it can be mixed with paths, but given only once. Directories are searched recursively for `.yaml` and `.yml` files, and each file may contain several `---`-separated documents. Without `--cluster`, the CLI never connects to a cluster.
+
+## Scanning a live cluster
+
+`--cluster` scans the objects already running in your current kubectl context, instead of files:
+
+```sh
+xscan --cluster --fail-on-severity high
+xscan --cluster --namespace shop
+xscan --cluster --context staging
+```
+
+xscan lists every kind that at least one loaded rule checks, at the version the cluster prefers. It lists across all namespaces unless you pass `--namespace`. Kinds whose CRD isn't installed are skipped. For example, the AWS rules do nothing on a cluster without Crossplane's AWS provider. The kubeconfig is found the same way `kubectl` finds it: `KUBECONFIG`, then `~/.kube/config`.
+
+You need `list` permission on those kinds. If a list request is refused or fails, xscan exits `2` rather than report a partial scan as clean. If you can only read one namespace, pass `--namespace`. Cluster-scoped kinds such as `ProviderConfig` and `ClusterRole` are then skipped.
 
 ## Flags
 
@@ -15,6 +30,9 @@ Scans one or more files or directories. Directories are searched recursively for
 | `--min-score` | *(off)* | Fail when the score is below this value (0 to 100). |
 | `--exceptions` | *(off)* | Path to an exceptions file. See [Accepting risk with exceptions](../guides/exceptions.md). |
 | `--exceptions-affect-score` | `false` | Let acknowledged findings still count toward the score and the pass/fail result. |
+| `--cluster` | `false` | Scan live objects in the current kubectl context instead of files. See [Scanning a live cluster](#scanning-a-live-cluster). |
+| `--namespace` | *(all)* | With `--cluster`, scan only this namespace and skip cluster-scoped kinds. |
+| `--context` | *(current)* | With `--cluster`, use this kubeconfig context. |
 | `--rules-dir` | *(built-in rules)* | Use the rules in this directory **instead of** the built-in ones. See [Writing your own rules](../guides/custom-rules.md). |
 
 With neither `--fail-on-severity` nor `--min-score` set, any unacknowledged finding fails the run. With both set, the run fails if either is crossed.
@@ -25,7 +43,7 @@ With neither `--fail-on-severity` nor `--min-score` set, any unacknowledged find
 |---|---|
 | `0` | Passed. No threshold was crossed. |
 | `1` | Failed. A finding, or the score, crossed the threshold. |
-| `2` | xscan couldn't run: no paths given, an unknown flag value, a missing file or invalid YAML. |
+| `2` | xscan couldn't run: no paths given, an unknown flag value, a missing file, invalid YAML, `-` given with nothing on standard input, or (with `--cluster`) a kubeconfig, discovery or list error. |
 
 ## Text output
 
@@ -78,6 +96,13 @@ score: 100/100 (1 violation(s), 1 acknowledged)
 ```sh
 docker run --rm -v "$PWD:/workspace" -w /workspace \
   ghcr.io/openchack/xscan:<version> [flags] <paths>
+```
+
+To pipe manifests into the container, add `-i` and pass `-`:
+
+```sh
+crossplane render xr.yaml composition.yaml functions.yaml \
+  | docker run --rm -i ghcr.io/openchack/xscan:<version> -
 ```
 
 The image contains only the `xscan` binary: no shell, running as a non-root user. Image tags match release versions without the leading `v`, for example `0.1.0-alpha.4`. Images are built for `linux/amd64` and `linux/arm64`, and are signed. See [Security](../security.md#verifying-a-release) to verify them.

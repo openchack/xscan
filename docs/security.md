@@ -4,7 +4,7 @@ xscan is a security tool, so it's built to be safe to run.
 
 ## What xscan can access
 
-- **The CLI** reads only the files and directories you give it. It never connects to a cluster or to the network.
+- **The CLI** reads only the files, directories or standard input you give it, and makes no network connections. The exception is `--cluster`: it then connects to the API server in your kubeconfig and makes only read-only discovery and `list` requests, for the kinds the loaded rules check. It never creates, changes or deletes anything.
 - **The controller** needs only read access (`get`, `list` and `watch`) to the resource kinds that its rules cover, plus ConfigMaps in its own namespace for exceptions. It never creates, changes or deletes anything. See [Permissions](reference/controller.md#permissions).
 - **No outbound traffic.** Neither component sends data anywhere unless you set a metrics endpoint for your own OpenTelemetry collector. xscan has no default endpoint and no usage reporting.
 - **Minimal images.** Both images contain only their binary: no shell or package manager, running as a non-root user. The controller runs with a read-only root filesystem.
