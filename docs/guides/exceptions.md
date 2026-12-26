@@ -57,7 +57,7 @@ In `--format json` output, they have `"acknowledged": true` along with `ackReaso
 
 ## In a cluster (controller)
 
-Put the same YAML in a ConfigMap in the controller's namespace (`xscan` if you followed [Monitor a cluster](cluster-monitoring.md)) and add the `xscan.openchack.com/exceptions=true` label:
+Put the same YAML in a ConfigMap in the controller's namespace (`xscan` if you followed [Deploy to Cluster](deploy-to-cluster.md)) and add the `xscan.openchack.com/exceptions=true` label:
 
 ```sh
 kubectl -n xscan create configmap payments-team-exceptions --from-file=exceptions.yaml

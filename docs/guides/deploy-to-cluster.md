@@ -1,4 +1,4 @@
-# Monitor a cluster
+# Deploy to Cluster
 
 <!-- description: Run the xscan controller in your cluster to keep checking live Crossplane and Kubernetes resources for misconfigurations, with a dashboard and metrics. -->
 

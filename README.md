@@ -95,7 +95,7 @@ To see what the in-cluster dashboard looks like, open the **[live demo](https://
 
 - **[Getting started](docs/getting-started.md)**: install xscan, run your first scan and read the results.
 - **[Scan in CI](docs/guides/ci-pipelines.md)**: block risky changes in GitHub Actions, GitLab CI or Jenkins.
-- **[Monitor a cluster](docs/guides/cluster-monitoring.md)**: install the controller with Helm and open the dashboard.
+- **[Deploy to Cluster](docs/guides/deploy-to-cluster.md)**: install the controller with Helm and open the dashboard.
 - **[Use xscan with AI assistants](docs/guides/ai-assistants.md)**: connect it to Claude Code, Cursor or VS Code over MCP.
 - **[Rule catalog](https://xscan.openchack.com/reference/rules/)**: every check xscan runs.
 - **[Known limitations](docs/limitations.md)**: what xscan doesn't do yet. Worth reading before you rely on it.

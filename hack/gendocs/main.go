@@ -36,7 +36,7 @@ var weight = map[string]int{
 	"getting-started/":              10,
 	"guides/":                       20,
 	"guides/ci-pipelines/":          1,
-	"guides/cluster-monitoring/":    2,
+	"guides/deploy-to-cluster/":     2,
 	"guides/exceptions/":            3,
 	"guides/custom-rules/":          4,
 	"guides/ai-assistants/":         5,
@@ -78,7 +78,8 @@ var collapsed = map[string]bool{
 // Released xscan binaries embed remediation links, so a moved page keeps
 // its old URL here rather than 404ing for users on older versions.
 var aliases = map[string][]string{
-	"recommendations/": {"/guides/workload-identity/"},
+	"recommendations/":          {"/guides/workload-identity/"},
+	"guides/deploy-to-cluster/": {"/guides/cluster-monitoring/"},
 }
 
 // providerNames is how each top-level rules/ directory is titled in the

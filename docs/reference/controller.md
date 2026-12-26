@@ -1,6 +1,6 @@
 # Controller reference
 
-`xscan-controller` runs inside a cluster, watches every resource kind that a rule applies to, and serves the current findings as a dashboard and a JSON API. For a walkthrough, see [Monitor a cluster](../guides/cluster-monitoring.md).
+`xscan-controller` runs inside a cluster, watches every resource kind that a rule applies to, and serves the current findings as a dashboard and a JSON API. For a walkthrough, see [Deploy to Cluster](../guides/deploy-to-cluster.md).
 
 ## Helm values
 

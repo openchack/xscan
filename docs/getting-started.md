@@ -126,5 +126,5 @@ Sometimes a finding is expected. For example, a built-in system role really does
 ## Where to go next
 
 - **[Scan in CI](guides/ci-pipelines.md)**: copy-paste setups for GitHub Actions, GitLab CI and Jenkins.
-- **[Monitor a cluster](guides/cluster-monitoring.md)**: run xscan continuously inside Kubernetes, with a dashboard.
+- **[Deploy to Cluster](guides/deploy-to-cluster.md)**: run xscan continuously inside Kubernetes, with a dashboard.
 - **[CLI reference](reference/cli.md)**: every flag.
