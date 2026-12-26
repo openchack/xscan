@@ -60,7 +60,7 @@ Unlike the CLI, this doesn't run once — it's a `controller-runtime` manager th
 
 **Per-event** (`reconciler.go`, `Reconciler.Reconcile`):
 1. `NamespaceRegex`/`NamespaceLabelSelector` filters (if configured) — the label selector costs an extra `Get` on the `Namespace` object.
-2. `Get` the object as `unstructured.Unstructured` (not a typed struct) — this is what lets it plug directly into `xscan.Evaluate`'s generic `Resource` type, and is what lets `discoverWatchGVKs` generalize to arbitrary CRDs without per-kind Go types.
+2. `Get` the object as `unstructured.Unstructured` (not a typed struct) — this is what lets it plug directly into `xscan.Evaluate`'s generic `Resource` type, and is what lets the `Watcher` (`watcher.go`) generalize to arbitrary CRDs without per-kind Go types.
 3. `Evaluate` every loaded rule against it.
 4. `OnResult` fires **unconditionally** — even with zero violations, even if the object was deleted. That's what lets `Store` (`store.go`) clear a stale entry instead of it lingering forever; a naive "only call back on violations" design would leave fixed/deleted objects stuck in the report forever, since controller-runtime reconciles the same object multiple times across its lifecycle.
 

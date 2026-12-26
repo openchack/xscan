@@ -542,7 +542,7 @@ flowchart TD
 }}}%%
 flowchart TD
   A["main() starts"] --> B["LoadRules(DefaultRules())"]
-  B --> C["discoverWatchGVKs(mapper, rules, -apigroup-regex)\nunion of every rule's apiGroup + kind"]
+  B --> C["Watcher.Apply(rules)\nunion of every rule's apiGroup + kind,\nre-run when rules ConfigMaps change"]
   C --> D{"resolve each via\ncluster RESTMapper"}
   D -- "CRD not installed" --> E["log + skip\n(not a startup failure)"]
   D -- resolved --> F["register one Reconciler per GVK\ne.g. pod.core, bucket.s3.aws.upbound.io"]
@@ -629,7 +629,7 @@ flowchart LR
         <tbody>
           <tr><th><code>-namespace-regex</code></th><td>only watch namespaces whose <em>name</em> matches this regex</td></tr>
           <tr><th><code>-namespace-label-selector</code></th><td>only watch namespaces whose <em>Namespace object</em> matches this label selector (same syntax as <code>kubectl --selector</code>) — costs one extra <code>Get</code> per reconcile</td></tr>
-          <tr><th><code>-apigroup-regex</code></th><td>narrows <code>discoverWatchGVKs</code>' candidate set to kinds whose apiGroup matches</td></tr>
+          <tr><th><code>-apigroup-regex</code></th><td>narrows the <code>Watcher</code>'s candidate set to kinds whose apiGroup matches</td></tr>
           <tr><th><code>-report-addr</code></th><td>address serving <code>/violations</code> and <code>/</code> (default <code>:8082</code>)</td></tr>
           <tr><th><code>-health-addr</code></th><td>address serving <code>/healthz</code> and <code>/readyz</code> (default <code>:8081</code>)</td></tr>
         </tbody>

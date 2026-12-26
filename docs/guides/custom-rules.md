@@ -71,8 +71,6 @@ A custom rule can't silently replace a built-in one. To change how a built-in ch
 
 `--rules-dir` used to **replace** the built-in rules, so the guide said to copy `rules/` into your rules directory. With that copy in place, every copied rule now clashes with its built-in original. Delete the copied built-in rules and keep only your own, or add `--no-builtin-rules` to keep the old behaviour.
 
-The controller currently runs only the rules built into its image. Custom rules are a CLI feature for now.
-
 ## Tips
 
 - **Start from a similar built-in rule.** Browse the [rule catalog](https://xscan.openchack.com/reference/rules/) and copy the closest one.
