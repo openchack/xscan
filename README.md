@@ -107,5 +107,6 @@ xscan is in **early alpha**. It works and is tested in CI against a real cluster
 ## Contributing, security and license
 
 - Want to add a rule or fix a bug? See the [contributing guide](CONTRIBUTING.md).
+- See what's planned and in progress on the [xscan kanban](https://github.com/orgs/openchack/projects/2).
 - To report a vulnerability privately, see [SECURITY.md](SECURITY.md).
 - xscan is licensed under [Apache-2.0](LICENSE).
