@@ -16,3 +16,15 @@ func TestWebUIIndexHTMLEmbedded(t *testing.T) {
 		t.Error("WebUIIndexHTML doesn't reference /violations — wrong file embedded?")
 	}
 }
+
+// TestWebUIShowsRuleErrors guards the dashboard's banner for custom rules
+// the controller couldn't load: without it, a broken rules ConfigMap is
+// only visible in the controller's logs.
+func TestWebUIShowsRuleErrors(t *testing.T) {
+	page := string(WebUIIndexHTML)
+	for _, want := range []string{"payload.ruleErrors", `id="ruleErrors"`} {
+		if !strings.Contains(page, want) {
+			t.Errorf("web UI doesn't contain %q", want)
+		}
+	}
+}
