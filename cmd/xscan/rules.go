@@ -20,7 +20,7 @@ func runRules(args []string, stdout, stderr io.Writer) int {
 	sources := addRuleSourceFlags(fs)
 	format := fs.String("format", "text", "output format: text or json")
 	var filter resourceFilter
-	fs.Var(&filter, "resource", "list only the rules that check this kind, as Kind or Kind.group (e.g. ProviderConfig or ProviderConfig.aws.upbound.io); repeat it or separate kinds with commas")
+	fs.Var(&filter, "resource", "list only the rules that check this `kind`, as Kind or Kind.group (e.g. ProviderConfig or ProviderConfig.aws.upbound.io); repeat it or separate kinds with commas")
 	ids, code, ok := parseModeFlags(fs, args, stdout, stderr)
 	if !ok {
 		return code

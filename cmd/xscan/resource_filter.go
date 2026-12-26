@@ -163,4 +163,4 @@ func (f resourceFilter) filterResources(resources []xscan.Resource) []xscan.Reso
 	return kept
 }
 
-const resourceFlagUsage = "scan only this kind, as Kind or Kind.group (e.g. ProviderConfig or ProviderConfig.aws.upbound.io); repeat it or separate kinds with commas"
+const resourceFlagUsage = "scan only this `kind`, as Kind or Kind.group (e.g. ProviderConfig or ProviderConfig.aws.upbound.io); repeat it or separate kinds with commas"

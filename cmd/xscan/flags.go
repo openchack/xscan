@@ -65,7 +65,7 @@ type ruleSources struct {
 
 func addRuleSourceFlags(fs *flag.FlagSet) *ruleSources {
 	r := &ruleSources{}
-	fs.Var(&r.dirs, "rules-dir", "also load the rules in this directory; repeat it for more directories. A rule's ID is its path in the directory, and must not repeat one already loaded")
+	fs.Var(&r.dirs, "rules-dir", "also load the rules in this `directory`; repeat it for more directories. A rule's ID is its path in the directory, and must not repeat one already loaded")
 	fs.BoolVar(&r.noBuiltin, "no-builtin-rules", false, "don't load the built-in rules, only those from --rules-dir")
 	return r
 }
