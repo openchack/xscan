@@ -82,9 +82,9 @@ docker run --rm -v "$PWD:/workspace" -w /workspace \
 ```
 
 ```
-[high] aws/rds/Instance/encryption-at-rest-required: Instance "orders-db" has storageEncrypted set to false.
-[critical] aws/rds/Instance/no-public-access: Instance "orders-db" has publiclyAccessible set to true.
-[high] aws/ProviderConfig/no-static-credentials: ProviderConfig "default" uses credentials.source "Secret", a static key, instead of workload identity (PodIdentity or IRSA).
+[high] aws/rds/Instance/encryption-at-rest-required (Instance orders-db): Instance "orders-db" has storageEncrypted set to false.
+[critical] aws/rds/Instance/no-public-access (Instance orders-db): Instance "orders-db" has publiclyAccessible set to true.
+[high] aws/ProviderConfig/no-static-credentials (ProviderConfig default): ProviderConfig "default" uses credentials.source "Secret", a static key, instead of workload identity (PodIdentity or IRSA).
 
 score: 74/100 (3 violation(s))
 ```

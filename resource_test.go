@@ -47,3 +47,23 @@ func TestResourceNamespaceName(t *testing.T) {
 		})
 	}
 }
+
+func TestResourceRefOf(t *testing.T) {
+	res := Resource{
+		"apiVersion": "v1",
+		"kind":       "Pod",
+		"metadata":   map[string]interface{}{"name": "web", "namespace": "shop"},
+	}
+	got := ResourceRefOf(res)
+	want := ResourceRef{APIVersion: "v1", Kind: "Pod", Namespace: "shop", Name: "web"}
+	if got != want {
+		t.Errorf("ResourceRefOf = %+v, want %+v", got, want)
+	}
+	if s := got.String(); s != "Pod shop/web" {
+		t.Errorf("String() = %q, want %q", s, "Pod shop/web")
+	}
+	clusterScoped := ResourceRef{Kind: "Bucket", Name: "assets"}
+	if s := clusterScoped.String(); s != "Bucket assets" {
+		t.Errorf("cluster-scoped String() = %q, want %q", s, "Bucket assets")
+	}
+}

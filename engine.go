@@ -20,6 +20,11 @@ type Violation struct {
 	Acknowledged bool   `json:"acknowledged,omitempty"`
 	AckReason    string `json:"ackReason,omitempty"`
 	AckLink      string `json:"ackLink,omitempty"`
+	// Resource is the object the violation is about. Evaluate leaves it
+	// nil; the CLI and the MCP server set it, since a report covering many
+	// resources needs it (names often repeat across namespaces). The
+	// Controller already reports namespace and name per result instead.
+	Resource *ResourceRef `json:"resource,omitempty"`
 }
 
 // Report is the result of scanning one or more resources: every violation

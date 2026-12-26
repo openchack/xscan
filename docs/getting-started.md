@@ -57,7 +57,7 @@ xscan providerconfig.yaml
 ```
 
 ```
-[high] azure/ProviderConfig/no-static-credentials: ProviderConfig "default" uses credentials.source "Secret", a static key, instead of workload identity (OIDCTokenFile).
+[high] azure/ProviderConfig/no-static-credentials (ProviderConfig default): ProviderConfig "default" uses credentials.source "Secret", a static key, instead of workload identity (OIDCTokenFile).
 
 score: 92/100 (1 violation(s))
 ```
@@ -87,7 +87,12 @@ For tools and dashboards, use `--format json`:
       "ruleId": "azure/ProviderConfig/no-static-credentials",
       "severity": "high",
       "likelihood": "medium",
-      "message": "ProviderConfig \"default\" uses credentials.source \"Secret\", a static key, instead of workload identity (OIDCTokenFile)."
+      "message": "ProviderConfig \"default\" uses credentials.source \"Secret\", a static key, instead of workload identity (OIDCTokenFile).",
+      "resource": {
+        "apiVersion": "azure.upbound.io/v1beta1",
+        "kind": "ProviderConfig",
+        "name": "default"
+      }
     }
   ],
   "score": 92

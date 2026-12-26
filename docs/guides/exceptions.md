@@ -48,7 +48,7 @@ Because the file is in Git, every new exception goes through code review like an
 Acknowledged findings are still printed, marked with your reason and link:
 
 ```
-[medium] kubernetes/Pod/no-latest-tag: Container image "nginx:latest" is not pinned to a specific, non-latest tag. (acknowledged: Accepted by platform team. https://wiki.example.com/RA-1)
+[medium] kubernetes/Pod/no-latest-tag (Pod shop/nginx): Container image "nginx:latest" is not pinned to a specific, non-latest tag. (acknowledged: Accepted by platform team. https://wiki.example.com/RA-1)
 
 score: 100/100 (1 violation(s), 1 acknowledged)
 ```

@@ -22,25 +22,17 @@ const mcpInstructions = `xscan finds security misconfigurations in Crossplane ma
 
 Use scan_manifests on Crossplane or Kubernetes YAML you write, edit or review, before suggesting it is done, and fix what it reports. Use explain_rule to see exactly which field a finding is about and how to fix it. Use list_rules to see what xscan checks for a provider or kind. Use scan_cluster to audit what is already running in the user's current kubectl context; it only reads.`
 
-// resourceRef identifies the object a finding is about.
-type resourceRef struct {
-	APIVersion string `json:"apiVersion"`
-	Kind       string `json:"kind"`
-	Namespace  string `json:"namespace,omitempty"`
-	Name       string `json:"name"`
-}
-
 // finding is one violation as the MCP tools report it: the CLI's
 // violation plus which resource it's about and where to read about the fix.
 type finding struct {
-	RuleID       string      `json:"ruleId"`
-	Severity     string      `json:"severity"`
-	Likelihood   string      `json:"likelihood"`
-	Message      string      `json:"message"`
-	Resource     resourceRef `json:"resource"`
-	Links        []string    `json:"links,omitempty" jsonschema:"remediation docs for this rule"`
-	Acknowledged bool        `json:"acknowledged,omitempty" jsonschema:"an exception accepted this finding; it doesn't count toward the score"`
-	AckReason    string      `json:"ackReason,omitempty"`
+	RuleID       string            `json:"ruleId"`
+	Severity     string            `json:"severity"`
+	Likelihood   string            `json:"likelihood"`
+	Message      string            `json:"message"`
+	Resource     xscan.ResourceRef `json:"resource"`
+	Links        []string          `json:"links,omitempty" jsonschema:"remediation docs for this rule"`
+	Acknowledged bool              `json:"acknowledged,omitempty" jsonschema:"an exception accepted this finding; it doesn't count toward the score"`
+	AckReason    string            `json:"ackReason,omitempty"`
 }
 
 type scanOutput struct {
@@ -256,7 +248,7 @@ func scanForMCP(rules []*xscan.Rule, byID map[string]*xscan.Rule, exceptions []x
 	out := scanOutput{Findings: []finding{}, ResourcesScanned: len(resources)}
 	var all []xscan.Violation
 	for _, resource := range resources {
-		ref := resourceRefOf(resource)
+		ref := xscan.ResourceRefOf(resource)
 		violations := evaluateResource(rules, resource, exceptions, now)
 		all = append(all, violations...)
 		for _, v := range violations {
@@ -272,13 +264,6 @@ func scanForMCP(rules []*xscan.Rule, byID map[string]*xscan.Rule, exceptions []x
 	}
 	out.Score = xscan.NewReport(xscan.ScoringViolations(all, false)).Score
 	return out
-}
-
-func resourceRefOf(resource xscan.Resource) resourceRef {
-	namespace, name := xscan.ResourceNamespaceName(resource)
-	apiVersion, _ := resource["apiVersion"].(string)
-	kind, _ := resource["kind"].(string)
-	return resourceRef{APIVersion: apiVersion, Kind: kind, Namespace: namespace, Name: name}
 }
 
 func ruleTargets(r *xscan.Rule) []ruleTarget {

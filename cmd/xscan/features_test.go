@@ -72,6 +72,7 @@ func InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Then(`^the report score should be (\d+)$`, s.theReportScoreShouldBe)
 	ctx.Then(`^violation (\d+) should be acknowledged with reason "([^"]*)" and link "([^"]*)"$`, s.violationShouldBeAcknowledgedWithReasonAndLink)
 	ctx.Then(`^violation (\d+) should not be acknowledged$`, s.violationShouldNotBeAcknowledged)
+	ctx.Then(`^violation (\d+) should be about "([^"]*)" "([^"]*)" "([^"]*)" "([^"]*)"$`, s.violationShouldBeAbout)
 }
 
 // aFileNamed writes content (a manifest or an exceptions file, both just
@@ -204,6 +205,18 @@ func (s *scenarioState) violationShouldNotBeAcknowledged(index int) error {
 	}
 	if v.Acknowledged {
 		return fmt.Errorf("violation %d: expected it to remain unacknowledged", index)
+	}
+	return nil
+}
+
+func (s *scenarioState) violationShouldBeAbout(index int, apiVersion, kind, namespace, name string) error {
+	v, err := s.violationAt(index)
+	if err != nil {
+		return err
+	}
+	want := xscan.ResourceRef{APIVersion: apiVersion, Kind: kind, Namespace: namespace, Name: name}
+	if v.Resource == nil || *v.Resource != want {
+		return fmt.Errorf("violation %d: resource = %+v, want %+v", index, v.Resource, want)
 	}
 	return nil
 }

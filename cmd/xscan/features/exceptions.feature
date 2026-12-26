@@ -267,7 +267,7 @@ Feature: Exceptions on the command line
       """
     When I run xscan with args "-exceptions exceptions.yaml pod.yaml"
     Then the exit code should be 0
-    And stdout should contain "kubernetes/Pod/no-latest-tag: Container image "
+    And stdout should contain "kubernetes/Pod/no-latest-tag (Pod nginx): Container image "
     And stdout should contain "(acknowledged: Accepted by platform team. https://wiki.example.com/RA-1)"
     And stdout should contain "score: 100/100 (1 violation(s), 1 acknowledged)"
 

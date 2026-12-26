@@ -152,6 +152,10 @@ func evaluateResource(rules []*xscan.Rule, resource xscan.Resource, exceptions [
 		violations = append(violations, xscan.Evaluate(rule, resource)...)
 	}
 	xscan.AcknowledgeViolations(violations, exceptions, namespace, name, now)
+	ref := xscan.ResourceRefOf(resource)
+	for i := range violations {
+		violations[i].Resource = &ref
+	}
 	return violations
 }
 
@@ -294,7 +298,7 @@ func printReport(w io.Writer, report xscan.Report, format string) error {
 			_, _ = fmt.Fprintln(w, "xscan: no issues found")
 		} else {
 			for _, v := range report.Violations {
-				_, _ = fmt.Fprintf(w, "[%s] %s: %s%s\n", v.Severity, v.RuleID, v.Message, ackSuffix(v))
+				_, _ = fmt.Fprintf(w, "[%s] %s%s: %s%s\n", v.Severity, v.RuleID, resourceSuffix(v), v.Message, ackSuffix(v))
 			}
 		}
 		acked := 0
@@ -312,6 +316,15 @@ func printReport(w io.Writer, report xscan.Report, format string) error {
 	default:
 		return fmt.Errorf("unknown format %q (want text or json)", format)
 	}
+}
+
+// resourceSuffix is the text-format marker for which resource a violation
+// is about, e.g. " (Pod shop/web)". Empty if the violation has none.
+func resourceSuffix(v xscan.Violation) string {
+	if v.Resource == nil {
+		return ""
+	}
+	return " (" + v.Resource.String() + ")"
 }
 
 // ackSuffix is the text-format marker for a violation an exception matched,

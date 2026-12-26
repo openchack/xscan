@@ -53,17 +53,17 @@ With neither `--fail-on-severity` nor `--min-score` set, any unacknowledged find
 ## Text output
 
 ```
-[critical] kubernetes/Pod/no-privileged-container: Pod "web" has a container running with securityContext.privileged: true.
+[critical] kubernetes/Pod/no-privileged-container (Pod shop/web): Pod "web" has a container running with securityContext.privileged: true.
 
 score: 90/100 (1 violation(s))
 ```
 
-There is one line per finding (`[severity] rule-id: message`), followed by the score. A clean scan prints `xscan: no issues found`.
+There is one line per finding (`[severity] rule-id (resource): message`), followed by the score. The resource is its kind, namespace and name, or just kind and name for a cluster-scoped kind such as `Bucket`. A clean scan prints `xscan: no issues found`.
 
 A finding matched by an exception is still listed, but marked with the exception's reason and link. The summary line also counts acknowledged findings:
 
 ```
-[medium] kubernetes/Pod/no-latest-tag: Container image "nginx:latest" is not pinned to a specific, non-latest tag. (acknowledged: Accepted by platform team. https://wiki.example.com/RA-1)
+[medium] kubernetes/Pod/no-latest-tag (Pod shop/nginx): Container image "nginx:latest" is not pinned to a specific, non-latest tag. (acknowledged: Accepted by platform team. https://wiki.example.com/RA-1)
 
 score: 100/100 (1 violation(s), 1 acknowledged)
 ```
@@ -77,7 +77,13 @@ score: 100/100 (1 violation(s), 1 acknowledged)
       "ruleId": "kubernetes/Pod/no-privileged-container",
       "severity": "critical",
       "likelihood": "medium",
-      "message": "Pod \"web\" has a container running with securityContext.privileged: true."
+      "message": "Pod \"web\" has a container running with securityContext.privileged: true.",
+      "resource": {
+        "apiVersion": "v1",
+        "kind": "Pod",
+        "namespace": "shop",
+        "name": "web"
+      }
     }
   ],
   "score": 90
@@ -89,7 +95,8 @@ score: 100/100 (1 violation(s), 1 acknowledged)
 | `violations[].ruleId` | The rule that fired. See the [rule catalog](https://xscan.openchack.com/reference/rules/). |
 | `violations[].severity` | `critical`, `high`, `medium`, `low` or `info`. |
 | `violations[].likelihood` | `high`, `medium` or `low`. Used in the score. |
-| `violations[].message` | What is wrong and with which resource. |
+| `violations[].message` | What is wrong. |
+| `violations[].resource` | The resource it's about: `apiVersion`, `kind`, `namespace` (left out for cluster-scoped kinds) and `name`. |
 | `violations[].acknowledged` | `true` if an exception matched. Present only when it did. |
 | `violations[].ackReason`, `ackLink` | The matching exception's `reason` and `link`. |
 | `score` | 0 to 100. [How it's calculated](rule-schema.md#scoring). |

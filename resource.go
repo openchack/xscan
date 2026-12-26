@@ -57,3 +57,28 @@ func ParseResources(data []byte) ([]Resource, error) {
 	}
 	return resources, nil
 }
+
+// ResourceRef identifies the object a violation is about.
+type ResourceRef struct {
+	APIVersion string `json:"apiVersion"`
+	Kind       string `json:"kind"`
+	Namespace  string `json:"namespace,omitempty"`
+	Name       string `json:"name"`
+}
+
+// ResourceRefOf returns resource's apiVersion, kind, namespace and name.
+func ResourceRefOf(resource Resource) ResourceRef {
+	namespace, name := ResourceNamespaceName(resource)
+	apiVersion, _ := resource["apiVersion"].(string)
+	kind, _ := resource["kind"].(string)
+	return ResourceRef{APIVersion: apiVersion, Kind: kind, Namespace: namespace, Name: name}
+}
+
+// String is how a resource is shown to people: "Pod shop/web", or
+// "Bucket assets" for a cluster-scoped kind.
+func (r ResourceRef) String() string {
+	if r.Namespace == "" {
+		return r.Kind + " " + r.Name
+	}
+	return r.Kind + " " + r.Namespace + "/" + r.Name
+}
