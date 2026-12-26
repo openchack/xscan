@@ -23,7 +23,7 @@ Feature: Scan AWS ProviderConfig resources for static credentials
     And the violation should reference rule "aws/ProviderConfig/no-static-credentials"
     And the violation severity should be "high"
 
-  Scenario: Allow a ProviderConfig using workload identity
+  Scenario: Allow a ProviderConfig using EKS Pod Identity
     Given the following Kubernetes manifest:
       """
       apiVersion: aws.upbound.io/v1beta1
@@ -32,7 +32,49 @@ Feature: Scan AWS ProviderConfig resources for static credentials
         name: default
       spec:
         credentials:
-          source: InjectedIdentity
+          source: PodIdentity
+      """
+    When I scan the manifest
+    Then the scan should report 0 violations
+
+  Scenario: Allow a ProviderConfig using IRSA
+    Given the following Kubernetes manifest:
+      """
+      apiVersion: aws.upbound.io/v1beta1
+      kind: ProviderConfig
+      metadata:
+        name: default
+      spec:
+        credentials:
+          source: IRSA
+      """
+    When I scan the manifest
+    Then the scan should report 0 violations
+
+  Scenario: Allow a ProviderConfig using a web identity token
+    Given the following Kubernetes manifest:
+      """
+      apiVersion: aws.upbound.io/v1beta1
+      kind: ProviderConfig
+      metadata:
+        name: default
+      spec:
+        credentials:
+          source: WebIdentity
+      """
+    When I scan the manifest
+    Then the scan should report 0 violations
+
+  Scenario: Allow a ProviderConfig using Upbound identity
+    Given the following Kubernetes manifest:
+      """
+      apiVersion: aws.upbound.io/v1beta1
+      kind: ProviderConfig
+      metadata:
+        name: default
+      spec:
+        credentials:
+          source: Upbound
       """
     When I scan the manifest
     Then the scan should report 0 violations
