@@ -62,6 +62,7 @@ func InitializeScenario(ctx *godog.ScenarioContext) {
 
 	ctx.Given(`^a manifest file "([^"]*)":$`, s.aFileNamed)
 	ctx.Given(`^an exceptions file "([^"]*)":$`, s.aFileNamed)
+	ctx.Given(`^a rule file "([^"]*)":$`, s.aRuleFile)
 	ctx.Given(`^stdin contains:$`, s.stdinContains)
 	registerClusterSteps(ctx, s)
 	registerRulesSteps(ctx, s)
@@ -88,6 +89,22 @@ func (s *scenarioState) aFileNamed(name, content string) error {
 		return err
 	}
 	s.files[name] = path
+	return nil
+}
+
+// aRuleFile writes a rule to name, a path under a rules directory such as
+// "my-rules/kubernetes/Pod/x.yaml", and registers that directory ("my-rules")
+// so --rules-dir my-rules resolves to it.
+func (s *scenarioState) aRuleFile(name, content string) error {
+	path := filepath.Join(s.dir, filepath.FromSlash(name))
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+		return err
+	}
+	root, _, _ := strings.Cut(name, "/")
+	s.files[root] = filepath.Join(s.dir, root)
 	return nil
 }
 

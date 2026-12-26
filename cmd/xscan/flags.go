@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 
 	xscan "github.com/openchack/xscan"
 )
@@ -55,24 +56,58 @@ func parseModeFlags(fs *flag.FlagSet, args []string, stdout, stderr io.Writer) (
 	}
 }
 
-// ruleSources are the flags that choose which rules a mode loads.
+// ruleSources are the flags that choose which rules a mode loads: the
+// built-in rules (unless --no-builtin-rules) plus every --rules-dir.
 type ruleSources struct {
-	dir string
+	dirs      stringList
+	noBuiltin bool
 }
 
 func addRuleSourceFlags(fs *flag.FlagSet) *ruleSources {
 	r := &ruleSources{}
-	fs.StringVar(&r.dir, "rules-dir", "", "load rules from this directory instead of the built-in rule set")
+	fs.Var(&r.dirs, "rules-dir", "also load the rules in this directory; repeat it for more directories. A rule's ID is its path in the directory, and must not repeat one already loaded")
+	fs.BoolVar(&r.noBuiltin, "no-builtin-rules", false, "don't load the built-in rules, only those from --rules-dir")
 	return r
 }
 
-// load returns the rules the flags select.
+// load returns the built-in rules and those in each directory, in that
+// order. Two rules with one ID are an error, so a custom rule can't
+// silently replace a built-in one.
 func (r *ruleSources) load() ([]*xscan.Rule, error) {
-	rulesFS := xscan.DefaultRules()
-	if r.dir != "" {
-		rulesFS = os.DirFS(r.dir)
+	if r.noBuiltin && len(r.dirs) == 0 {
+		return nil, errors.New("--no-builtin-rules needs at least one --rules-dir, or there are no rules to run")
 	}
-	return xscan.LoadRules(rulesFS)
+	var sets [][]*xscan.Rule
+	if !r.noBuiltin {
+		builtin, err := xscan.LoadRules(xscan.DefaultRules())
+		if err != nil {
+			return nil, err
+		}
+		sets = append(sets, builtin)
+	}
+	for _, dir := range r.dirs {
+		if info, err := os.Stat(dir); err != nil {
+			return nil, fmt.Errorf("--rules-dir: %w", err)
+		} else if !info.IsDir() {
+			return nil, fmt.Errorf("--rules-dir %s: not a directory", dir)
+		}
+		rules, err := xscan.LoadRules(os.DirFS(dir))
+		if err != nil {
+			return nil, fmt.Errorf("--rules-dir %s: %w", dir, err)
+		}
+		sets = append(sets, rules)
+	}
+	return xscan.MergeRules(sets...)
+}
+
+// stringList is a flag that may be repeated, collecting every value.
+type stringList []string
+
+func (l *stringList) String() string { return strings.Join(*l, ",") }
+
+func (l *stringList) Set(value string) error {
+	*l = append(*l, value)
+	return nil
 }
 
 func addExceptionsFlag(fs *flag.FlagSet, path *string) {
