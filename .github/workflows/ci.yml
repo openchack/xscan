@@ -28,6 +28,7 @@ jobs:
     outputs:
       code: ${{ steps.classify.outputs.code }}
       chart: ${{ steps.classify.outputs.chart }}
+      docs: ${{ steps.classify.outputs.docs }}
     steps:
       - id: classify
         env:
@@ -37,8 +38,7 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           if [ "$EVENT" != "pull_request" ]; then
-            echo "code=true" >> "$GITHUB_OUTPUT"
-            echo "chart=true" >> "$GITHUB_OUTPUT"
+            printf 'code=true\nchart=true\ndocs=true\n' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           # Old and new names, so a file moved out of code counts as code.
@@ -47,10 +47,12 @@ jobs:
           echo "$files"
           code=false
           chart=false
+          docs=false
           # The API lists at most 3000 files; past that, run everything.
           if [ "$(printf '%s\n' "$files" | wc -l)" -ge 3000 ]; then
             code=true
             chart=true
+            docs=true
           fi
           while IFS= read -r f; do
             case "$f" in
@@ -58,22 +60,29 @@ jobs:
               charts/*) chart=true ;;
               # Docs only. The Go tests read some docs, so "build, vet,
               # test" always runs; nothing else here reads these.
-              docs/* | site/* | *.md | LICENSE | .github/ISSUE_TEMPLATE/*) ;;
+              docs/* | site/* | *.md) docs=true ;;
+              LICENSE | .github/ISSUE_TEMPLATE/*) ;;
               *) code=true ;;
             esac
           done <<< "$files"
-          echo "code=$code" >> "$GITHUB_OUTPUT"
-          echo "chart=$chart" >> "$GITHUB_OUTPUT"
-          echo "code=$code chart=$chart"
+          printf 'code=%s\nchart=%s\ndocs=%s\n' "$code" "$chart" "$docs" >> "$GITHUB_OUTPUT"
+          echo "code=$code chart=$chart docs=$docs"
 
   test:
     name: build, vet, test
     runs-on: ubuntu-latest
+    outputs:
+      coverage-pct: ${{ steps.coverage.outputs.pct }}
+      coverage-color: ${{ steps.coverage.outputs.color }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+          # Own cache key (see gosec).
+          cache-dependency-path: |
+            go.sum
+            go.mod
 
       - name: gofmt check
         run: |
@@ -84,18 +93,31 @@ jobs:
             exit 1
           fi
 
-      - name: go vet (default and integration build tags)
-        run: |
-          go vet ./...
-          go vet -tags=integration ./...
+      # No separate `go build ./...`: vet and test compile every package.
+      # `go vet -tags=integration` runs in the kind job, which compiles
+      # those files anyway.
+      - run: go vet ./...
 
-      - run: go build ./...
-      - run: go test -count=1 -v ./...
+      # The coverage profile feeds the badge job on main, so it doesn't
+      # have to run the tests a second time.
+      - run: go test -count=1 -v -coverprofile=coverage.out ./...
+
+      - name: coverage percentage
+        id: coverage
+        run: |
+          pct="$(go tool cover -func=coverage.out | tail -1 | awk '{print $3}' | tr -d '%')"
+          echo "pct=$pct" >> "$GITHUB_OUTPUT"
+          color=red
+          awk -v p="$pct" 'BEGIN { exit !(p >= 80) }' && color=brightgreen
+          awk -v p="$pct" 'BEGIN { exit !(p >= 60 && p < 80) }' && color=yellow
+          echo "color=$color" >> "$GITHUB_OUTPUT"
+          echo "coverage: $pct% ($color)"
       - run: go tool govulncheck ./...
 
-  # gosec builds itself with `go run`. Its own setup-go cache key (go.sum
-  # plus the Makefile, which pins its version) keeps that build cached:
-  # jobs sharing a key save only the first job's cache.
+  # gosec builds itself with `go run`. Jobs sharing a setup-go cache key
+  # save only the first finished job's cache, so each Go job adds a file
+  # to its key (here the Makefile, which pins gosec's version) to get its
+  # own: its builds then stay cached.
   gosec:
     name: gosec (SAST)
     runs-on: ubuntu-latest
@@ -125,22 +147,11 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-
-      - name: compute coverage percentage
-        id: coverage
-        run: |
-          go test -count=1 -coverprofile=coverage.out ./... >/dev/null
-          pct="$(go tool cover -func=coverage.out | tail -1 | awk '{print $3}' | tr -d '%')"
-          echo "pct=$pct" >> "$GITHUB_OUTPUT"
-          color=red
-          awk -v p="$pct" 'BEGIN { exit !(p >= 80) }' && color=brightgreen
-          awk -v p="$pct" 'BEGIN { exit !(p >= 60 && p < 80) }' && color=yellow
-          echo "color=$color" >> "$GITHUB_OUTPUT"
 
       - name: publish to the badges branch
+        env:
+          PCT: ${{ needs.test.outputs.coverage-pct }}
+          COLOR: ${{ needs.test.outputs.coverage-color }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -154,7 +165,7 @@ jobs:
           fi
 
           cat > coverage.json <<JSON
-          {"schemaVersion":1,"label":"coverage","message":"${{ steps.coverage.outputs.pct }}%","color":"${{ steps.coverage.outputs.color }}"}
+          {"schemaVersion":1,"label":"coverage","message":"${PCT}%","color":"${COLOR}"}
           JSON
 
           git add coverage.json
@@ -184,7 +195,12 @@ jobs:
           # Its own cache key, like gosec's, so the golangci-lint build stays cached.
           cache-dependency-path: |
             go.sum
+            go.mod
             .golangci.yml
+      # Most of the time is analysis, not building golangci-lint. Keeping
+      # its cache inside GOCACHE, which setup-go saves, reuses the results
+      # for unchanged packages.
+      - run: echo "GOLANGCI_LINT_CACHE=$(go env GOCACHE)/golangci-lint" >> "$GITHUB_ENV"
       - run: make lint-go
 
   dogfood:
@@ -197,6 +213,10 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+          # Own cache key, so it doesn't take the test job's (see gosec).
+          cache-dependency-path: |
+            go.sum
+            charts/xscan-controller/Chart.yaml
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
       - run: make dogfood
 
@@ -235,6 +255,9 @@ jobs:
         image: [xscan, xscan-controller]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # A plain build: caching layers in the Actions cache was measured
+      # slower, since every commit changes the compile layer and saving the
+      # layers costs more than the module download it saves.
       - run: docker build -f build/${{ matrix.image }}/Dockerfile -t ${{ matrix.image }}:ci .
 
       - name: trivy image scan
@@ -260,19 +283,39 @@ jobs:
     if: needs.changes.outputs.chart == 'true' || needs.changes.outputs.code == 'true'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Builds the controller image in the background while the cluster
+      # starts and the tests run; "wait for the image build" below picks
+      # up the result.
+      - name: start building the controller image
+        run: |
+          # shellcheck disable=SC2016 # the inner bash expands $RUNNER_TEMP
+          nohup bash -c 'docker build -f build/xscan-controller/Dockerfile -t xscan-controller:ci . \
+            > "$RUNNER_TEMP/image-build.log" 2>&1; echo $? > "$RUNNER_TEMP/image-build.exit"' \
+            > /dev/null 2>&1 &
+
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+          # Own cache key, so this job's build cache is saved (see gosec).
+          cache-dependency-path: |
+            go.sum
+            build/xscan-controller/Dockerfile
       - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
         with:
           cluster_name: xscan-dev
 
+      - run: go vet -tags=integration ./...
+
       - name: go test -tags=integration
         run: go test -tags=integration -count=1 -v ./cmd/xscan-controller/...
 
-      - name: build and load the xscan-controller image into kind
+      - name: wait for the image build, load it into kind
+        timeout-minutes: 10
         run: |
-          docker build -f build/xscan-controller/Dockerfile -t xscan-controller:ci .
+          while [ ! -f "$RUNNER_TEMP/image-build.exit" ]; do sleep 2; done
+          cat "$RUNNER_TEMP/image-build.log"
+          [ "$(cat "$RUNNER_TEMP/image-build.exit")" = 0 ]
           kind load docker-image xscan-controller:ci --name xscan-dev
 
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
@@ -306,6 +349,30 @@ jobs:
         if: always()
         run: helm uninstall xscan || true
 
+  # Builds the docs site as the deploy workflow does, without deploying,
+  # so a change that breaks the site fails here rather than after merging.
+  # Docs pages are generated from code too (rules, hack/gendocs), so code
+  # changes run it as well.
+  docs:
+    name: build the docs site
+    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.docs == 'true' || needs.changes.outputs.code == 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.sum
+            site/go.sum
+      - uses: peaceiris/actions-hugo@d1c81a15d4e6dca7086a17b9c2565cb70fd576bf # v3.3.0
+        with:
+          hugo-version: "0.164.0"
+          extended: true
+      - run: go run ./hack/gendocs
+      - run: cd site && hugo build --minify --cleanDestinationDir
+
   # The one check the "Protect main" ruleset requires. Passes when every
   # job above passed or was skipped as not needed, so a new or renamed job
   # needs no ruleset change: add it to `needs`.
@@ -323,6 +390,7 @@ jobs:
       - secret-scan
       - image-build
       - integration
+      - docs
     steps:
       - env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
