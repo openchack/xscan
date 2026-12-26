@@ -38,6 +38,7 @@ var weight = map[string]int{
 	"guides/cluster-monitoring/":    2,
 	"guides/exceptions/":            3,
 	"guides/custom-rules/":          4,
+	"guides/ai-assistants/":         5,
 	"reference/":                    30,
 	"reference/rules/":              1,
 	"reference/cli/":                2,

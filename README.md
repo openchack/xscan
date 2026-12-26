@@ -37,9 +37,9 @@ Reviewers miss lines like this, and most existing tools don't check them either:
 - **Infrastructure-as-code scanners** know Terraform, not Kubernetes-style cloud resources.
 - **Checking Git is not enough.** Compositions generate resources that never appear in Git, and people still run `kubectl edit`. What's running can differ from what was reviewed.
 
-## Two ways to use it
+## Three ways to use it
 
-Both use **the same rules**, so you get the same answer before you deploy and after.
+All use **the same rules**, so you get the same answer before you deploy and after.
 
 ### In your pipeline: the `xscan` CLI
 
@@ -48,6 +48,10 @@ Add xscan to CI to catch misconfigurations before they are deployed:
 - **Reject the merge.** xscan exits non-zero when a finding crosses your threshold: any finding, anything at or above a severity (`--fail-on-severity high`), or a score below a minimum (`--min-score 80`).
 - **Send a report.** `--format json` gives a machine-readable report to keep as a build artifact, post on the pull request or feed into your own tooling.
 - **Run it anywhere.** GitHub Actions, GitLab CI, Jenkins, an Argo CD pre-sync hook or your laptop. The CLI reads files by default, and with `--cluster` it can audit what's already running in your current kubectl context.
+
+### In your AI assistant: `xscan mcp`
+
+`xscan mcp` connects xscan to Claude Code, Cursor, VS Code and other assistants over the [Model Context Protocol](https://modelcontextprotocol.io). The assistant can then scan the YAML it writes, explain each finding and fix it. See [Use xscan with AI assistants](docs/guides/ai-assistants.md).
 
 ### In your cluster: the xscan operator
 
@@ -92,6 +96,7 @@ To see what the in-cluster dashboard looks like, open the **[live demo](https://
 - **[Getting started](docs/getting-started.md)**: install xscan, run your first scan and read the results.
 - **[Scan in CI](docs/guides/ci-pipelines.md)**: block risky changes in GitHub Actions, GitLab CI or Jenkins.
 - **[Monitor a cluster](docs/guides/cluster-monitoring.md)**: install the controller with Helm and open the dashboard.
+- **[Use xscan with AI assistants](docs/guides/ai-assistants.md)**: connect it to Claude Code, Cursor or VS Code over MCP.
 - **[Rule catalog](https://xscan.openchack.com/reference/rules/)**: every check xscan runs.
 - **[Known limitations](docs/limitations.md)**: what xscan doesn't do yet. Worth reading before you rely on it.
 

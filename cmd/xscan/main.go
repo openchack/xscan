@@ -27,6 +27,10 @@ func main() {
 }
 
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	if len(args) > 0 && args[0] == "mcp" {
+		return runMCP(args[1:], stdin, stdout, stderr)
+	}
+
 	flagSet := flag.NewFlagSet("xscan", flag.ContinueOnError)
 	showVersion := flagSet.Bool("version", false, "print the xscan version and exit")
 	format := flagSet.String("format", "text", "output format: text or json")
@@ -42,7 +46,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	flagSet.Usage = func() {
 		// Best-effort: nothing sensible to do if a diagnostic write to
 		// stderr itself fails right before exiting non-zero anyway.
-		_, _ = fmt.Fprintln(stderr, "usage: xscan [flags] <file-or-dir> [file-or-dir ...]\n       xscan [flags] -cluster [-namespace ns] [-context name]\n\nUse - to read manifests from stdin, e.g. crossplane render ... | xscan -")
+		_, _ = fmt.Fprintln(stderr, "usage: xscan [flags] <file-or-dir> [file-or-dir ...]\n       xscan [flags] -cluster [-namespace ns] [-context name]\n       xscan mcp [-rules-dir dir] [-exceptions file]\n\nUse - to read manifests from stdin, e.g. crossplane render ... | xscan -")
 		flagSet.PrintDefaults()
 	}
 	if err := flagSet.Parse(args); err != nil {
@@ -72,29 +76,10 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return 2
 	}
 
-	rulesFS := xscan.DefaultRules()
-	if *rulesDir != "" {
-		rulesFS = os.DirFS(*rulesDir)
-	}
-
-	rules, err := xscan.LoadRules(rulesFS)
+	rules, exceptions, err := loadRulesAndExceptions(*rulesDir, *exceptionsFile)
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "xscan:", err)
 		return 2
-	}
-
-	var exceptions []xscan.Exception
-	if *exceptionsFile != "" {
-		data, err := os.ReadFile(*exceptionsFile)
-		if err != nil {
-			_, _ = fmt.Fprintln(stderr, "xscan:", err)
-			return 2
-		}
-		exceptions, err = xscan.ParseExceptions(string(data))
-		if err != nil {
-			_, _ = fmt.Fprintln(stderr, "xscan:", err)
-			return 2
-		}
 	}
 
 	var resources []xscan.Resource
@@ -112,14 +97,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 
 	var violations []xscan.Violation
 	for _, resource := range resources {
-		namespace, name := xscan.ResourceNamespaceName(resource)
-
-		var resourceViolations []xscan.Violation
-		for _, rule := range rules {
-			resourceViolations = append(resourceViolations, xscan.Evaluate(rule, resource)...)
-		}
-		xscan.AcknowledgeViolations(resourceViolations, exceptions, namespace, name, now)
-		violations = append(violations, resourceViolations...)
+		violations = append(violations, evaluateResource(rules, resource, exceptions, now)...)
 	}
 
 	scoringViolations := xscan.ScoringViolations(violations, *exceptionsAffectScore)
@@ -136,6 +114,45 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return 1
 	}
 	return 0
+}
+
+// loadRulesAndExceptions loads the built-in rules, or those in rulesDir,
+// and the exceptions in exceptionsFile (none if it's empty).
+func loadRulesAndExceptions(rulesDir, exceptionsFile string) ([]*xscan.Rule, []xscan.Exception, error) {
+	rulesFS := xscan.DefaultRules()
+	if rulesDir != "" {
+		rulesFS = os.DirFS(rulesDir)
+	}
+	rules, err := xscan.LoadRules(rulesFS)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	if exceptionsFile == "" {
+		return rules, nil, nil
+	}
+	data, err := os.ReadFile(exceptionsFile) // #nosec G304 -- the user's own -exceptions path
+	if err != nil {
+		return nil, nil, err
+	}
+	exceptions, err := xscan.ParseExceptions(string(data))
+	if err != nil {
+		return nil, nil, err
+	}
+	return rules, exceptions, nil
+}
+
+// evaluateResource runs every rule against resource and marks the
+// violations an exception accepts. The CLI and the MCP tools both use it,
+// so they always agree on a resource's findings.
+func evaluateResource(rules []*xscan.Rule, resource xscan.Resource, exceptions []xscan.Exception, now time.Time) []xscan.Violation {
+	namespace, name := xscan.ResourceNamespaceName(resource)
+	var violations []xscan.Violation
+	for _, rule := range rules {
+		violations = append(violations, xscan.Evaluate(rule, resource)...)
+	}
+	xscan.AcknowledgeViolations(violations, exceptions, namespace, name, now)
+	return violations
 }
 
 // fileResources reads and parses every manifest under paths (stdinPath

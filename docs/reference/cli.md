@@ -5,6 +5,7 @@
 ```
 xscan [flags] <file-or-dir> [file-or-dir ...]
 xscan [flags] --cluster [--namespace <ns>] [--context <name>]
+xscan mcp [--rules-dir <dir>] [--exceptions <file>]
 ```
 
 Scans one or more files or directories. Pass `-` to read manifests from standard input instead, for example `crossplane render ... | xscan -`; it can be mixed with paths, but given only once. Directories are searched recursively for `.yaml` and `.yml` files, and each file may contain several `---`-separated documents. Without `--cluster`, the CLI never connects to a cluster.
@@ -22,6 +23,8 @@ xscan --cluster --context staging
 xscan lists every kind that at least one loaded rule checks, at the version the cluster prefers. It lists across all namespaces unless you pass `--namespace`. Kinds whose CRD isn't installed are skipped. For example, the AWS rules do nothing on a cluster without Crossplane's AWS provider. The kubeconfig is found the same way `kubectl` finds it: `KUBECONFIG`, then `~/.kube/config`.
 
 You need `list` permission on those kinds. If a list request is refused or fails, xscan exits `2` rather than report a partial scan as clean. If you can only read one namespace, pass `--namespace`. Cluster-scoped kinds such as `ProviderConfig` and `ClusterRole` are then skipped.
+
+`xscan mcp` serves xscan's checks to AI assistants over the Model Context Protocol, on standard input and output, until the assistant disconnects. It accepts only `--rules-dir` and `--exceptions`. See [Use xscan with AI assistants](../guides/ai-assistants.md).
 
 ## Flags
 
