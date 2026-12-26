@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"flag"
 	"fmt"
 	"io"
 	"io/fs"
@@ -26,120 +25,177 @@ func main() {
 	os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
 }
 
-func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
-	if len(args) > 0 && args[0] == "mcp" {
-		return runMCP(args[1:], stdin, stdout, stderr)
-	}
+// modesHelp is what "xscan help" prints.
+const modesHelp = `xscan finds security misconfigurations in Crossplane and Kubernetes resources.
 
-	flagSet := flag.NewFlagSet("xscan", flag.ContinueOnError)
-	showVersion := flagSet.Bool("version", false, "print the xscan version and exit")
-	format := flagSet.String("format", "text", "output format: text or json")
-	minScore := flagSet.Int("min-score", -1, "minimum passing score (0-100); scan fails if below. -1 disables this gate")
-	failOnSeverity := flagSet.String("fail-on-severity", "", "block if any violation is at or above this severity (critical, high, medium, low, info)")
-	rulesDir := flagSet.String("rules-dir", "", "load rules from this directory instead of the built-in rule set")
-	exceptionsFile := flagSet.String("exceptions", "", "path to a local exceptions/risk-acceptance YAML file (same format as a Controller exceptions ConfigMap's data value); empty disables the exceptions feature entirely")
-	exceptionsAffectScore := flagSet.Bool("exceptions-affect-score", false, "if set, an acknowledged (exception-matched) violation still counts toward the score and the pass/fail gate; by default it's excluded from both but still shown in the report")
-	cluster := flagSet.Bool("cluster", false, "scan live objects in the current kubeconfig context instead of files: every kind a loaded rule selects, across all namespaces")
-	namespace := flagSet.String("namespace", "", "with -cluster, scan only this namespace (cluster-scoped kinds are skipped)")
-	kubeContext := flagSet.String("context", "", "with -cluster, the kubeconfig context to use instead of the current one")
-	flagSet.SetOutput(stderr)
-	flagSet.Usage = func() {
-		// Best-effort: nothing sensible to do if a diagnostic write to
-		// stderr itself fails right before exiting non-zero anyway.
-		_, _ = fmt.Fprintln(stderr, "usage: xscan [flags] <file-or-dir> [file-or-dir ...]\n       xscan [flags] -cluster [-namespace ns] [-context name]\n       xscan mcp [-rules-dir dir] [-exceptions file]\n\nUse - to read manifests from stdin, e.g. crossplane render ... | xscan -")
-		flagSet.PrintDefaults()
-	}
-	if err := flagSet.Parse(args); err != nil {
+Usage:
+  xscan files   [flags] <path|->...   scan manifests on disk, or from stdin with -
+  xscan cluster [flags]               scan live objects in a cluster
+  xscan mcp     [flags]               serve the checks to AI assistants over MCP
+  xscan rules   [flags] [id]          list the rules, or explain one
+  xscan version                       print the version
+
+Run "xscan <mode> -h" to see a mode's flags.
+Docs: https://xscan.openchack.com/reference/cli/
+`
+
+func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	if len(args) == 0 {
+		_, _ = fmt.Fprint(stderr, modesHelp)
 		return 2
 	}
-
-	if *showVersion {
+	switch args[0] {
+	case "files":
+		return runFiles(args[1:], stdin, stdout, stderr)
+	case "cluster":
+		return runCluster(args[1:], stdout, stderr)
+	case "mcp":
+		return runMCP(args[1:], stdin, stdout, stderr)
+	case "rules":
+		return runRules(args[1:], stdout, stderr)
+	case "help", "-h", "-help", "--help":
+		_, _ = fmt.Fprint(stdout, modesHelp)
+		return 0
+	case "version", "-version", "--version":
 		_, _ = fmt.Fprintln(stdout, "xscan", version)
 		return 0
 	}
+	return runLegacy(args, stdin, stdout, stderr)
+}
 
-	paths := flagSet.Args()
-	switch {
-	case *cluster && len(paths) > 0:
-		_, _ = fmt.Fprintln(stderr, "xscan: --cluster scans the cluster; don't pass paths too")
-		return 2
-	case !*cluster && (*namespace != "" || *kubeContext != ""):
-		_, _ = fmt.Fprintln(stderr, "xscan: --namespace and --context only apply with --cluster")
-		return 2
-	case !*cluster && len(paths) == 0:
-		flagSet.Usage()
+// runLegacy keeps the forms from before modes working, with a notice of
+// what to run instead: bare "xscan <paths>" is files mode, and
+// "xscan --cluster ..." is cluster mode.
+func runLegacy(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	rest, cluster := stripClusterFlag(args)
+	if cluster {
+		deprecated(stderr, "cluster", rest, "--cluster")
+		return runCluster(rest, stdout, stderr)
+	}
+	if looksLikeMode(args[0]) {
+		_, _ = fmt.Fprintf(stderr, "xscan: unknown mode %q; run xscan help to list the modes\n", args[0])
 		return 2
 	}
+	deprecated(stderr, "files", args, "running xscan without a mode")
+	return runFiles(args, stdin, stdout, stderr)
+}
 
-	if *failOnSeverity != "" && !xscan.IsKnownSeverity(*failOnSeverity) {
-		_, _ = fmt.Fprintf(stderr, "xscan: unknown severity %q for -fail-on-severity\n", *failOnSeverity)
+// stripClusterFlag removes the old --cluster flag from args, reporting
+// whether it was set. Everything after "--" is left alone.
+func stripClusterFlag(args []string) (rest []string, cluster bool) {
+	for i, arg := range args {
+		switch arg {
+		case "--":
+			return append(rest, args[i:]...), cluster
+		case "-cluster", "--cluster", "-cluster=true", "--cluster=true":
+			cluster = true
+		case "-cluster=false", "--cluster=false":
+		default:
+			rest = append(rest, arg)
+		}
+	}
+	return rest, cluster
+}
+
+// looksLikeMode reports whether arg is more likely a mistyped mode than a
+// path: a bare word that isn't a flag and names nothing on disk.
+func looksLikeMode(arg string) bool {
+	if strings.HasPrefix(arg, "-") || strings.ContainsAny(arg, `/.\`) {
+		return false
+	}
+	_, err := os.Stat(arg)
+	return err != nil
+}
+
+// deprecated prints the notice for an old form: what to run instead.
+func deprecated(stderr io.Writer, mode string, args []string, old string) {
+	replacement := strings.TrimSpace("xscan " + mode + " " + strings.Join(args, " "))
+	_, _ = fmt.Fprintf(stderr, "xscan: deprecated: %s will be removed in a later release; run \"%s\" instead\n", old, replacement)
+}
+
+func runFiles(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	fs := newModeFlagSet("xscan files", modeUsage{
+		synopsis:    "xscan files [flags] <path|->...",
+		description: "Scans manifest files and directories (recursively, .yaml and .yml). Use - to read\nmanifests from stdin, e.g. crossplane render ... | xscan files -",
+	})
+	opts := addScanFlags(fs)
+	paths, code, ok := parseModeFlags(fs, args, stdout, stderr)
+	if !ok {
+		return code
+	}
+	if len(paths) == 0 {
+		_, _ = fmt.Fprintln(stderr, "xscan: no paths given; use - to read from stdin")
 		return 2
 	}
+	return opts.scan(stdout, stderr, func([]*xscan.Rule) ([]xscan.Resource, error) {
+		return fileResources(paths, stdin)
+	})
+}
 
-	rules, exceptions, err := loadRulesAndExceptions(*rulesDir, *exceptionsFile)
+func runCluster(args []string, stdout, stderr io.Writer) int {
+	fs := newModeFlagSet("xscan cluster", modeUsage{
+		synopsis:    "xscan cluster [flags]",
+		description: "Scans live objects in a cluster, from your kubeconfig: every kind a loaded rule\nchecks, across all namespaces. It only reads.",
+	})
+	opts := addScanFlags(fs)
+	namespace := fs.String("namespace", "", "scan only this namespace (cluster-scoped kinds are then skipped)")
+	kubeContext := fs.String("context", "", "the kubeconfig context to use instead of the current one")
+	positional, code, ok := parseModeFlags(fs, args, stdout, stderr)
+	if !ok {
+		return code
+	}
+	if len(positional) > 0 {
+		_, _ = fmt.Fprintln(stderr, "xscan: xscan cluster takes no paths; use xscan files to scan manifests")
+		return 2
+	}
+	return opts.scan(stdout, stderr, func(rules []*xscan.Rule) ([]xscan.Resource, error) {
+		return clusterResources(rules, *kubeContext, *namespace)
+	})
+}
+
+// scan is the part of files and cluster mode after the flags: load the
+// rules and exceptions, get the resources, report and gate.
+func (o *scanOptions) scan(stdout, stderr io.Writer, resourcesFor func([]*xscan.Rule) ([]xscan.Resource, error)) int {
+	if err := o.validate(); err != nil {
+		_, _ = fmt.Fprintln(stderr, "xscan:", err)
+		return 2
+	}
+	rules, err := o.rules.load()
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "xscan:", err)
 		return 2
 	}
-
-	var resources []xscan.Resource
-	if *cluster {
-		resources, err = clusterResources(rules, *kubeContext, *namespace)
-	} else {
-		resources, err = fileResources(paths, stdin)
+	exceptions, err := loadExceptions(o.exceptionsFile)
+	if err != nil {
+		_, _ = fmt.Fprintln(stderr, "xscan:", err)
+		return 2
 	}
+	resources, err := resourcesFor(rules)
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "xscan:", err)
 		return 2
 	}
 
 	now := time.Now()
-
 	var violations []xscan.Violation
 	for _, resource := range resources {
 		violations = append(violations, evaluateResource(rules, resource, exceptions, now)...)
 	}
 
-	scoringViolations := xscan.ScoringViolations(violations, *exceptionsAffectScore)
+	scoringViolations := xscan.ScoringViolations(violations, o.exceptionsAffectScore)
 	report := xscan.Report{Violations: violations, Score: xscan.NewReport(scoringViolations).Score}
 	if report.Violations == nil {
 		report.Violations = []xscan.Violation{}
 	}
-	if err := printReport(stdout, report, *format); err != nil {
+	if err := printReport(stdout, report, o.format); err != nil {
 		_, _ = fmt.Fprintln(stderr, "xscan:", err)
 		return 2
 	}
 
-	if gated(report.Score, scoringViolations, *minScore, *failOnSeverity) {
+	if gated(report.Score, scoringViolations, o.minScore, o.failOnSeverity) {
 		return 1
 	}
 	return 0
-}
-
-// loadRulesAndExceptions loads the built-in rules, or those in rulesDir,
-// and the exceptions in exceptionsFile (none if it's empty).
-func loadRulesAndExceptions(rulesDir, exceptionsFile string) ([]*xscan.Rule, []xscan.Exception, error) {
-	rulesFS := xscan.DefaultRules()
-	if rulesDir != "" {
-		rulesFS = os.DirFS(rulesDir)
-	}
-	rules, err := xscan.LoadRules(rulesFS)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	if exceptionsFile == "" {
-		return rules, nil, nil
-	}
-	data, err := os.ReadFile(exceptionsFile) // #nosec G304 -- the user's own -exceptions path
-	if err != nil {
-		return nil, nil, err
-	}
-	exceptions, err := xscan.ParseExceptions(string(data))
-	if err != nil {
-		return nil, nil, err
-	}
-	return rules, exceptions, nil
 }
 
 // evaluateResource runs every rule against resource and marks the
@@ -182,7 +238,7 @@ func fileResources(paths []string, stdin io.Reader) ([]xscan.Resource, error) {
 	return resources, nil
 }
 
-// clusterResources lists the live objects -cluster scans, from kubeContext
+// clusterResources lists the live objects cluster mode scans, from kubeContext
 // (or the current context). Ctrl-C cancels in-flight requests.
 func clusterResources(rules []*xscan.Rule, kubeContext, namespace string) ([]xscan.Resource, error) {
 	mapper, client, err := newClusterClient(kubeContext)

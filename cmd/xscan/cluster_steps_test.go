@@ -19,7 +19,7 @@ import (
 
 // fakeCluster is what the cluster steps build up: the objects the fake API
 // server holds, which list calls it refuses, and what xscan asked it for.
-// newClusterClient is swapped for one that serves this state, so --cluster
+// newClusterClient is swapped for one that serves this state, so cluster
 // scenarios never need a real kubeconfig.
 type fakeCluster struct {
 	objects      []runtime.Object

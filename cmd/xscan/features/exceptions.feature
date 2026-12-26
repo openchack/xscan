@@ -18,7 +18,7 @@ Feature: Exceptions on the command line
           - name: nginx
             image: nginx:latest
       """
-    When I run xscan with args "-format json pod.yaml"
+    When I run xscan with args "files -format json pod.yaml"
     Then the exit code should be 1
 
   Scenario: An exception acknowledges a violation and excludes it from scoring by default
@@ -45,7 +45,7 @@ Feature: Exceptions on the command line
           link: https://wiki.example.com/RA-1
           acknowledgedBy: platform-team
       """
-    When I run xscan with args "-format json -exceptions exceptions.yaml pod.yaml"
+    When I run xscan with args "files -format json -exceptions exceptions.yaml pod.yaml"
     Then the exit code should be 0
     And the report should have 1 violation
     And violation 1 should be acknowledged with reason "Known issue, accepted by platform team." and link "https://wiki.example.com/RA-1"
@@ -72,7 +72,7 @@ Feature: Exceptions on the command line
         - ruleId: kubernetes/Pod/no-latest-tag
           name: nginx
       """
-    When I run xscan with args "-exceptions exceptions.yaml -exceptions-affect-score=true pod.yaml"
+    When I run xscan with args "files -exceptions exceptions.yaml -exceptions-affect-score=true pod.yaml"
     Then the exit code should be 1
 
   Scenario: With exceptions, a privileged-container violation at the fail-on-severity threshold passes by default
@@ -98,7 +98,7 @@ Feature: Exceptions on the command line
         - ruleId: kubernetes/Pod/no-privileged-container
           name: nginx
       """
-    When I run xscan with args "-fail-on-severity critical -exceptions exceptions.yaml pod.yaml"
+    When I run xscan with args "files -fail-on-severity critical -exceptions exceptions.yaml pod.yaml"
     Then the exit code should be 0
 
   Scenario: With -exceptions-affect-score enabled, the same violation trips the fail-on-severity gate
@@ -124,7 +124,7 @@ Feature: Exceptions on the command line
         - ruleId: kubernetes/Pod/no-privileged-container
           name: nginx
       """
-    When I run xscan with args "-fail-on-severity critical -exceptions exceptions.yaml -exceptions-affect-score=true pod.yaml"
+    When I run xscan with args "files -fail-on-severity critical -exceptions exceptions.yaml -exceptions-affect-score=true pod.yaml"
     Then the exit code should be 1
 
   Scenario: With exceptions, the -min-score gate passes by default
@@ -150,7 +150,7 @@ Feature: Exceptions on the command line
         - ruleId: kubernetes/Pod/no-privileged-container
           name: nginx
       """
-    When I run xscan with args "-min-score 95 -exceptions exceptions.yaml pod.yaml"
+    When I run xscan with args "files -min-score 95 -exceptions exceptions.yaml pod.yaml"
     Then the exit code should be 0
 
   Scenario: With -exceptions-affect-score enabled, the -min-score gate fails
@@ -176,7 +176,7 @@ Feature: Exceptions on the command line
         - ruleId: kubernetes/Pod/no-privileged-container
           name: nginx
       """
-    When I run xscan with args "-min-score 95 -exceptions exceptions.yaml -exceptions-affect-score=true pod.yaml"
+    When I run xscan with args "files -min-score 95 -exceptions exceptions.yaml -exceptions-affect-score=true pod.yaml"
     Then the exit code should be 1
 
   Scenario: A malformed exceptions file exits 2 with an "xscan:"-prefixed error
@@ -195,7 +195,7 @@ Feature: Exceptions on the command line
       """
       not: valid: yaml: [
       """
-    When I run xscan with args "-exceptions bad.yaml pod.yaml"
+    When I run xscan with args "files -exceptions bad.yaml pod.yaml"
     Then the exit code should be 2
     And stderr should start with "xscan:"
 
@@ -211,7 +211,7 @@ Feature: Exceptions on the command line
           - name: nginx
             image: nginx:1.27.0
       """
-    When I run xscan with args "-exceptions does-not-exist.yaml pod.yaml"
+    When I run xscan with args "files -exceptions does-not-exist.yaml pod.yaml"
     Then the exit code should be 2
     And stderr should start with "xscan:"
 
@@ -237,7 +237,7 @@ Feature: Exceptions on the command line
       exceptions:
         - ruleId: some/other/rule
       """
-    When I run xscan with args "-format json -exceptions exceptions.yaml pod.yaml"
+    When I run xscan with args "files -format json -exceptions exceptions.yaml pod.yaml"
     Then the exit code should be 1
     And the report should have 1 violation
     And violation 1 should not be acknowledged
@@ -265,7 +265,7 @@ Feature: Exceptions on the command line
           reason: "Accepted by platform team."
           link: https://wiki.example.com/RA-1
       """
-    When I run xscan with args "-exceptions exceptions.yaml pod.yaml"
+    When I run xscan with args "files -exceptions exceptions.yaml pod.yaml"
     Then the exit code should be 0
     And stdout should contain "kubernetes/Pod/no-latest-tag (Pod nginx): Container image "
     And stdout should contain "(acknowledged: Accepted by platform team. https://wiki.example.com/RA-1)"
@@ -291,6 +291,6 @@ Feature: Exceptions on the command line
       exceptions:
         - ruleId: kubernetes/Pod/no-latest-tag
       """
-    When I run xscan with args "-exceptions exceptions.yaml pod.yaml"
+    When I run xscan with args "files -exceptions exceptions.yaml pod.yaml"
     Then the exit code should be 0
     And stdout should contain "not pinned to a specific, non-latest tag. (acknowledged)"

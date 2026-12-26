@@ -64,10 +64,13 @@ func InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Given(`^an exceptions file "([^"]*)":$`, s.aFileNamed)
 	ctx.Given(`^stdin contains:$`, s.stdinContains)
 	registerClusterSteps(ctx, s)
+	registerRulesSteps(ctx, s)
 	ctx.When(`^I run xscan with args "([^"]*)"$`, s.iRunXscanWithArgs)
 	ctx.Then(`^the exit code should be (\d+)$`, s.theExitCodeShouldBe)
 	ctx.Then(`^stdout should contain "([^"]*)"$`, s.stdoutShouldContain)
-	ctx.Then(`^stderr should start with "([^"]*)"$`, s.stderrShouldStartWith)
+	ctx.Then(`^stdout should not contain "([^"]*)"$`, s.stdoutShouldNotContain)
+	ctx.Then(`^stderr should start with "((?:[^"\\]|\\.)*)"$`, s.stderrShouldStartWith)
+	ctx.Then(`^stderr should contain "([^"]*)"$`, s.stderrShouldContain)
 	ctx.Then(`^the report should have (\d+) violations?$`, s.theReportShouldHaveViolations)
 	ctx.Then(`^the report score should be (\d+)$`, s.theReportScoreShouldBe)
 	ctx.Then(`^violation (\d+) should be acknowledged with reason "([^"]*)" and link "([^"]*)"$`, s.violationShouldBeAcknowledgedWithReasonAndLink)
@@ -131,7 +134,24 @@ func (s *scenarioState) stdoutShouldContain(want string) error {
 	return nil
 }
 
+func (s *scenarioState) stdoutShouldNotContain(unwanted string) error {
+	if strings.Contains(s.stdout.String(), unwanted) {
+		return fmt.Errorf("stdout contains %q: %s", unwanted, s.stdout.String())
+	}
+	return nil
+}
+
+func (s *scenarioState) stderrShouldContain(want string) error {
+	if !strings.Contains(s.stderr.String(), want) {
+		return fmt.Errorf("stderr does not contain %q: %s", want, s.stderr.String())
+	}
+	return nil
+}
+
+// stderrShouldStartWith takes want as written in Gherkin, where \" is a
+// literal quote.
 func (s *scenarioState) stderrShouldStartWith(want string) error {
+	want = strings.ReplaceAll(want, `\"`, `"`)
 	if !strings.HasPrefix(s.stderr.String(), want) {
 		return fmt.Errorf("stderr does not start with %q: %s", want, s.stderr.String())
 	}

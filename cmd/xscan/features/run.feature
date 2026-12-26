@@ -3,10 +3,6 @@ Feature: Scanning manifests from the command line
   I want clear exit codes and gates
   So that a build fails exactly when it should and passes otherwise
 
-  Scenario: Running with no arguments prints usage and exits 2
-    When I run xscan with args ""
-    Then the exit code should be 2
-
   Scenario: An unknown -fail-on-severity value exits 2
     Given a manifest file "pod.yaml":
       """
@@ -19,7 +15,7 @@ Feature: Scanning manifests from the command line
           - name: nginx
             image: nginx:latest
       """
-    When I run xscan with args "-fail-on-severity bogus pod.yaml"
+    When I run xscan with args "files -fail-on-severity bogus pod.yaml"
     Then the exit code should be 2
 
   Scenario: A violation fails the scan by default, with no gate flags set
@@ -34,7 +30,7 @@ Feature: Scanning manifests from the command line
           - name: nginx
             image: nginx:latest
       """
-    When I run xscan with args "pod.yaml"
+    When I run xscan with args "files pod.yaml"
     Then the exit code should be 1
     And stdout should contain "kubernetes/Pod/no-latest-tag"
 
@@ -50,7 +46,7 @@ Feature: Scanning manifests from the command line
           - name: nginx
             image: nginx:latest
       """
-    When I run xscan with args "-min-score 50 pod.yaml"
+    When I run xscan with args "files -min-score 50 pod.yaml"
     Then the exit code should be 0
 
   Scenario: A violation below the -fail-on-severity threshold passes
@@ -65,7 +61,7 @@ Feature: Scanning manifests from the command line
           - name: nginx
             image: nginx:latest
       """
-    When I run xscan with args "-fail-on-severity critical pod.yaml"
+    When I run xscan with args "files -fail-on-severity critical pod.yaml"
     Then the exit code should be 0
 
   Scenario: A clean manifest exits 0 and reports no issues found
@@ -83,6 +79,6 @@ Feature: Scanning manifests from the command line
           - name: nginx
             image: nginx:1.27.0
       """
-    When I run xscan with args "pod.yaml"
+    When I run xscan with args "files pod.yaml"
     Then the exit code should be 0
     And stdout should contain "no issues found"

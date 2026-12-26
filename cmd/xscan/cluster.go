@@ -25,8 +25,8 @@ const clusterRequestTimeout = 30 * time.Second
 // response the API server has to build in memory.
 const clusterListPageSize = 500
 
-// newClusterClient builds the discovery mapper and dynamic client --cluster
-// lists objects with, from the user's kubeconfig (KUBECONFIG or
+// newClusterClient builds the discovery mapper and dynamic client cluster
+// mode lists objects with, from the user's kubeconfig (KUBECONFIG or
 // ~/.kube/config) and kubeContext, or the current context if that's empty.
 // A variable so tests can serve a fake cluster.
 var newClusterClient = func(kubeContext string) (meta.RESTMapper, dynamic.Interface, error) {

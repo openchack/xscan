@@ -162,3 +162,47 @@ func mustMkdir(t *testing.T, path string) {
 		t.Fatalf("mkdir %s: %v", path, err)
 	}
 }
+
+func TestStripClusterFlag(t *testing.T) {
+	tests := []struct {
+		args        []string
+		wantRest    []string
+		wantCluster bool
+	}{
+		{[]string{"pod.yaml"}, []string{"pod.yaml"}, false},
+		{[]string{"--cluster"}, nil, true},
+		{[]string{"-format", "json", "-cluster", "--context", "x"}, []string{"-format", "json", "--context", "x"}, true},
+		{[]string{"--cluster=false", "pod.yaml"}, []string{"pod.yaml"}, false},
+		{[]string{"--", "--cluster"}, []string{"--", "--cluster"}, false},
+	}
+	for _, tt := range tests {
+		rest, cluster := stripClusterFlag(tt.args)
+		if cluster != tt.wantCluster || strings.Join(rest, " ") != strings.Join(tt.wantRest, " ") {
+			t.Errorf("stripClusterFlag(%q) = %q, %v; want %q, %v", tt.args, rest, cluster, tt.wantRest, tt.wantCluster)
+		}
+	}
+}
+
+func TestParseModeFlagsAllowsFlagsAfterPositionals(t *testing.T) {
+	tests := []struct {
+		args       []string
+		wantPos    []string
+		wantFormat string
+	}{
+		{[]string{"a.yaml", "--format", "json", "b.yaml"}, []string{"a.yaml", "b.yaml"}, "json"},
+		{[]string{"-", "--format", "json"}, []string{"-"}, "json"},
+		{[]string{"--format", "json", "--", "--format"}, []string{"--format"}, "json"},
+	}
+	for _, tt := range tests {
+		fs := newModeFlagSet("xscan test", modeUsage{})
+		format := fs.String("format", "text", "")
+		var stdout, stderr bytes.Buffer
+		pos, _, ok := parseModeFlags(fs, tt.args, &stdout, &stderr)
+		if !ok {
+			t.Fatalf("parseModeFlags(%q) failed: %s", tt.args, stderr.String())
+		}
+		if strings.Join(pos, " ") != strings.Join(tt.wantPos, " ") || *format != tt.wantFormat {
+			t.Errorf("parseModeFlags(%q) = %q, format %q; want %q, format %q", tt.args, pos, *format, tt.wantPos, tt.wantFormat)
+		}
+	}
+}

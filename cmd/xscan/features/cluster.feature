@@ -3,7 +3,7 @@ Feature: Scanning live objects in the current kubectl context
   I want to point xscan at the cluster my kubeconfig already targets
   So that I can audit what's actually running, not just what's in git
 
-  Scenario: --cluster scans live objects of every kind a rule selects
+  Scenario: "xscan cluster" scans live objects of every kind a rule selects
     Given the cluster has objects:
       """
       apiVersion: v1
@@ -24,7 +24,7 @@ Feature: Scanning live objects in the current kubectl context
         forProvider:
           acl: public-read
       """
-    When I run xscan with args "--cluster --fail-on-severity high"
+    When I run xscan with args "cluster --fail-on-severity high"
     Then the exit code should be 1
     And stdout should contain "which allows public access"
     And stdout should contain "nginx:latest"
@@ -38,7 +38,7 @@ Feature: Scanning live objects in the current kubectl context
         name: settings
         namespace: shop
       """
-    When I run xscan with args "--cluster"
+    When I run xscan with args "cluster"
     Then the exit code should be 0
     And stdout should contain "no issues found"
     And xscan should not have listed "configmaps"
@@ -54,7 +54,7 @@ Feature: Scanning live objects in the current kubectl context
         forProvider:
           acl: private
       """
-    When I run xscan with args "--cluster"
+    When I run xscan with args "cluster"
     Then the exit code should be 0
     And stdout should contain "no issues found"
 
@@ -86,7 +86,7 @@ Feature: Scanning live objects in the current kubectl context
         namespace: shop
       automountServiceAccountToken: false
       """
-    When I run xscan with args "--cluster --namespace shop -format json"
+    When I run xscan with args "cluster --namespace shop -format json"
     Then the exit code should be 0
     And the report should have 0 violations
     And xscan should not have listed "providerconfigs"
@@ -104,7 +104,7 @@ Feature: Scanning live objects in the current kubectl context
           acl: private
       """
     And the cluster denies listing "buckets"
-    When I run xscan with args "--cluster"
+    When I run xscan with args "cluster"
     Then the exit code should be 2
     And stderr should start with "xscan: listing s3.aws.upbound.io/v1beta1, Kind=Bucket"
 
@@ -117,7 +117,7 @@ Feature: Scanning live objects in the current kubectl context
         name: settings
         namespace: shop
       """
-    When I run xscan with args "--cluster --context staging"
+    When I run xscan with args "cluster --context staging"
     Then the exit code should be 0
     And the kube context used should be "staging"
 
@@ -139,23 +139,6 @@ Feature: Scanning live objects in the current kubectl context
           name: assets
           reason: Public website bucket.
       """
-    When I run xscan with args "--cluster --exceptions exceptions.yaml -format json"
+    When I run xscan with args "cluster --exceptions exceptions.yaml -format json"
     Then the exit code should be 0
     And violation 1 should be acknowledged with reason "Public website bucket." and link ""
-
-  Scenario: --cluster can't be combined with paths
-    Given a manifest file "pod.yaml":
-      """
-      apiVersion: v1
-      kind: Pod
-      metadata:
-        name: web
-      """
-    When I run xscan with args "--cluster pod.yaml"
-    Then the exit code should be 2
-    And stderr should start with "xscan: --cluster scans the cluster; don't pass paths too"
-
-  Scenario: --namespace and --context need --cluster
-    When I run xscan with args "--namespace shop -"
-    Then the exit code should be 2
-    And stderr should start with "xscan: --namespace and --context only apply with --cluster"

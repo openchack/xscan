@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"errors"
-	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -104,19 +103,28 @@ type explainRuleOutput struct {
 
 // runMCP serves the MCP tools over stdio until the client disconnects.
 func runMCP(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
-	flagSet := flag.NewFlagSet("xscan mcp", flag.ContinueOnError)
-	rulesDir := flagSet.String("rules-dir", "", "load rules from this directory instead of the built-in rule set")
-	exceptionsFile := flagSet.String("exceptions", "", "path to a local exceptions file; matching findings are reported as acknowledged")
-	flagSet.SetOutput(stderr)
-	flagSet.Usage = func() {
-		_, _ = fmt.Fprintln(stderr, "usage: xscan mcp [-rules-dir dir] [-exceptions file]\n\nServes xscan's tools to an AI assistant over the Model Context Protocol (stdio).")
-		flagSet.PrintDefaults()
+	fs := newModeFlagSet("xscan mcp", modeUsage{
+		synopsis:    "xscan mcp [flags]",
+		description: "Serves xscan's tools to an AI assistant over the Model Context Protocol (stdio).",
+	})
+	sources := addRuleSourceFlags(fs)
+	var exceptionsFile string
+	addExceptionsFlag(fs, &exceptionsFile)
+	positional, code, ok := parseModeFlags(fs, args, stdout, stderr)
+	if !ok {
+		return code
 	}
-	if err := flagSet.Parse(args); err != nil {
+	if len(positional) > 0 {
+		_, _ = fmt.Fprintln(stderr, "xscan: xscan mcp takes no arguments")
 		return 2
 	}
 
-	rules, exceptions, err := loadRulesAndExceptions(*rulesDir, *exceptionsFile)
+	rules, err := sources.load()
+	if err != nil {
+		_, _ = fmt.Fprintln(stderr, "xscan:", err)
+		return 2
+	}
+	exceptions, err := loadExceptions(exceptionsFile)
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "xscan:", err)
 		return 2
@@ -200,20 +208,7 @@ func newMCPServer(rules []*xscan.Rule, exceptions []xscan.Exception) *mcp.Server
 		Description: "List xscan's security rules, optionally only those for a provider (aws, azure, gcp, kubernetes, helm, vault) or a kind (e.g. Bucket, Pod).",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &closedWorld},
 	}, func(_ context.Context, _ *mcp.CallToolRequest, in listRulesInput) (*mcp.CallToolResult, listRulesOutput, error) {
-		out := listRulesOutput{Rules: []ruleSummary{}}
-		for _, r := range rules {
-			if in.Provider != "" && !strings.HasPrefix(r.ID, strings.ToLower(in.Provider)+"/") {
-				continue
-			}
-			targets := ruleTargets(r)
-			if in.Kind != "" && !targetsKind(targets, in.Kind) {
-				continue
-			}
-			out.Rules = append(out.Rules, ruleSummary{ID: r.ID, Title: oneLine(r.Title), Severity: r.Severity, Category: r.Category, Targets: targets})
-		}
-		sort.Slice(out.Rules, func(i, j int) bool { return out.Rules[i].ID < out.Rules[j].ID })
-		out.Count = len(out.Rules)
-		return nil, out, nil
+		return nil, listRules(rules, in.Provider, in.Kind), nil
 	})
 
 	mcp.AddTool(server, &mcp.Tool{
@@ -226,22 +221,49 @@ func newMCPServer(rules []*xscan.Rule, exceptions []xscan.Exception) *mcp.Server
 		if !ok {
 			return nil, explainRuleOutput{}, fmt.Errorf("no rule %q; call list_rules for the available IDs", in.ID)
 		}
-		return nil, explainRuleOutput{
-			ID:          r.ID,
-			Title:       oneLine(r.Title),
-			Description: oneLine(r.Description),
-			Severity:    r.Severity,
-			Likelihood:  r.Likelihood,
-			Category:    r.Category,
-			Targets:     ruleTargets(r),
-			Check:       ruleCheck{Path: r.Check.Path, Operator: r.Check.Operator, Value: r.Check.Value},
-			Remediation: ruleRemediation{Message: r.Remediation.Message, Links: r.Remediation.Links},
-			SourceURL:   ruleSourceURL(r.ID),
-			DocsURL:     xscan.RuleDocsURL(r.ID),
-		}, nil
+		return nil, explainRule(r), nil
 	})
 
 	return server
+}
+
+// listRules summarises rules, sorted by ID, optionally only those under
+// provider (the first part of the ID) or checking kind. The list_rules tool
+// and `xscan rules` both use it.
+func listRules(rules []*xscan.Rule, provider, kind string) listRulesOutput {
+	out := listRulesOutput{Rules: []ruleSummary{}}
+	for _, r := range rules {
+		if provider != "" && !strings.HasPrefix(r.ID, strings.ToLower(provider)+"/") {
+			continue
+		}
+		targets := ruleTargets(r)
+		if kind != "" && !targetsKind(targets, kind) {
+			continue
+		}
+		out.Rules = append(out.Rules, ruleSummary{ID: r.ID, Title: oneLine(r.Title), Severity: r.Severity, Category: r.Category, Targets: targets})
+	}
+	sort.Slice(out.Rules, func(i, j int) bool { return out.Rules[i].ID < out.Rules[j].ID })
+	out.Count = len(out.Rules)
+	return out
+}
+
+// explainRule is everything there is to know about r: why it matters, what
+// it checks and how to fix a finding. The explain_rule tool and
+// `xscan rules <id>` both use it.
+func explainRule(r *xscan.Rule) explainRuleOutput {
+	return explainRuleOutput{
+		ID:          r.ID,
+		Title:       oneLine(r.Title),
+		Description: oneLine(r.Description),
+		Severity:    r.Severity,
+		Likelihood:  r.Likelihood,
+		Category:    r.Category,
+		Targets:     ruleTargets(r),
+		Check:       ruleCheck{Path: r.Check.Path, Operator: r.Check.Operator, Value: r.Check.Value},
+		Remediation: ruleRemediation{Message: r.Remediation.Message, Links: r.Remediation.Links},
+		SourceURL:   ruleSourceURL(r.ID),
+		DocsURL:     xscan.RuleDocsURL(r.ID),
+	}
 }
 
 // scanForMCP evaluates resources the same way the CLI does, keeping track

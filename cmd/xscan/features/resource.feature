@@ -26,7 +26,7 @@ Feature: Findings say which resource they're about
           - name: web
             image: nginx:latest
       """
-    When I run xscan with args "pods.yaml"
+    When I run xscan with args "files pods.yaml"
     Then the exit code should be 1
     And stdout should contain "kubernetes/Pod/no-latest-tag (Pod shop/web): "
     And stdout should contain "kubernetes/Pod/no-latest-tag (Pod blog/web): "
@@ -42,7 +42,7 @@ Feature: Findings say which resource they're about
         forProvider:
           acl: public-read
       """
-    When I run xscan with args "bucket.yaml"
+    When I run xscan with args "files bucket.yaml"
     Then stdout should contain "aws/s3/Bucket/no-public-acl (Bucket assets): "
 
   Scenario: JSON output carries the resource on each violation
@@ -56,6 +56,6 @@ Feature: Findings say which resource they're about
         forProvider:
           acl: public-read
       """
-    When I run xscan with args "-format json bucket.yaml"
+    When I run xscan with args "files -format json bucket.yaml"
     Then the report should have 1 violation
     And violation 1 should be about "s3.aws.upbound.io/v1beta1" "Bucket" "" "assets"

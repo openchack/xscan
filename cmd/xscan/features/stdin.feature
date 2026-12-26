@@ -1,7 +1,7 @@
 Feature: Scanning manifests piped on stdin
   As a platform engineer rendering manifests in a pipeline
   I want to pipe rendered YAML straight into xscan with "-"
-  So that I can run "crossplane render ... | xscan -" without a temp file
+  So that I can run "crossplane render ... | xscan files -" without a temp file
 
   Scenario: "-" reads a multi-document stream from stdin
     Given stdin contains:
@@ -20,7 +20,7 @@ Feature: Scanning manifests piped on stdin
           region: us-east-1
           acl: public-read
       """
-    When I run xscan with args "-"
+    When I run xscan with args "files -"
     Then the exit code should be 1
     And stdout should contain "which allows public access"
 
@@ -46,7 +46,7 @@ Feature: Scanning manifests piped on stdin
         forProvider:
           acl: public-read
       """
-    When I run xscan with args "pod.yaml -"
+    When I run xscan with args "files pod.yaml -"
     Then the exit code should be 1
     And stdout should contain "which allows public access"
     And stdout should contain "nginx"
@@ -55,7 +55,7 @@ Feature: Scanning manifests piped on stdin
     Given stdin contains:
       """
       """
-    When I run xscan with args "-"
+    When I run xscan with args "files -"
     Then the exit code should be 2
     And stderr should start with "xscan: no input on stdin"
 
@@ -67,6 +67,22 @@ Feature: Scanning manifests piped on stdin
       metadata:
         name: x
       """
-    When I run xscan with args "- -"
+    When I run xscan with args "files - -"
     Then the exit code should be 2
     And stderr should start with "xscan: stdin (-) given more than once"
+
+  Scenario: The old form "xscan -" still reads stdin, with a notice
+    Given stdin contains:
+      """
+      apiVersion: s3.aws.upbound.io/v1beta1
+      kind: Bucket
+      metadata:
+        name: assets
+      spec:
+        forProvider:
+          acl: public-read
+      """
+    When I run xscan with args "-"
+    Then the exit code should be 1
+    And stdout should contain "which allows public access"
+    And stderr should contain "xscan files -"
