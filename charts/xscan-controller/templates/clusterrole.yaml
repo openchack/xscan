@@ -12,8 +12,10 @@ rules:
   # controller discovers at startup which of these are actually served by
   # the cluster (see discoverWatchGVKs) and only watches those, but RBAC is
   # static, so it must grant the full potential set up front regardless of
-  # -apigroup-regex or which CRDs happen to be installed. If a new rule
-  # targets a kind not listed here, this must be updated too.
+  # -apigroup-regex or which CRDs happen to be installed. If a new built-in
+  # rule targets a kind not listed here, this must be updated too. Kinds
+  # that custom rules target are granted through rules.extraWatchPermissions
+  # (at the end).
   - apiGroups: [""]
     resources: ["pods", "services", "serviceaccounts"]
     verbs: ["get", "list", "watch"]
@@ -85,5 +87,11 @@ rules:
   # every reconcile silently produces nothing.
   - apiGroups: [""]
     resources: ["namespaces"]
+    verbs: ["get", "list", "watch"]
+  {{- end }}
+  {{- range .Values.rules.extraWatchPermissions }}
+  # From rules.extraWatchPermissions, for kinds custom rules check.
+  - apiGroups: {{ toJson .apiGroups }}
+    resources: {{ toJson .resources }}
     verbs: ["get", "list", "watch"]
   {{- end }}

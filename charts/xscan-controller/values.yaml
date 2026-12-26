@@ -49,6 +49,28 @@ exceptions:
   # with its ack reason/link, it just doesn't pull the score down.
   affectScore: false
 
+rules:
+  # Run the rules built into the controller. Set to false to run only your
+  # own rules from rules ConfigMaps. With both off, the controller still
+  # runs, but logs a warning and reports nothing.
+  builtin: true
+  # Label selector for ConfigMaps, in this release's own namespace, that
+  # hold custom rules to run in addition to the built-in ones. Each data key
+  # is one rule file, named after its rule ID with "." in place of "/" plus
+  # ".yaml": the key "acme.Pod.require-team-label.yaml" holds the rule
+  # acme/Pod/require-team-label. The controller picks up added, changed and
+  # deleted ConfigMaps while it runs. Empty disables custom rules. See
+  # docs/guides/deploy-to-cluster.md (Custom rules).
+  configMapSelector: "xscan.openchack.com/rules=true"
+  # The chart's ClusterRole covers the kinds the built-in rules check. If a
+  # custom rule checks another kind, grant read access to it here; the
+  # controller skips (and reports in ruleErrors) a kind it may not watch.
+  # Each entry becomes a ClusterRole rule with verbs get, list and watch:
+  #   extraWatchPermissions:
+  #     - apiGroups: ["apps"]
+  #       resources: ["deployments"]
+  extraWatchPermissions: []
+
 otel:
   # OTLP/HTTP Collector endpoint (host:port, no scheme) to export metrics
   # to, e.g. "otel-collector.observability:4318" — a Collector *you* run,

@@ -1,4 +1,4 @@
-{{- if .Values.exceptions.configMapSelector }}
+{{- if or .Values.exceptions.configMapSelector .Values.rules.configMapSelector }}
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -6,11 +6,12 @@ metadata:
   labels:
     {{- include "xscan-controller.labels" . | nindent 4 }}
 rules:
-  # Only needed when exceptions.configMapSelector is set. Namespaced (not a
-  # ClusterRole) because -exceptions-namespace is always this release's own
-  # namespace (see templates/deployment.yaml) — the manager's cache scopes
-  # the ConfigMap watch itself to just this namespace, so granting access
-  # cluster-wide would be broader than what's ever actually watched.
+  # Only needed when exceptions.configMapSelector or rules.configMapSelector
+  # is set. Namespaced (not a ClusterRole) because -exceptions-namespace and
+  # -rules-namespace are always this release's own namespace (see
+  # templates/deployment.yaml) — the manager's cache scopes the ConfigMap
+  # watch itself to just this namespace, so granting access cluster-wide
+  # would be broader than what's ever actually watched.
   - apiGroups: [""]
     resources: ["configmaps"]
     verbs: ["get", "list", "watch"]
