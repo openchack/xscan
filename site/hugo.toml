@@ -26,6 +26,18 @@ contentDir = "content"
   [[module.mounts]]
     source = "../docs/images"
     target = "assets/images"
+  # The theme ships its own book icon at /favicon.svg and /favicon.png;
+  # shadow both with the xscan mark so anything that requests the root
+  # paths (old bookmarks, crawlers) sees the same icon as the <link rel=icon>.
+  # xscan-favicon.png is a 64px render of xscan-mark.svg.
+  # site/assets/manifest.json overrides the theme's manifest for the same
+  # reason: it pointed installed-app icons at /favicon.svg.
+  [[module.mounts]]
+    source = "../docs/images/xscan-favicon.svg"
+    target = "static/favicon.svg"
+  [[module.mounts]]
+    source = "../docs/images/xscan-favicon.png"
+    target = "static/favicon.png"
 
 [params]
   # Content lives directly under content/ (mirroring docs/'s layout), not
