@@ -40,6 +40,27 @@ cosign verify ghcr.io/openchack/charts/xscan-controller:0.1.0-alpha.6 \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
+### CLI downloads
+
+From v0.1.0-alpha.6, the archives and `.deb`/`.rpm` packages on the [releases page](https://github.com/openchack/xscan/releases) come with two extra files. The checksums file is signed with cosign: `xscan_<version>_checksums.txt.sigstore.json` is its signature bundle. Check the signature, then check your download against the checksums:
+
+```sh
+cosign verify-blob xscan_0.1.0-alpha.6_checksums.txt \
+  --bundle xscan_0.1.0-alpha.6_checksums.txt.sigstore.json \
+  --certificate-identity-regexp '^https://github.com/openchack/xscan/\.github/workflows/release\.yml@refs/tags/v' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+sha256sum --ignore-missing -c xscan_0.1.0-alpha.6_checksums.txt
+```
+
+`xscan.intoto.jsonl` is [SLSA](https://slsa.dev) build provenance: a signed record of the workflow, commit and tag that built each file. Check it with [slsa-verifier](https://github.com/slsa-framework/slsa-verifier):
+
+```sh
+slsa-verifier verify-artifact xscan_0.1.0-alpha.6_linux_amd64.tar.gz \
+  --provenance-path xscan.intoto.jsonl \
+  --source-uri github.com/openchack/xscan \
+  --source-tag v0.1.0-alpha.6
+```
+
 Pre-release versions, such as `-alpha` builds, are never tagged `latest`.
 
 ## Reporting a vulnerability
