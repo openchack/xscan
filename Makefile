@@ -206,8 +206,10 @@ web: dev-up-web
 # points it at the podman machine's API socket, PATH prepends a shim so
 # kind's podman provider finds a binary literally named "docker" (see
 # hack/podman-shim/docker), and DOCKER_BUILDKIT=0 works around podman's
-# BuildKit gRPC/h2c incompatibility.
-PODMAN_SOCKET := unix://$(shell podman machine inspect podman-machine-default --format '{{.ConnectionInfo.PodmanSocket.Path}}')
+# BuildKit gRPC/h2c incompatibility. `=`, not `:=`, so podman is only asked
+# when a Tilt target runs: with `:=` every make invocation ran `podman machine
+# inspect`, logging "VM does not exist" on CI, where there's no podman machine.
+PODMAN_SOCKET = unix://$(shell podman machine inspect podman-machine-default --format '{{.ConnectionInfo.PodmanSocket.Path}}')
 
 .PHONY: tilt-up
 tilt-up: kind-up

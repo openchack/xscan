@@ -52,22 +52,31 @@ nfpms:
 release:
   prerelease: auto
 
-brews:
+# A Homebrew cask, not a formula: GoReleaser deprecated `brews`, and casks
+# install on Linux too. The binaries aren't notarized, so on macOS the
+# post-install step clears the quarantine flag Gatekeeper would otherwise
+# block them with. The tap's tap_migrations.json moves users of the old
+# formula (xscan.rb at the tap's root) to this cask on `brew upgrade`.
+homebrew_casks:
   - name: xscan
     ids: [xscan]
+    binaries: [xscan]
     repository:
       owner: openchack
       name: homebrew-xscan
       branch: main
       token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
-    url_template: "https://github.com/openchack/xscan/releases/download/{{ .Tag }}/{{ .ArtifactName }}"
+    url:
+      template: "https://github.com/openchack/xscan/releases/download/{{ .Tag }}/{{ .ArtifactName }}"
     commit_author:
       name: xscan-bot
       email: 219648030+xscan-bot@users.noreply.github.com
     homepage: "https://xscan.openchack.com/"
     description: "Security scanner for Kubernetes and Crossplane resources"
     license: "Apache-2.0"
-    test: |
-      system "#{bin}/xscan", "-version"
-    install: |
-      bin.install "xscan"
+    hooks:
+      post:
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/xscan"]
+          end
