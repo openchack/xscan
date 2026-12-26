@@ -1,0 +1,7 @@
+# Every crawler is welcome, including AI search and assistant crawlers
+# (GPTBot, ClaudeBot, PerplexityBot, Google-Extended...): the docs are
+# meant to be found and quoted.
+User-agent: *
+Allow: /
+
+Sitemap: {{ "sitemap.xml" | absURL }}
