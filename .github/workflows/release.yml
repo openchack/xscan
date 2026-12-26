@@ -132,15 +132,15 @@ jobs:
 
   # Cross-compiled xscan CLI binaries (not xscan-controller — that's only
   # ever run as the container image above, never installed directly) as
-  # real GitHub Release assets, plus the Homebrew formula in
+  # real GitHub Release assets, plus the Homebrew cask in
   # openchack/homebrew-xscan (see .goreleaser.yaml). Needs its own
   # contents: write (the job-level permissions above are read-only) to
-  # create the release and upload assets; pushing the formula to the
+  # create the release and upload assets; pushing the cask to the
   # separate tap repo needs its own token (see
-  # .goreleaser.yaml's brews.repository.token) since GITHUB_TOKEN is
-  # scoped to this repo only.
+  # .goreleaser.yaml's homebrew_casks.repository.token) since GITHUB_TOKEN
+  # is scoped to this repo only.
   cli-release:
-    name: release CLI binaries + Homebrew formula
+    name: release CLI binaries + Homebrew cask
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -161,6 +161,30 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
+
+      # One-time move from the old formula (xscan.rb at the tap's root) to
+      # the cask GoReleaser just pushed (Casks/xscan.rb). tap_migrations.json
+      # makes `brew upgrade` switch existing formula users to the cask.
+      # Does nothing once the formula is gone, and refuses to retire it
+      # unless the cask is already there, so no one is pointed at a cask
+      # that doesn't exist.
+      - name: retire the Homebrew formula in favour of the cask
+        env:
+          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
+        run: |
+          git clone --depth 1 "https://x-access-token:${TAP_TOKEN}@github.com/openchack/homebrew-xscan.git" tap
+          cd tap
+          if [ ! -f xscan.rb ]; then
+            echo "formula already retired"
+            exit 0
+          fi
+          test -f Casks/xscan.rb || { echo "::error::Casks/xscan.rb missing; not retiring the formula"; exit 1; }
+          git rm -q xscan.rb
+          echo '{ "xscan": "xscan" }' > tap_migrations.json
+          git add tap_migrations.json
+          git -c user.name=xscan-bot -c user.email=219648030+xscan-bot@users.noreply.github.com \
+            commit -qm "Retire the xscan formula: xscan is now a cask"
+          git push -q origin HEAD:main
 
   # Lists this release's MCP server (`xscan mcp`, in the xscan image) in
   # the official MCP Registry. Runs after the images are pushed, because
