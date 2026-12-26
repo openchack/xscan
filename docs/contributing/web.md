@@ -1,6 +1,6 @@
-# Contributing to the web UI (web/)
+# Web UI
 
-`web/index.html` is a single static page — no build step, no framework, no dependencies. See [web/README.md](../../../web/README.md) for what it does and how it's normally served (embedded by `xscan-controller`, same origin as `/violations`); this page is about making a change to it.
+`web/index.html` is a single static page — no build step, no framework, no dependencies. See [web/README.md](../../web/README.md) for what it does and how it's normally served (embedded by `xscan-controller`, same origin as `/violations`); this page is about making a change to it.
 
 ## Setup
 
@@ -19,7 +19,7 @@ make dev-up-web   # or by hand: cd web && python3 -m http.server 8000
 
 This serves the page standalone, on a different origin than any controller — so its default same-origin fetch will fail with a clear error, and you'll need to enter a controller's URL in the field at the top (stored in `localStorage`, see `web/README.md`).
 
-To see it against real data, pair it with a running Controller: [make dev-up-controller or make tilt-up](../controller/CONTRIBUTING.md).
+To see it against real data, pair it with a running Controller: [make dev-up-controller or make tilt-up](controller.md).
 
 ## Testing
 

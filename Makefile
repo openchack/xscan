@@ -129,7 +129,8 @@ dev-up-controller: kind-up image-controller
 	podman save xscan-controller:dev -o /tmp/xscan-controller-image.tar
 	kind load image-archive /tmp/xscan-controller-image.tar --name $(KIND_CLUSTER)
 	rm -f /tmp/xscan-controller-image.tar
-	helm upgrade --install xscan charts/xscan-controller
+	helm upgrade --install xscan charts/xscan-controller \
+		--set image.repository=localhost/xscan-controller --set image.tag=dev
 	kubectl rollout status deployment/xscan-xscan-controller --timeout=90s
 	@$(MAKE) port-forward-bg
 

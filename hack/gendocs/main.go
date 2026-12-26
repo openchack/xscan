@@ -19,7 +19,10 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
+
+	"github.com/openchack/xscan"
 )
 
 const repoURL = "https://github.com/openchack/xscan"
@@ -28,18 +31,46 @@ const repoURL = "https://github.com/openchack/xscan"
 // keyed by the page's site path (as produced by hugoPath below). Anything
 // not listed sorts after these, alphabetically by title.
 var weight = map[string]int{
-	"":                          1, // home
-	"components/":               10,
-	"components/rules/":         1,
-	"components/cli/":           2,
-	"components/controller/":    3,
-	"components/web/":           4,
-	"guides/workload-identity/": 45,
-	"rule-schema/":              50,
-	"architecture/":             60,
-	"limitations/":              70,
-	"releasing/":                80,
-	"contributing/":             90,
+	"":                              1, // home: what xscan is, the problem, how it solves it
+	"getting-started/":              10,
+	"guides/":                       20,
+	"guides/ci-pipelines/":          1,
+	"guides/cluster-monitoring/":    2,
+	"guides/exceptions/":            3,
+	"guides/custom-rules/":          4,
+	"guides/workload-identity/":     5,
+	"reference/":                    30,
+	"reference/rules/":              1,
+	"reference/cli/":                2,
+	"reference/controller/":         3,
+	"reference/rule-schema/":        4,
+	"limitations/":                  40,
+	"security/":                     50,
+	"contributing/":                 90, // developer docs live under this one section
+	"contributing/rules/":           1,
+	"contributing/cli/":             2,
+	"contributing/controller/":      3,
+	"contributing/web/":             4,
+	"contributing/architecture/":    5,
+	"contributing/dev-limitations/": 6,
+	"contributing/releasing/":       7,
+}
+
+// collapsed sections start folded in the nav, so developer material doesn't
+// crowd the user-facing pages above it.
+var collapsed = map[string]bool{
+	"contributing/": true,
+}
+
+// providerNames is how each top-level rules/ directory is titled in the
+// generated rule catalog. Unlisted directories fall back to their own name.
+var providerNames = map[string]string{
+	"aws":        "AWS",
+	"azure":      "Azure",
+	"gcp":        "Google Cloud",
+	"helm":       "Helm",
+	"kubernetes": "Kubernetes",
+	"vault":      "Vault",
 }
 
 var linkRe = regexp.MustCompile(`\]\(([^)]+)\)`)
@@ -68,7 +99,9 @@ func run() error {
 		return err
 	}
 
-	srcs := []string{"README.md", "CONTRIBUTING.md"}
+	// The root CONTRIBUTING.md only points GitHub visitors at
+	// docs/contributing/, which is the real (site) contributing section.
+	srcs := []string{"README.md"}
 	err := filepath.WalkDir("docs", func(p string, d os.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -88,7 +121,21 @@ func run() error {
 		}
 	}
 
-	if err := copyFile(filepath.Join("docs", "architecture.html"), filepath.Join(static, "architecture.html")); err != nil {
+	if err := copyFile(filepath.Join("docs", "contributing", "architecture.html"), filepath.Join(static, "architecture.html")); err != nil {
+		return err
+	}
+
+	// The rule catalog is generated from rules/ itself, so the list of what
+	// xscan checks can never drift from what it actually ships.
+	rules, err := xscan.LoadRules(xscan.DefaultRules())
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Join(content, "reference"), 0o750); err != nil {
+		return err
+	}
+	catalog := fmt.Sprintf("---\ntitle: %q\nweight: %d\n---\n\n%s", "Rule catalog", weight["reference/rules/"], ruleCatalog(rules))
+	if err := os.WriteFile(filepath.Join(content, "reference", "rules.md"), []byte(catalog), 0o600); err != nil { // #nosec G703 -- fixed path under site/content
 		return err
 	}
 
@@ -131,6 +178,12 @@ func genPage(src, content string) error {
 		body = lines[1]
 	}
 
+	if src == "README.md" {
+		// Badges are for the GitHub repo page; on the site they're noise
+		// above the first sentence a new user reads.
+		body = stripBadges(body)
+	}
+
 	dest := hugoPath(src)
 	destFile := filepath.Join(content, destFilePath(src))
 
@@ -143,7 +196,11 @@ func genPage(src, content string) error {
 	if err := os.MkdirAll(filepath.Dir(destFile), 0o750); err != nil {
 		return err
 	}
-	out := fmt.Sprintf("---\ntitle: %q\nweight: %d\n---\n\n%s", title, weight[dest], body)
+	front := fmt.Sprintf("title: %q\nweight: %d\n", title, weight[dest])
+	if collapsed[dest] {
+		front += "bookCollapseSection: true\n"
+	}
+	out := "---\n" + front + "---\n\n" + body
 	return os.WriteFile(destFile, []byte(out), 0o600) // #nosec G304 G703 -- destFile is computed from src by destFilePath, rooted under site/content, never external input
 }
 
@@ -175,7 +232,7 @@ func hugoPath(repoPath string) string {
 
 // destFilePath is hugoPath's counterpart for where the generated *file*
 // actually lives — distinct from the URL because loose reference docs
-// (docs/rule-schema.md) and section homes (docs/rules/README.md) produce
+// (docs/getting-started.md) and section homes (docs/guides/README.md) produce
 // the same *kind* of URL but need different files (rule-schema.md vs.
 // rules/_index.md).
 func destFilePath(repoPath string) string {
@@ -227,11 +284,11 @@ func rewriteLink(srcDir, destPath, target string) string {
 	isDir := strings.HasSuffix(file, "/")
 	resolved := path.Clean(path.Join(srcDir, file))
 
-	// docs/architecture.html is the one non-markdown doc — a static asset,
+	// docs/contributing/architecture.html is the one non-markdown doc — a static asset,
 	// linked relative to the *linking* page's own URL depth (a leading "/"
 	// link isn't baseURL-prefixed by Hugo, which breaks under a subpath
 	// like GitHub Pages' /xscan/).
-	if resolved == "docs/architecture.html" {
+	if resolved == "docs/contributing/architecture.html" {
 		return strings.Repeat("../", urlDepth(destPath)) + "architecture.html" + anchor
 	}
 
@@ -257,9 +314,65 @@ func urlDepth(p string) int {
 }
 
 func copyFile(src, dst string) error {
-	data, err := os.ReadFile(src) // #nosec G304 -- src/dst are always hardcoded paths passed by run() (docs/architecture.html, web/index.html, web/demo-violations.json), never external input
+	data, err := os.ReadFile(src) // #nosec G304 -- src/dst are always hardcoded paths passed by run() (docs/contributing/architecture.html, web/index.html, web/demo-violations.json), never external input
 	if err != nil {
 		return err
 	}
 	return os.WriteFile(dst, data, 0o600) // #nosec G703
+}
+
+// stripBadges drops the README's badge lines ("[![...") and the blank lines
+// left directly above the first real paragraph.
+func stripBadges(body string) string {
+	var kept []string
+	for _, line := range strings.Split(body, "\n") {
+		if strings.HasPrefix(strings.TrimSpace(line), "[![") {
+			continue
+		}
+		kept = append(kept, line)
+	}
+	return strings.TrimLeft(strings.Join(kept, "\n"), "\n")
+}
+
+// ruleCatalog renders every rule as a markdown table per provider (the
+// first segment of the rule ID), groups and rows both sorted.
+func ruleCatalog(rules []*xscan.Rule) string {
+	groups := map[string][]*xscan.Rule{}
+	for _, r := range rules {
+		top, _, _ := strings.Cut(r.ID, "/")
+		groups[top] = append(groups[top], r)
+	}
+	names := make([]string, 0, len(groups))
+	for g := range groups {
+		names = append(names, g)
+	}
+	displayName := func(g string) string {
+		if n, ok := providerNames[g]; ok {
+			return n
+		}
+		return g
+	}
+	sort.Slice(names, func(i, j int) bool { return displayName(names[i]) < displayName(names[j]) })
+
+	var b strings.Builder
+	fmt.Fprintf(&b, "Every check xscan runs, built into both the CLI and the Controller. %d rules across %d providers.\n\n", len(rules), len(groups))
+	b.WriteString("This page is generated from the [`rules/`](" + repoURL + "/tree/main/rules) directory on every docs build, so it always matches what xscan ships. Click a rule ID to see its full definition, including the exact field it checks and how to fix it.\n\n")
+	b.WriteString("Severity is the impact if the issue is exploited: `critical`, `high`, `medium`, `low` or `info`. Use it with `--fail-on-severity` to choose what blocks a pipeline.\n")
+
+	for _, g := range names {
+		rs := groups[g]
+		sort.Slice(rs, func(i, j int) bool { return rs[i].ID < rs[j].ID })
+		fmt.Fprintf(&b, "\n## %s\n\n| Rule | Severity | What it checks |\n|---|---|---|\n", displayName(g))
+		for _, r := range rs {
+			fmt.Fprintf(&b, "| [`%s`](%s/blob/main/rules/%s.yaml) | %s | %s |\n",
+				r.ID, repoURL, r.ID, r.Severity, tableCell(r.Title))
+		}
+	}
+	return b.String()
+}
+
+// tableCell makes s safe inside a single markdown table cell.
+func tableCell(s string) string {
+	s = strings.Join(strings.Fields(s), " ")
+	return strings.ReplaceAll(s, "|", `\|`)
 }

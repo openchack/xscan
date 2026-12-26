@@ -194,12 +194,37 @@ func printReport(w io.Writer, report xscan.Report, format string) error {
 			_, _ = fmt.Fprintln(w, "xscan: no issues found")
 		} else {
 			for _, v := range report.Violations {
-				_, _ = fmt.Fprintf(w, "[%s] %s: %s\n", v.Severity, v.RuleID, v.Message)
+				_, _ = fmt.Fprintf(w, "[%s] %s: %s%s\n", v.Severity, v.RuleID, v.Message, ackSuffix(v))
 			}
 		}
-		_, _ = fmt.Fprintf(w, "\nscore: %d/100 (%d violation(s))\n", report.Score, len(report.Violations))
+		acked := 0
+		for _, v := range report.Violations {
+			if v.Acknowledged {
+				acked++
+			}
+		}
+		if acked > 0 {
+			_, _ = fmt.Fprintf(w, "\nscore: %d/100 (%d violation(s), %d acknowledged)\n", report.Score, len(report.Violations), acked)
+		} else {
+			_, _ = fmt.Fprintf(w, "\nscore: %d/100 (%d violation(s))\n", report.Score, len(report.Violations))
+		}
 		return nil
 	default:
 		return fmt.Errorf("unknown format %q (want text or json)", format)
 	}
+}
+
+// ackSuffix is the text-format marker for a violation an exception matched,
+// e.g. " (acknowledged: Accepted by platform team. https://wiki/RA-1)", so a
+// human reading CI logs can tell it apart from one that's actually failing
+// the run. Empty for an unacknowledged violation.
+func ackSuffix(v xscan.Violation) string {
+	if !v.Acknowledged {
+		return ""
+	}
+	detail := strings.TrimSpace(v.AckReason + " " + v.AckLink)
+	if detail == "" {
+		return " (acknowledged)"
+	}
+	return " (acknowledged: " + detail + ")"
 }

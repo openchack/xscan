@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/openchack/xscan/schemas/rule.schema.json",
   "title": "xscan rule",
-  "description": "A single xscan rule file under rules/. See docs/rule-schema.md for the full reference.",
+  "description": "A single xscan rule file under rules/. See docs/reference/rule-schema.md for the full reference.",
   "type": "object",
   "additionalProperties": false,
   "required": ["title", "severity", "resourceSelectors", "check"],

@@ -1,46 +1,38 @@
 # Known limitations
 
-Known gaps and design trade-offs, by component. Not bugs to be fixed reactively — mostly deliberate scope cuts or consequences of the current design that are worth knowing about before relying on this tool in a given way.
+xscan is in early alpha. Read this page before relying on it: these are the things it doesn't do yet, or doesn't do by design.
 
-## Shared rule engine (`rules/` + root package)
+## What xscan can check
 
-- **One `check` per rule, no boolean combinators.** A rule can't express "missing OR wrong value" as a single condition — only one of `notExists` or `notEquals`/`notIn` etc. For fields with an insecure default-on-omission (e.g. an AKS cluster's `network_profile` block being entirely absent, which defaults to a less-secure networking mode), the rule can only catch the *explicit* wrong value, not the omitted-field case, or vice versa. See `azure/containerservice/KubernetesCluster/cni-networking-required.yaml` for a rule with exactly this gap, called out in its own history.
-- **Single-resource checks only — no cross-resource/graph checks.** Unlike graph-based checks in some other scanners (which can assert relationships between two different resources, e.g. "a load balancer exists AND its logging config points at an active bucket"), every xscan rule evaluates one resource in isolation. A check that needs to correlate two separate objects can't be expressed today.
-- **No numeric comparison operators.** The operator set (`equals`, `notEquals`, `matches`, `notMatches`, `in`, `notIn`, `exists`, `notExists`) has no `greaterThan`/`lessThan`. A rule like "replica count must be ≥ 3" isn't directly expressible (a regex via `matches` can approximate it for a fixed set of digit patterns, but it's a workaround, not a real fit).
-- **RBAC is statically derived, not auto-generated from rules.** The Helm chart's `ClusterRole` must be manually kept in sync with the full set of kinds any built-in rule targets (`templates/clusterrole.yaml` has a comment to this effect). Adding a rule for a new kind without updating the chart means the Controller silently can't watch it (skipped at startup, not a crash — see below — but still a manual step that's easy to forget).
-- **Native Kubernetes rules only match bare manifests of that `kind`, not Pods embedded in a workload template.** Rules under `rules/kubernetes/Pod/` (and similarly `Service`, `Ingress`, etc.) match either a standalone manifest of that `kind` or the existing `provider-kubernetes` `Object` wrapper form (`spec.forProvider.manifest`, as `no-latest-tag` already demonstrates). They do **not** match the same `PodSpec` embedded inside a `Deployment`/`StatefulSet`/`DaemonSet`/`CronJob`/`Job` template (`spec.template.spec...`), which is how most real clusters actually run Pods. This is a deliberate scope cut for this pass, not a bug — covering every workload-controller's template shape would need either per-kind selectors repeated for each controller type or a generic "find any PodSpec-shaped subtree" mechanism, neither of which exists yet.
-- **HCL-based IaC (Terraform, OpenTofu) is out of scope, by design, not a gap.** xscan is a YAML/Kubernetes-native tool: every rule's `resourceSelector` matches on a parsed document's `apiVersion`/`kind` fields, which is a structural assumption HCL simply doesn't fit, and isn't something this project intends to support going forward. (An earlier pass briefly added two shallow, regex-based rules against Crossplane's `tf.upbound.io` `Workspace` CRD — metadata/text heuristics, never real HCL parsing — these were removed once the project's actual scope was clarified; the git history has the detail if useful context ever matters.)
+- **Each rule checks one resource on its own.** A rule can't relate two resources to each other, such as "this load balancer logs to a bucket that exists".
+- **Each rule checks one condition.** A rule can't say "this field is missing *or* set to the wrong value". Where a provider has an insecure default when a field is omitted, the rule may catch only one of the two cases.
+- **No numeric comparisons.** Rules like "at least 3 replicas" or "TLS 1.2 or newer, as a number" can't be expressed directly.
+- **Pod rules don't look inside workload templates yet.** Pod rules check standalone `Pod` manifests and Pods wrapped in a provider-kubernetes `Object`. They don't yet check the Pod template inside a `Deployment`, `StatefulSet`, `DaemonSet`, `Job` or `CronJob`, which is how most Pods are actually created. In a cluster, the controller sees the Pods those workloads create, so this mainly affects CLI scans.
+- **Terraform and OpenTofu are out of scope.** xscan checks Kubernetes-style YAML. It doesn't read HCL, including the Crossplane Terraform and OpenTofu providers.
+- **Provider coverage.** Rules cover Kubernetes, Helm, the AWS, Azure and GCP provider families, and Vault. There are no rules yet for `provider-azapi`, `provider-azuread`, `provider-databricks`, `provider-family-oci` or `provider-upbound`. See the [rule catalog](https://xscan.openchack.com/reference/rules/) for exactly what's covered.
 
-Of Upbound's 14 official providers, this rule set covers `kubernetes`, `helm`, the `aws`/`azure`/`gcp` service families, and `vault` — all genuinely YAML/Kubernetes-CRD-shaped. `provider-terraform` and `provider-opentofu` are excluded for the HCL reason above; `provider-azapi`, `provider-azuread`, `provider-databricks`, `provider-family-oci`, and `provider-upbound` remain unaddressed because their CRD schemas couldn't be verified from public docs within reasonable effort for this pass — that's a deliberate decision to avoid guessing field paths, not an oversight.
+## CLI
 
-## CLI (`xscan`)
+- **Plain YAML only.** xscan doesn't render Helm charts or Kustomize overlays. Render them to files first, for example `helm template ... > rendered.yaml`.
+- **Files and directories only.** xscan doesn't read from standard input, URLs or OCI bundles, and the CLI doesn't scan live clusters (the controller does).
+- **Custom rules replace the built-in ones.** `--rules-dir` doesn't add to the built-in rules. Copy the built-in rules alongside your own to keep both.
+- **Files are scanned one at a time.** This is fine for a repository of manifests, but slower for very large trees.
 
-- **No templating support.** Only literal YAML/JSON-shaped Kubernetes manifests are parsed — no Helm/Kustomize rendering. Templated sources need to be rendered to plain manifests first (e.g. `helm template | xscan -`  is not supported either — stdin isn't read, only file/directory paths).
-- **Sequential scanning, no concurrency.** `collectManifestFiles` + the scan loop in `run()` process every file one at a time on a single goroutine. Fine at the scale this is used at (CI/pre-deploy hooks scanning a repo's manifests), but there's no parallelism for very large manifest trees.
-- **Filesystem only.** No support for scanning a live cluster (that's the Controller's job), a remote URL, or an OCI/registry-packaged bundle of manifests.
+## Controller
 
-## Controller (`xscan-controller`)
+- **Run one replica.** There's no leader election, and each replica keeps its own report in memory. Two replicas behind one Service give inconsistent results.
+- **Reports, never blocks.** The controller tells you about insecure resources after they exist. It isn't an admission webhook and can't reject them. Pair it with a `ValidatingAdmissionPolicy` or admission controller if you need enforcement.
+- **No history.** A finding that's fixed disappears from the report. Export metrics if you need trends.
+- **New CRDs need a restart.** The controller decides what to watch at startup. After installing a new Crossplane provider, restart the controller so it watches the new resource kinds.
+- **No authentication on the dashboard or API.** Anyone who can reach the Service can read every finding. Keep it inside the cluster network, or put an authenticating proxy in front.
+- **Built-in rules only.** The controller can't load custom rules yet.
+- **Exceptions must live in the controller's namespace.** Teams need write access to that namespace to add exceptions there.
+- **Metrics are sent without TLS.** Use a collector on the same trusted network.
 
-- **No leader election, and the violation store is per-pod and in-memory.** `ctrl.Options` doesn't enable leader election, and `Store` (`store.go`) is a plain in-process map. Scaling `replicaCount` above 1 (the chart allows it) means each pod reconciles independently and holds its own, different subset of violations — `GET /violations` through the Service will return inconsistent results depending on which pod handles the request. Effectively, only `replicaCount: 1` gives a coherent report today.
-- **No violation history.** The store is overwritten per reconcile, not appended to — a violation that gets fixed simply disappears from `/violations`. There's no audit trail of what was found and when, or when it was resolved.
-- **Watched kinds are fixed at startup.** `discoverWatchGVKs` runs once during manager setup (`main.go`); installing a new CRD that a rule targets, after the Controller is already running, isn't picked up until the pod restarts.
-- **Observe-only, not enforcing.** The Controller reports on non-compliant resources after they exist; it has no admission-webhook path to reject them before creation. Pairing it with a `ValidatingAdmissionPolicy`/webhook for hard enforcement is out of scope today.
-- **No auth on the report API.** `/violations` and the web UI have `Access-Control-Allow-Origin: *` and no authentication (`http.go`) — anyone who can reach the Service can read every current violation. Fine behind normal cluster network boundaries; not something to expose publicly as-is.
-- **OpenTelemetry metrics are Controller-only; the CLI never gets them.** `xscan` is a one-shot process — periodic OTLP export doesn't fit that model, so metrics export (`-otel-endpoint`) is deliberately Controller-only. See `docs/components/controller/README.md`'s "Observability" section.
-- **Exception ConfigMaps must live in the Controller's own release namespace.** `-exceptions-namespace` (always the Helm release namespace, when enabled via the chart) scopes the ConfigMap watch at the apiserver level, so a team wanting to add exceptions must apply their ConfigMap there — not in their own workload namespace — and can't do so with namespace-scoped RBAC alone if they don't already have write access to the Controller's namespace.
+## Helm chart
 
-## Helm chart (`charts/xscan-controller/`)
+- **No Ingress.** The chart creates only an internal `ClusterIP` Service. Use `kubectl port-forward`, or add your own Ingress or Gateway (with authentication).
 
-- **No Ingress template.** Only a `ClusterIP` `Service` is provided (`templates/service.yaml`) — reaching the Controller from outside the cluster means adding your own Ingress/Gateway, using `kubectl port-forward`, or overriding the Service type yourself. Nothing in the chart assumes a particular ingress setup.
+## Dashboard
 
-## Web UI (`web/`)
-
-- **No pagination or server-side filtering.** The page fetches the full `/violations` payload on every 10s auto-refresh and filters client-side (namespace/rule substring, severity dropdown). Fine at normal scale; would get heavy with a very large violation count.
-- **The standalone dev mode's "connect to a different origin" UI is still present.** `make dev-up-web` (frontend-only iteration, different origin than the Controller) still needs an API URL entered manually and stored in `localStorage` — a planned cleanup to simplify that flow hasn't been done yet.
-
-## Tilt hot-reload dev loop (`Tiltfile`, `make tilt-up`)
-
-- **Host architecture is hardcoded.** The `local_resource` cross-compile step in the `Tiltfile` builds `GOARCH=arm64` unconditionally, matching this dev machine. It would need editing (or deriving dynamically) on an amd64 host.
-- **Tailored to Podman on macOS.** The `DOCKER_HOST`/`hack/podman-shim`/`DOCKER_BUILDKIT=0` wiring in the `Makefile`'s `tilt-up`/`tilt-down` targets exists specifically to bridge Tilt (which assumes a Docker daemon) to this machine's Podman setup, including a workaround for a real upstream kind+Podman bug. Untested with an actual Docker daemon or on Linux.
-- **Only Go source and `rules/*.yaml` hot-reload.** The `local_resource`'s watched deps are the root package, `cmd/xscan-controller`, and `rules` — changes to the Helm chart, `values.yaml`, or RBAC require a fresh `tilt up` (or at least a chart re-render) rather than the same sub-2s cycle.
-- **Deliberately less hardened than production.** The dev-only image (`build/xscan-controller/Dockerfile.dev`) and its Tilt-managed release run with `readOnlyRootFilesystem: false`, since `live_update` writes the rebuilt binary directly into the running container. This override is scoped to the `xscan-tilt` Helm release only — the production default (`values.yaml`) and `dev-up-controller`'s `xscan` release are unaffected — but it's worth knowing this image is intentionally weaker and never meant to ship.
+- **No pagination.** The page downloads the full report every 10 seconds and filters it in the browser. This is fine for normal clusters, but it gets slow with very large numbers of findings.

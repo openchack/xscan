@@ -1,6 +1,6 @@
 # Architecture
 
-A visual, diagram-based version of this document (Mermaid flowcharts + a sequence diagram) lives at [docs/architecture.html](architecture.html) — open it directly in a browser (it loads Mermaid from a CDN to render, so it needs internet access; everything else about the page is self-contained). This page is the text-based reference.
+A visual, diagram-based version of this document (Mermaid flowcharts + a sequence diagram) lives at [architecture diagram](architecture.html) — open it directly in a browser (it loads Mermaid from a CDN to render, so it needs internet access; everything else about the page is self-contained). This page is the text-based reference.
 
 ## Module layout
 
@@ -30,7 +30,7 @@ xscan/
 
 Neither binary depends on the other's package — `cmd/xscan` has zero Kubernetes client dependencies, and `cmd/xscan-controller` pulls in `controller-runtime` only within its own package. This keeps the CLI's image genuinely light (no k8s client libs compiled in).
 
-**Rule, not just description: any feature-level decision shared between the two binaries lives here, once.** Rule evaluation, scoring, and exceptions/acknowledgement matching are all root-package functions that both binaries call — never two independent implementations of the same decision living separately in `cmd/xscan/main.go` and `cmd/xscan-controller/http.go`. See [CONTRIBUTING.md](../CONTRIBUTING.md#core-logic-lives-in-one-place) for why this is enforced rather than just a convention.
+**Rule, not just description: any feature-level decision shared between the two binaries lives here, once.** Rule evaluation, scoring, and exceptions/acknowledgement matching are all root-package functions that both binaries call — never two independent implementations of the same decision living separately in `cmd/xscan/main.go` and `cmd/xscan-controller/http.go`. See [the contributing overview](README.md#core-logic-lives-in-one-place) for why this is enforced rather than just a convention.
 
 ## CLI (`cmd/xscan`) — one-shot, linear
 
@@ -43,7 +43,7 @@ Neither binary depends on the other's package — `cmd/xscan` has zero Kubernete
 5. `printReport` — text or JSON to stdout.
 6. `gated()` — decide the exit code from `--min-score`/`--fail-on-severity` (default: any violation fails).
 
-Exit codes are the pipeline-facing contract: `0` clean, `1` gated failure, `2` usage/IO error. See [docs/components/cli/README.md](components/cli/README.md).
+Exit codes are the pipeline-facing contract: `0` clean, `1` gated failure, `2` usage/IO error. See [the CLI reference](../reference/cli.md#exit-codes).
 
 ## Controller (`cmd/xscan-controller`) — continuous, event-driven
 

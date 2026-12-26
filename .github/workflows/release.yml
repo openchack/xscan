@@ -40,16 +40,24 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: build
-        run: |
-          tags=(-t "ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}:${{ steps.version.outputs.version }}")
-          if [ "${{ steps.version.outputs.is_prerelease }}" = "false" ]; then
-            tags+=(-t "ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}:latest")
-          fi
-          docker build -f build/${{ matrix.image }}/Dockerfile "${tags[@]}" .
+      # Multi-arch (amd64 + arm64): the Dockerfiles cross-compile on the
+      # runner's own architecture, so no QEMU emulation is needed. buildx
+      # pushes one manifest list per tag, which the SBOM/sign/attest steps
+      # below then operate on as a whole.
+      - uses: docker/setup-buildx-action@v3
 
-      - name: push
-        run: docker push --all-tags ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
+      - name: build and push
+        run: |
+          image="ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}"
+          tags=(-t "$image:${{ steps.version.outputs.version }}")
+          if [ "${{ steps.version.outputs.is_prerelease }}" = "false" ]; then
+            tags+=(-t "$image:latest")
+          fi
+          docker buildx build \
+            --platform linux/amd64,linux/arm64 \
+            -f build/${{ matrix.image }}/Dockerfile \
+            "${tags[@]}" \
+            --push .
 
       - name: generate SBOM
         uses: anchore/sbom-action@v0
@@ -77,3 +85,46 @@ jobs:
         with:
           name: ${{ matrix.image }}-sbom
           path: ${{ matrix.image }}-sbom.spdx.json
+
+  # The Helm chart, published as an OCI artifact next to the images
+  # (ghcr.io/<owner>/charts/xscan-controller), versioned and signed the
+  # same way. Its version and appVersion are both the release version, and
+  # values.yaml's empty image.tag defaults to appVersion — so installing
+  # chart X always runs controller image X. Runs after the images exist so
+  # a published chart never points at an image that isn't there yet.
+  chart:
+    name: package, sign, and publish the Helm chart
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: azure/setup-helm@v4
+
+      - name: package
+        id: package
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          helm package charts/xscan-controller --version "$version" --app-version "$version"
+          echo "file=xscan-controller-$version.tgz" >> "$GITHUB_OUTPUT"
+
+      - name: push
+        id: push
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | helm registry login ghcr.io -u "${{ github.actor }}" --password-stdin
+          out=$(helm push "${{ steps.package.outputs.file }}" "oci://ghcr.io/${{ github.repository_owner }}/charts" 2>&1)
+          echo "$out"
+          echo "digest=$(echo "$out" | sed -n 's/^Digest: //p')" >> "$GITHUB_OUTPUT"
+
+      - uses: sigstore/cosign-installer@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Signed by digest (what helm push just reported), not by tag, so the
+      # signature is bound to exactly the bytes that were pushed.
+      - name: sign chart
+        run: cosign sign --yes "ghcr.io/${{ github.repository_owner }}/charts/xscan-controller@${{ steps.push.outputs.digest }}"

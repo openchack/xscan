@@ -241,3 +241,56 @@ Feature: Exceptions on the command line
     Then the exit code should be 1
     And the report should have 1 violation
     And violation 1 should not be acknowledged
+
+  Scenario: Text output marks an acknowledged violation with its reason and link
+    Given a manifest file "pod.yaml":
+      """
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        name: nginx
+      spec:
+        securityContext:
+          seccompProfile:
+            type: RuntimeDefault
+        containers:
+          - name: nginx
+            image: nginx:latest
+      """
+    And an exceptions file "exceptions.yaml":
+      """
+      exceptions:
+        - ruleId: kubernetes/Pod/no-latest-tag
+          name: nginx
+          reason: "Accepted by platform team."
+          link: https://wiki.example.com/RA-1
+      """
+    When I run xscan with args "-exceptions exceptions.yaml pod.yaml"
+    Then the exit code should be 0
+    And stdout should contain "kubernetes/Pod/no-latest-tag: Container image "
+    And stdout should contain "(acknowledged: Accepted by platform team. https://wiki.example.com/RA-1)"
+    And stdout should contain "score: 100/100 (1 violation(s), 1 acknowledged)"
+
+  Scenario: Text output marks an acknowledged violation that has no reason or link
+    Given a manifest file "pod.yaml":
+      """
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        name: nginx
+      spec:
+        securityContext:
+          seccompProfile:
+            type: RuntimeDefault
+        containers:
+          - name: nginx
+            image: nginx:latest
+      """
+    And an exceptions file "exceptions.yaml":
+      """
+      exceptions:
+        - ruleId: kubernetes/Pod/no-latest-tag
+      """
+    When I run xscan with args "-exceptions exceptions.yaml pod.yaml"
+    Then the exit code should be 0
+    And stdout should contain "not pinned to a specific, non-latest tag. (acknowledged)"

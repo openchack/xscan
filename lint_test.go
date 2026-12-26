@@ -94,7 +94,7 @@ func TestLintRulePath(t *testing.T) {
 // TestAllEmbeddedRulesPassLint enforces the convention across the real rule
 // set, not just synthetic cases — this is what actually catches a misfiled
 // rule in CI. Only the canonical (first) selector is checked; see
-// docs/rule-schema.md on multi-selector rules.
+// docs/reference/rule-schema.md on multi-selector rules.
 func TestAllEmbeddedRulesPassLint(t *testing.T) {
 	rules, err := LoadRules(DefaultRules())
 	if err != nil {

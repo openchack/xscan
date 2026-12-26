@@ -12,12 +12,11 @@ type Violation struct {
 	Likelihood string `json:"likelihood"`
 	Message    string `json:"message"`
 	// Acknowledged, AckReason and AckLink are never set by Evaluate — they
-	// exist purely for the Controller's HTTP layer (see
-	// cmd/xscan-controller/http.go), which annotates a copy of each
-	// violation at read time against its current exceptions. Every
-	// CLI-produced violation leaves these at their zero value, so they're
-	// omitted from JSON output entirely (omitempty) and this is a purely
-	// additive change for the engine/CLI.
+	// are filled in afterwards by AcknowledgeViolations, against the
+	// current exceptions: by the CLI after each file's scan (-exceptions),
+	// and by the Controller at /violations read time (exceptions
+	// ConfigMaps). A violation no exception matched leaves them at their
+	// zero value, so they're omitted from JSON output (omitempty).
 	Acknowledged bool   `json:"acknowledged,omitempty"`
 	AckReason    string `json:"ackReason,omitempty"`
 	AckLink      string `json:"ackLink,omitempty"`

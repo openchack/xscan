@@ -1,4 +1,4 @@
-# Contributing to the CLI (xscan)
+# CLI
 
 The `xscan` binary (`cmd/xscan/`) is a light, one-shot CLI for git pipelines and ArgoCD pre-deploy hooks — scans files, prints a report, exits non-zero to block a merge.
 
@@ -25,7 +25,7 @@ make dev-up-cli   # builds ./bin/xscan
 ./bin/xscan rules/
 ```
 
-Full flag/exit-code reference: [README.md](README.md).
+Full flag/exit-code reference: [CLI reference](../reference/cli.md).
 
 ## Testing
 
@@ -38,7 +38,7 @@ Write the failing test first for any non-trivial change (new flag, new gating be
 
 ## An invariant to preserve
 
-`cmd/xscan` has **zero Kubernetes client dependencies** — that's deliberate, and it's what keeps the CLI's image genuinely light (see [docs/architecture.md](../../architecture.md)). Don't import anything from `cmd/xscan-controller` or pull in `controller-runtime`/`client-go` here, even transitively; if a change seems to need that, it likely belongs in the Controller instead.
+`cmd/xscan` has **zero Kubernetes client dependencies** — that's deliberate, and it's what keeps the CLI's image genuinely light (see [architecture](architecture.md)). Don't import anything from `cmd/xscan-controller` or pull in `controller-runtime`/`client-go` here, even transitively; if a change seems to need that, it likely belongs in the Controller instead.
 
 ## Building the image
 

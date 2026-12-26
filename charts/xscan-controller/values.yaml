@@ -1,11 +1,12 @@
 replicaCount: 1
 
-# Default matches a local `podman build` + `kind load image-archive` dev
-# loop (podman-built images land in the node as localhost/<name>:<tag>).
-# Override with a real registry path for a non-local install.
+# The published, signed release image. An empty tag means the chart's own
+# appVersion, which the release workflow sets to the release version, so a
+# chart from release X runs the controller image from release X. Local dev
+# loops override both (see the Makefile's dev-up-controller and Tiltfile).
 image:
-  repository: localhost/xscan-controller
-  tag: dev
+  repository: ghcr.io/openchack/xscan-controller
+  tag: ""
   pullPolicy: IfNotPresent
 
 # Restrict watching to namespaces whose name matches this regex.
@@ -32,7 +33,7 @@ healthPort: 8081
 exceptions:
   # Label selector (same syntax as namespaceLabelSelector) for ConfigMaps,
   # in this release's own namespace, to treat as exception/risk-acceptance
-  # sources — see docs/components/controller/README.md's "Exceptions"
+  # sources — see docs/guides/exceptions.md
   # section for the ConfigMap YAML format. Exception ConfigMaps are only
   # ever watched in this chart's own release namespace, never cluster-wide
   # or in an arbitrary workload namespace — see
@@ -53,7 +54,7 @@ otel:
   # to, e.g. "otel-collector.observability:4318" — a Collector *you* run,
   # never a project-run endpoint. Empty (the default) disables metrics
   # entirely: no exporter is constructed, no network activity ever occurs.
-  # See docs/components/controller/README.md's "Observability" section for
+  # See docs/reference/controller.md (Metrics) for
   # the full metric list.
   endpoint: ""
   # How often to collect and export metrics to endpoint. Has no effect

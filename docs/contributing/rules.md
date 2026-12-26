@@ -1,4 +1,4 @@
-# Contributing a rule
+# Rules
 
 Rules are plain YAML — no Go toolchain knowledge needed beyond what's here, and no cluster tooling at all. If all you want to do is add or fix a rule, this page is everything you need.
 
@@ -58,7 +58,7 @@ remediation:
 
 **Multiple selectors**: a rule can list more than one `resourceSelector` if the same check applies to more than one shape of resource — e.g. a native `Pod` and the same Pod wrapped by provider-kubernetes' `Object` (see `rules/kubernetes/Pod/no-latest-tag.yaml`). A selector can set `basePath` (re-root path evaluation into a nested field, e.g. `spec.forProvider.manifest`) and `when` (guard conditions, same operators as `check`, that must all hold before the check runs).
 
-See [docs/rule-schema.md](../../rule-schema.md) for the full field-by-field reference — every operator, every field, exact defaults.
+See [rule schema reference](../reference/rule-schema.md) for the full field-by-field reference — every operator, every field, exact defaults.
 
 ## Testing a new rule
 

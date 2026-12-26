@@ -1,0 +1,45 @@
+# Security
+
+xscan is a security tool, so it's built to be safe to run.
+
+## What xscan can access
+
+- **The CLI** reads only the files and directories you give it. It never connects to a cluster or to the network.
+- **The controller** needs only read access (`get`, `list` and `watch`) to the resource kinds that its rules cover, plus ConfigMaps in its own namespace for exceptions. It never creates, changes or deletes anything. See [Permissions](reference/controller.md#permissions).
+- **No outbound traffic.** Neither component sends data anywhere unless you set a metrics endpoint for your own OpenTelemetry collector. xscan has no default endpoint and no usage reporting.
+- **Minimal images.** Both images contain only their binary: no shell or package manager, running as a non-root user. The controller runs with a read-only root filesystem.
+
+## Verifying a release
+
+Every release image and Helm chart is signed with [cosign](https://github.com/sigstore/cosign) by the project's GitHub Actions release workflow, and carries a signed SBOM (software bill of materials). There are no long-lived signing keys. Verify that an image really came from this repository before you run it:
+
+```sh
+cosign verify ghcr.io/openchack/xscan:0.1.0-alpha.4 \
+  --certificate-identity-regexp 'https://github.com/openchack/xscan/.github/workflows/release.yml@.*' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+To check the SBOM attestation:
+
+```sh
+cosign verify-attestation ghcr.io/openchack/xscan:0.1.0-alpha.4 \
+  --type spdxjson \
+  --certificate-identity-regexp 'https://github.com/openchack/xscan/.github/workflows/release.yml@.*' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+Do the same for `ghcr.io/openchack/xscan-controller`.
+
+The Helm chart is signed the same way:
+
+```sh
+cosign verify ghcr.io/openchack/charts/xscan-controller:0.1.0-alpha.4 \
+  --certificate-identity-regexp 'https://github.com/openchack/xscan/.github/workflows/release.yml@.*' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+Pre-release versions, such as `-alpha` builds, are never tagged `latest`.
+
+## Reporting a vulnerability
+
+Please don't open a public issue. Follow the private reporting process in [SECURITY.md](../SECURITY.md).

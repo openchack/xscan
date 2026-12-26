@@ -1,8 +1,8 @@
-# Rule schema reference
+# Rule schema
 
-A rule is one YAML file under `rules/`. Its ID is derived from its path (minus the `rules/` prefix and `.yaml` suffix) — there's no separate ID field to keep in sync. See [docs/components/rules/CONTRIBUTING.md](components/rules/CONTRIBUTING.md) for the directory convention and a worked example; this is the field-by-field reference.
+A rule is one YAML file under `rules/`. Its ID is derived from its path (minus the `rules/` prefix and `.yaml` suffix) — there's no separate ID field to keep in sync. See [Contributing a rule](../contributing/rules.md) for the directory convention and a worked example; this is the field-by-field reference.
 
-There's also a machine-readable version: [schemas/rule.schema.json](../schemas/rule.schema.json). `.vscode/settings.json` wires it up for autocomplete/inline validation in VS Code, and `go test ./...` validates every rule file against it (`TestRulesMatchSchema`) plus checks each rule's canonical selector matches its directory location (`TestAllEmbeddedRulesPassLint`) — both run on every PR via CI.
+There's also a machine-readable version: [schemas/rule.schema.json](../../schemas/rule.schema.json). `.vscode/settings.json` wires it up for autocomplete/inline validation in VS Code, and `go test ./...` validates every rule file against it (`TestRulesMatchSchema`) plus checks each rule's canonical selector matches its directory location (`TestAllEmbeddedRulesPassLint`) — both run on every PR via CI.
 
 ## Top level
 

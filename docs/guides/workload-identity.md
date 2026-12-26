@@ -1,4 +1,4 @@
-# Use workload identity instead of static ProviderConfig credentials
+# Use workload identity for Crossplane providers
 
 Every Crossplane/Upbound cloud provider (`provider-aws`, `provider-azure`,
 `provider-gcp`) authenticates to the cloud through its `ProviderConfig`'s

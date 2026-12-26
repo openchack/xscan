@@ -21,7 +21,7 @@ This project is pre-1.0 and evolving quickly. Fixes land against `main` and the 
 
 ## Scope
 
-In scope: the `xscan` CLI, the `xscan-controller` binary and its RBAC/Helm chart, the rule engine, and the published container images and their signatures/SBOMs (see [docs/releasing.md](docs/releasing.md)).
+In scope: the `xscan` CLI, the `xscan-controller` binary and its RBAC/Helm chart, the rule engine, and the published container images and their signatures/SBOMs (see [docs/security.md](docs/security.md)).
 
 Also worth reporting: a rule under `rules/` that's *wrong* in a way that could mask a real security issue (a false negative) — that's a security bug in this tool even though it's not a traditional vulnerability.
 

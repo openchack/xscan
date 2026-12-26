@@ -1,4 +1,4 @@
-# Contributing to the Controller (xscan-controller)
+# Controller
 
 `xscan-controller` (`cmd/xscan-controller/`) is a continuous, in-cluster controller — watches live objects via the Kubernetes API and serves both a JSON report API and the web report viewer, from the same endpoint. Working on it needs the full local-cluster toolchain, unlike the CLI or a plain rule contribution.
 
@@ -73,7 +73,7 @@ Write the failing test/integration-test first for any non-trivial change, confir
 
 ## A trap worth knowing: RBAC must stay in sync with rules
 
-The Helm chart's `ClusterRole` (`charts/xscan-controller/templates/clusterrole.yaml`) is statically scoped to exactly the kinds the built-in rules target. If a rule is added for a kind the chart doesn't already grant `get/list/watch` on, the Controller **silently skips it** at startup (a log line, not a crash) rather than failing loudly — see [docs/limitations.md](../../limitations.md). Adding a rule for a genuinely new kind means updating `clusterrole.yaml` too.
+The Helm chart's `ClusterRole` (`charts/xscan-controller/templates/clusterrole.yaml`) is statically scoped to exactly the kinds the built-in rules target. If a rule is added for a kind the chart doesn't already grant `get/list/watch` on, the Controller **silently skips it** at startup (a log line, not a crash) rather than failing loudly — see [limitations](../limitations.md). Adding a rule for a genuinely new kind means updating `clusterrole.yaml` too.
 
 ## Building the image
 
@@ -87,8 +87,10 @@ Plain Dockerfile, no BuildKit-only syntax — `docker build` works identically. 
 podman save xscan-controller:dev -o /tmp/xscan-controller.tar
 kind load image-archive /tmp/xscan-controller.tar --name xscan-dev
 # (with Docker instead: `kind load docker-image xscan-controller:dev --name xscan-dev`, no save/load needed)
-helm install xscan charts/xscan-controller   # defaults to image.repository=localhost/xscan-controller,
-                                              # matching podman's local tagging convention
+# The chart defaults to the published ghcr.io image; point it at the local
+# build instead (podman tags local images as localhost/<name>):
+helm install xscan charts/xscan-controller \
+  --set image.repository=localhost/xscan-controller --set image.tag=dev
 ```
 
-See [docs/architecture.md](../../architecture.md) for how the Controller's internals fit together (startup, per-event reconcile, report API), and [README.md](README.md) for the full flag reference.
+See [architecture](architecture.md) for how the Controller's internals fit together (startup, per-event reconcile, report API), and [the Controller reference](../reference/controller.md) for the full flag reference.
