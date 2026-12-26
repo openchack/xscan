@@ -5,7 +5,7 @@
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/openchack/xscan/badges/coverage.json)](https://github.com/openchack/xscan/actions/workflows/ci.yml)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/openchack/xscan/badge)](https://scorecard.dev/viewer/?uri=github.com/openchack/xscan)
 [![Go Reference](https://pkg.go.dev/badge/github.com/openchack/xscan.svg)](https://pkg.go.dev/github.com/openchack/xscan)
-[![Go Report Card](https://goreportcard.com/badge/github.com/openchack/xscan)](https://goreportcard.com/report/github.com/openchack/xscan)
+[![golangci-lint](https://img.shields.io/badge/golangci--lint-enabled-brightgreen.svg)](https://github.com/openchack/xscan/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/openchack/xscan?include_prereleases&sort=semver)](https://github.com/openchack/xscan/releases)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 

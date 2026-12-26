@@ -22,9 +22,23 @@ build:
 test:
 	go test -count=1 ./...
 
-.PHONY: lint
-lint:
+# Deliberately NOT a go.mod `tool` dependency (same reasoning as gosec
+# below) — golangci-lint bundles dozens of linters as transitive
+# dependencies, which would bloat this project's own go.mod/go.sum just to
+# get its checks. `go run pkg@version` builds it in its own isolated module
+# context instead. Pin the version here (not @latest) for reproducibility.
+GOLANGCI_LINT_VERSION := v2.16.0
+
+.PHONY: lint-go
+lint-go:
+	go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION) run ./...
+
+.PHONY: lint-helm
+lint-helm:
 	helm lint charts/xscan-controller
+
+.PHONY: lint
+lint: lint-go lint-helm
 
 .PHONY: vulncheck
 vulncheck:

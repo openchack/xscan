@@ -28,7 +28,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 	exceptionsAffectScore := flagSet.Bool("exceptions-affect-score", false, "if set, an acknowledged (exception-matched) violation still counts toward the score and the pass/fail gate; by default it's excluded from both but still shown in the report")
 	flagSet.SetOutput(stderr)
 	flagSet.Usage = func() {
-		fmt.Fprintln(stderr, "usage: xscan [flags] <file-or-dir> [file-or-dir ...]")
+		// Best-effort: nothing sensible to do if a diagnostic write to
+		// stderr itself fails right before exiting non-zero anyway.
+		_, _ = fmt.Fprintln(stderr, "usage: xscan [flags] <file-or-dir> [file-or-dir ...]")
 		flagSet.PrintDefaults()
 	}
 	if err := flagSet.Parse(args); err != nil {
@@ -42,7 +44,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 
 	if *failOnSeverity != "" && !xscan.IsKnownSeverity(*failOnSeverity) {
-		fmt.Fprintf(stderr, "xscan: unknown severity %q for -fail-on-severity\n", *failOnSeverity)
+		_, _ = fmt.Fprintf(stderr, "xscan: unknown severity %q for -fail-on-severity\n", *failOnSeverity)
 		return 2
 	}
 
@@ -53,7 +55,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 
 	rules, err := xscan.LoadRules(rulesFS)
 	if err != nil {
-		fmt.Fprintln(stderr, "xscan:", err)
+		_, _ = fmt.Fprintln(stderr, "xscan:", err)
 		return 2
 	}
 
@@ -61,19 +63,19 @@ func run(args []string, stdout, stderr io.Writer) int {
 	if *exceptionsFile != "" {
 		data, err := os.ReadFile(*exceptionsFile)
 		if err != nil {
-			fmt.Fprintln(stderr, "xscan:", err)
+			_, _ = fmt.Fprintln(stderr, "xscan:", err)
 			return 2
 		}
 		exceptions, err = xscan.ParseExceptions(string(data))
 		if err != nil {
-			fmt.Fprintln(stderr, "xscan:", err)
+			_, _ = fmt.Fprintln(stderr, "xscan:", err)
 			return 2
 		}
 	}
 
 	files, err := collectManifestFiles(paths)
 	if err != nil {
-		fmt.Fprintln(stderr, "xscan:", err)
+		_, _ = fmt.Fprintln(stderr, "xscan:", err)
 		return 2
 	}
 
@@ -83,13 +85,13 @@ func run(args []string, stdout, stderr io.Writer) int {
 	for _, path := range files {
 		data, err := os.ReadFile(path) // #nosec G304 -- path is exactly what the user passed on the command line; reading an arbitrary user-specified file is this CLI's whole purpose
 		if err != nil {
-			fmt.Fprintln(stderr, "xscan:", err)
+			_, _ = fmt.Fprintln(stderr, "xscan:", err)
 			return 2
 		}
 
 		resources, err := xscan.ParseResources(data)
 		if err != nil {
-			fmt.Fprintf(stderr, "xscan: %s: %v\n", path, err)
+			_, _ = fmt.Fprintf(stderr, "xscan: %s: %v\n", path, err)
 			return 2
 		}
 
@@ -111,7 +113,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		report.Violations = []xscan.Violation{}
 	}
 	if err := printReport(stdout, report, *format); err != nil {
-		fmt.Fprintln(stderr, "xscan:", err)
+		_, _ = fmt.Fprintln(stderr, "xscan:", err)
 		return 2
 	}
 
@@ -189,13 +191,13 @@ func printReport(w io.Writer, report xscan.Report, format string) error {
 		return enc.Encode(report)
 	case "text":
 		if len(report.Violations) == 0 {
-			fmt.Fprintln(w, "xscan: no issues found")
+			_, _ = fmt.Fprintln(w, "xscan: no issues found")
 		} else {
 			for _, v := range report.Violations {
-				fmt.Fprintf(w, "[%s] %s: %s\n", v.Severity, v.RuleID, v.Message)
+				_, _ = fmt.Fprintf(w, "[%s] %s: %s\n", v.Severity, v.RuleID, v.Message)
 			}
 		}
-		fmt.Fprintf(w, "\nscore: %d/100 (%d violation(s))\n", report.Score, len(report.Violations))
+		_, _ = fmt.Fprintf(w, "\nscore: %d/100 (%d violation(s))\n", report.Score, len(report.Violations))
 		return nil
 	default:
 		return fmt.Errorf("unknown format %q (want text or json)", format)

@@ -53,7 +53,7 @@ func InitializeScenario(ctx *godog.ScenarioContext) {
 	}
 	s.dir = dir
 	ctx.After(func(c context.Context, _ *godog.Scenario, err error) (context.Context, error) {
-		os.RemoveAll(dir)
+		_ = os.RemoveAll(dir) // best-effort cleanup; a failure here shouldn't mask the scenario's own result
 		return c, err
 	})
 
