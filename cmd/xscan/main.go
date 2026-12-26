@@ -371,6 +371,11 @@ func printReport(w io.Writer, report xscan.Report, format string) error {
 		} else {
 			for _, v := range report.Violations {
 				_, _ = fmt.Fprintln(w, v.Summary()+ackSuffix(v))
+				// The first link is the rule's best-practice page, by
+				// convention; JSON output lists them all.
+				if len(v.Links) > 0 {
+					_, _ = fmt.Fprintln(w, "  fix: "+v.Links[0])
+				}
 			}
 		}
 		acked := 0

@@ -164,7 +164,7 @@ func newMCPServer(rules []*xscan.Rule, exceptions []xscan.Exception) *mcp.Server
 		byID[r.ID] = r
 	}
 	scan := func(resources []xscan.Resource) scanOutput {
-		return scanForMCP(rules, byID, exceptions, resources, time.Now())
+		return scanForMCP(rules, exceptions, resources, time.Now())
 	}
 	closedWorld := false
 
@@ -268,7 +268,7 @@ func explainRule(r *xscan.Rule) explainRuleOutput {
 
 // scanForMCP evaluates resources the same way the CLI does, keeping track
 // of which resource each finding came from.
-func scanForMCP(rules []*xscan.Rule, byID map[string]*xscan.Rule, exceptions []xscan.Exception, resources []xscan.Resource, now time.Time) scanOutput {
+func scanForMCP(rules []*xscan.Rule, exceptions []xscan.Exception, resources []xscan.Resource, now time.Time) scanOutput {
 	out := scanOutput{Findings: []finding{}, ResourcesScanned: len(resources)}
 	var all []xscan.Violation
 	for _, resource := range resources {
@@ -279,9 +279,7 @@ func scanForMCP(rules []*xscan.Rule, byID map[string]*xscan.Rule, exceptions []x
 			f := finding{
 				RuleID: v.RuleID, Severity: v.Severity, Likelihood: v.Likelihood, Message: v.Message,
 				Resource: ref, Acknowledged: v.Acknowledged, AckReason: v.AckReason,
-			}
-			if r, ok := byID[v.RuleID]; ok {
-				f.Links = r.Remediation.Links
+				Links: v.Links,
 			}
 			out.Findings = append(out.Findings, f)
 		}

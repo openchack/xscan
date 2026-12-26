@@ -121,6 +121,7 @@
   }
   tr.acknowledged { opacity: 0.6; background: var(--paper); }
   .ack-link { color: var(--accent); }
+  .fix-link { color: var(--accent); white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -260,8 +261,10 @@
     }
 
     const body = filtered
-      .map(
-        (r) => `<tr class="${r.acknowledged ? "acknowledged" : ""}">
+      .map((r) => {
+        // The rule's first remediation link is its best-practice page.
+        const fix = (r.links || [])[0];
+        return `<tr class="${r.acknowledged ? "acknowledged" : ""}">
           <td>${escapeHtml(r.namespace)}</td>
           <td>${escapeHtml(r.name)}</td>
           <td>${escapeHtml(r.ruleId)}</td>
@@ -269,12 +272,13 @@
           <td>${r.acknowledged ? `<span class="ack" title="${escapeHtml(r.ackReason || "")}">ACK</span>` : ""}</td>
           <td>${r.ackLink ? (isSafeLink(r.ackLink) ? `<a class="ack-link" href="${escapeHtml(r.ackLink)}" target="_blank" rel="noopener">doc</a>` : escapeHtml(r.ackLink)) : ""}</td>
           <td>${escapeHtml(r.message)}</td>
-        </tr>`
-      )
+          <td>${fix ? (isSafeLink(fix) ? `<a class="fix-link" href="${escapeHtml(fix)}" target="_blank" rel="noopener">how to fix</a>` : escapeHtml(fix)) : ""}</td>
+        </tr>`;
+      })
       .join("");
 
     contentEl.innerHTML = `<table>
-      <thead><tr><th>Namespace</th><th>Name</th><th>Rule</th><th>Severity</th><th>Ack</th><th>Ack link</th><th>Message</th></tr></thead>
+      <thead><tr><th>Namespace</th><th>Name</th><th>Rule</th><th>Severity</th><th>Ack</th><th>Ack link</th><th>Message</th><th>Fix</th></tr></thead>
       <tbody>${body}</tbody>
     </table>`;
   }
@@ -306,7 +310,9 @@
   }
 
   // isSafeLink restricts Exception.Link (set by whoever can write an
-  // exceptions ConfigMap or local exceptions file) to http(s) before it's
+  // exceptions ConfigMap or local exceptions file) and a rule's fix link
+  // (a custom rule's comes from whoever can write a rules ConfigMap) to
+  // http(s) before it's
   // ever rendered as a clickable href — escapeHtml alone stops attribute
   // breakout but doesn't block a javascript: URI, which needs none of the
   // characters it escapes.

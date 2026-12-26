@@ -66,7 +66,7 @@ None of these require authentication. Don't expose them outside the cluster netw
 }
 ```
 
-`results` has one entry per resource that has at least one finding. Each violation has the same fields as the [CLI's JSON output](cli.md#json-output), including `acknowledged`, `ackReason` and `ackLink` when an exception matches.
+`results` has one entry per resource that has at least one finding. Each violation has the same fields as the [CLI's JSON output](cli.md#json-output), including `links` (the rule's remediation links, its best-practice page first), and `acknowledged`, `ackReason` and `ackLink` when an exception matches.
 
 `ruleErrors` is present only when some rule can't run. Each entry names the problem and, where they apply, the ConfigMap (`namespace/name`), the data key and the rule ID:
 

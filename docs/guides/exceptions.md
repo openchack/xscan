@@ -49,6 +49,7 @@ Acknowledged findings are still printed, marked with your reason and link:
 
 ```
 [medium] kubernetes/Pod/no-latest-tag (Pod shop/nginx): Container image "nginx:latest" is not pinned to a specific, non-latest tag. (acknowledged: Accepted by platform team. https://wiki.example.com/RA-1)
+  fix: https://kubernetes.io/docs/concepts/configuration/overview/#container-images
 
 score: 100/100 (1 violation(s), 1 acknowledged)
 ```

@@ -11,6 +11,10 @@ type Violation struct {
 	Severity   string `json:"severity"`
 	Likelihood string `json:"likelihood"`
 	Message    string `json:"message"`
+	// Links are the rule's remediation links, best-practice page first by
+	// convention, so every output (CLI, MCP, the Controller's API and
+	// dashboard) can point to how to fix the finding.
+	Links []string `json:"links,omitempty"`
 	// Acknowledged, AckReason and AckLink are never set by Evaluate — they
 	// are filled in afterwards by AcknowledgeViolations, against the
 	// current exceptions: by the CLI after each file's scan (-exceptions),
@@ -119,6 +123,7 @@ func Evaluate(rule *Rule, resource Resource) []Violation {
 				Severity:   rule.Severity,
 				Likelihood: rule.Likelihood,
 				Message:    renderMessage(rule.Remediation.Message, v, resource),
+				Links:      rule.Remediation.Links,
 			})
 		}
 	}

@@ -21,4 +21,5 @@ check:
 remediation:
   message: 'Instance "{{ .resource.metadata.name }}" has storageEncrypted set to false.'
   links:
+    - https://xscan.openchack.com/recommendations/aws/rds-instance/#encryption-at-rest
     - https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Overview.Encryption.html

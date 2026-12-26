@@ -21,4 +21,5 @@ check:
 remediation:
   message: 'Instance "{{ .resource.metadata.name }}" has publiclyAccessible set to true.'
   links:
+    - https://xscan.openchack.com/recommendations/aws/rds-instance/#no-public-access
     - https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_VPC.html
