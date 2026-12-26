@@ -95,7 +95,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: azure/setup-helm@v4
+      - uses: azure/setup-helm@v5
       - run: make lint-helm
 
   golangci-lint:
@@ -116,7 +116,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - uses: azure/setup-helm@v4
+      - uses: azure/setup-helm@v5
       - run: make dogfood
 
   # Runs the open-source gitleaks CLI directly rather than
@@ -189,7 +189,7 @@ jobs:
           docker build -f build/xscan-controller/Dockerfile -t xscan-controller:ci .
           kind load docker-image xscan-controller:ci --name xscan-dev
 
-      - uses: azure/setup-helm@v4
+      - uses: azure/setup-helm@v5
 
       - name: helm install and wait for rollout
         run: |
