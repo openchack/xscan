@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/cucumber/godog"
@@ -15,9 +16,11 @@ import (
 	"go.opentelemetry.io/otel/sdk/metric/metricdata"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/kubernetes/scheme"
 	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 )
 
@@ -47,8 +50,14 @@ type scenarioState struct {
 	rec  *httptest.ResponseRecorder
 	resp violationsResponse
 
-	pendingConfigMap *corev1.ConfigMap
-	reconciled       []xscan.Exception
+	pendingConfigMaps map[types.NamespacedName]*corev1.ConfigMap
+	reconciled        []xscan.Exception
+
+	builtinRules  bool
+	rulesSelector labels.Selector
+	rulesClient   client.Client
+	ruleStore     *RuleStore
+	ruleChanges   int
 
 	metrics []metricdata.Metrics
 }
@@ -76,6 +85,18 @@ func InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.When(`^I reconcile the ConfigMap "([^"]*)" in namespace "([^"]*)"$`, s.iReconcileTheConfigMap)
 	ctx.Then(`^the reconciled exceptions should be:$`, s.theReconciledExceptionsShouldBe)
 	ctx.Then(`^the reconciled exceptions should be empty$`, s.theReconciledExceptionsShouldBeEmpty)
+
+	ctx.Given(`^the built-in rules are (enabled|disabled)$`, s.theBuiltinRulesAre)
+	ctx.Given(`^the rules ConfigMap selector is "([^"]*)"$`, s.theRulesConfigMapSelectorIs)
+	ctx.When(`^I reconcile the rules ConfigMap "([^"]*)" in namespace "([^"]*)"$`, s.iReconcileTheRulesConfigMap)
+	ctx.When(`^the ConfigMap "([^"]*)" in namespace "([^"]*)" is deleted$`, s.theConfigMapIsDeleted)
+	ctx.Then(`^the active rules should include "([^"]*)"$`, s.theActiveRulesShouldInclude)
+	ctx.Then(`^the active rules should not include "([^"]*)"$`, s.theActiveRulesShouldNotInclude)
+	ctx.Then(`^the active rules should be exactly:$`, s.theActiveRulesShouldBeExactly)
+	ctx.Then(`^the active rule "([^"]*)" should have severity "([^"]*)"$`, s.theActiveRuleShouldHaveSeverity)
+	ctx.Then(`^there should be a rule problem for ConfigMap "([^"]*)" key "([^"]*)" mentioning "([^"]*)"$`, s.thereShouldBeARuleProblem)
+	ctx.Then(`^there should be no rule problems$`, s.thereShouldBeNoRuleProblems)
+	ctx.Then(`^the rules should have changed (\d+) times?$`, s.theRulesShouldHaveChanged)
 
 	ctx.When(`^metrics are collected with exceptions-affect-score (true|false)$`, s.metricsAreCollectedWith)
 	ctx.Then(`^metric "([^"]*)" should be (\d+)$`, s.metricShouldBe)
@@ -300,19 +321,33 @@ func (s *scenarioState) violationShouldNotBeAcknowledged(index int) error {
 	return nil
 }
 
-// aConfigMapWithKey builds up one pending ConfigMap across one or more Given
+// aConfigMapWithKey builds up pending ConfigMaps across one or more Given
 // steps (a scenario may list several keys on the same ConfigMap, e.g. one
-// good and one malformed), to be reconciled against a fake client by
-// iReconcileTheConfigMap.
+// good and one malformed, or several ConfigMaps), to be reconciled against
+// a fake client by iReconcileTheConfigMap or iReconcileTheRulesConfigMap.
 func (s *scenarioState) aConfigMapWithKey(name, namespace, key, value string) error {
-	if s.pendingConfigMap == nil || s.pendingConfigMap.Name != name || s.pendingConfigMap.Namespace != namespace {
-		s.pendingConfigMap = &corev1.ConfigMap{
+	if s.pendingConfigMaps == nil {
+		s.pendingConfigMaps = map[types.NamespacedName]*corev1.ConfigMap{}
+	}
+	nn := types.NamespacedName{Namespace: namespace, Name: name}
+	cm, ok := s.pendingConfigMaps[nn]
+	if !ok {
+		cm = &corev1.ConfigMap{
 			ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: namespace},
 			Data:       map[string]string{},
 		}
+		s.pendingConfigMaps[nn] = cm
 	}
-	s.pendingConfigMap.Data[key] = value
+	cm.Data[key] = value
 	return nil
+}
+
+func (s *scenarioState) fakeClientWithPendingConfigMaps() client.Client {
+	builder := fake.NewClientBuilder().WithScheme(scheme.Scheme)
+	for _, cm := range s.pendingConfigMaps {
+		builder = builder.WithObjects(cm.DeepCopy())
+	}
+	return builder.Build()
 }
 
 // iReconcileTheConfigMap runs an ExceptionsReconciler.Reconcile directly
@@ -321,11 +356,7 @@ func (s *scenarioState) aConfigMapWithKey(name, namespace, key, value string) er
 // entirely (so no ConfigMap exists) exercises the "ConfigMap deleted"
 // reconcile path.
 func (s *scenarioState) iReconcileTheConfigMap(name, namespace string) error {
-	builder := fake.NewClientBuilder().WithScheme(scheme.Scheme)
-	if s.pendingConfigMap != nil {
-		builder = builder.WithObjects(s.pendingConfigMap)
-	}
-	c := builder.Build()
+	c := s.fakeClientWithPendingConfigMaps()
 
 	var captured []xscan.Exception
 	seen := false
@@ -457,6 +488,136 @@ func (s *scenarioState) metricWithSeverityShouldNotBeReported(name, severity str
 	}
 	if ok {
 		return fmt.Errorf("expected no data point for metric %q{severity=%s}, but one was reported", name, severity)
+	}
+	return nil
+}
+
+func (s *scenarioState) theBuiltinRulesAre(state string) error {
+	s.builtinRules = state == "enabled"
+	return nil
+}
+
+func (s *scenarioState) theRulesConfigMapSelectorIs(selector string) error {
+	sel, err := labels.Parse(selector)
+	if err != nil {
+		return err
+	}
+	s.rulesSelector = sel
+	return nil
+}
+
+// iReconcileTheRulesConfigMap runs a RulesReconciler against a fake client
+// holding every pending ConfigMap. The client and the RuleStore live for
+// the whole scenario, so a scenario can reconcile, change the cluster
+// (delete a ConfigMap) and reconcile again.
+func (s *scenarioState) iReconcileTheRulesConfigMap(name, namespace string) error {
+	if s.rulesClient == nil {
+		s.rulesClient = s.fakeClientWithPendingConfigMaps()
+	}
+	if s.ruleStore == nil {
+		var builtin []*xscan.Rule
+		if s.builtinRules {
+			var err error
+			if builtin, err = xscan.LoadRules(xscan.DefaultRules()); err != nil {
+				return err
+			}
+		}
+		s.ruleStore = NewRuleStore(builtin)
+	}
+
+	reconciler := &RulesReconciler{
+		Client:   s.rulesClient,
+		Selector: s.rulesSelector,
+		Store:    s.ruleStore,
+		OnChange: func(context.Context) { s.ruleChanges++ },
+	}
+	req := ctrl.Request{NamespacedName: types.NamespacedName{Namespace: namespace, Name: name}}
+	_, err := reconciler.Reconcile(context.Background(), req)
+	return err
+}
+
+func (s *scenarioState) theConfigMapIsDeleted(name, namespace string) error {
+	cm := &corev1.ConfigMap{ObjectMeta: metav1.ObjectMeta{Name: name, Namespace: namespace}}
+	return s.rulesClient.Delete(context.Background(), cm)
+}
+
+func (s *scenarioState) activeRules() ([]*xscan.Rule, []RuleProblem) {
+	if s.ruleStore == nil {
+		return nil, nil
+	}
+	return s.ruleStore.Effective()
+}
+
+func (s *scenarioState) activeRule(id string) *xscan.Rule {
+	rules, _ := s.activeRules()
+	for _, r := range rules {
+		if r.ID == id {
+			return r
+		}
+	}
+	return nil
+}
+
+func (s *scenarioState) theActiveRulesShouldInclude(id string) error {
+	if s.activeRule(id) == nil {
+		return fmt.Errorf("rule %q is not active", id)
+	}
+	return nil
+}
+
+func (s *scenarioState) theActiveRulesShouldNotInclude(id string) error {
+	if s.activeRule(id) != nil {
+		return fmt.Errorf("rule %q is active, want it not to be", id)
+	}
+	return nil
+}
+
+func (s *scenarioState) theActiveRulesShouldBeExactly(table *godog.Table) error {
+	rules, _ := s.activeRules()
+	var got, want []string
+	for _, r := range rules {
+		got = append(got, r.ID)
+	}
+	for _, row := range table.Rows[1:] {
+		want = append(want, row.Cells[0].Value)
+	}
+	if fmt.Sprint(got) != fmt.Sprint(want) {
+		return fmt.Errorf("active rules = %v, want %v", got, want)
+	}
+	return nil
+}
+
+func (s *scenarioState) theActiveRuleShouldHaveSeverity(id, severity string) error {
+	r := s.activeRule(id)
+	if r == nil {
+		return fmt.Errorf("rule %q is not active", id)
+	}
+	if r.Severity != severity {
+		return fmt.Errorf("rule %q severity = %q, want %q", id, r.Severity, severity)
+	}
+	return nil
+}
+
+func (s *scenarioState) thereShouldBeARuleProblem(configMap, key, mentioning string) error {
+	_, problems := s.activeRules()
+	for _, p := range problems {
+		if p.ConfigMap == configMap && p.Key == key && strings.Contains(p.Error, mentioning) {
+			return nil
+		}
+	}
+	return fmt.Errorf("no rule problem for %s key %s mentioning %q; problems: %+v", configMap, key, mentioning, problems)
+}
+
+func (s *scenarioState) thereShouldBeNoRuleProblems() error {
+	if _, problems := s.activeRules(); len(problems) != 0 {
+		return fmt.Errorf("expected no rule problems, got %+v", problems)
+	}
+	return nil
+}
+
+func (s *scenarioState) theRulesShouldHaveChanged(times int) error {
+	if s.ruleChanges != times {
+		return fmt.Errorf("rules changed %d times, want %d", s.ruleChanges, times)
 	}
 	return nil
 }
