@@ -39,7 +39,7 @@ Write the failing test first for any non-trivial change (new flag, new gating be
 
 ## An invariant to preserve
 
-`cmd/xscan` has **zero Kubernetes client dependencies** — that's deliberate, and it's what keeps the CLI's image genuinely light (see [architecture](architecture.md)). Don't import anything from `cmd/xscan-controller` or pull in `controller-runtime`/`client-go` here, even transitively; if a change seems to need that, it likely belongs in the Controller instead.
+`cmd/xscan` stays out of the controller's world: don't import anything from `cmd/xscan-controller` or pull in `controller-runtime`, even transitively. `xscan cluster` does use `client-go`, but only discovery and the dynamic client, for one-shot lists; there are no informers, caches or watches. If a change seems to need those, it likely belongs in the Controller instead (see [architecture](architecture.md)).
 
 ## Building the image
 
