@@ -60,6 +60,16 @@ Ask your assistant something like:
 - "Which xscan rules apply to Azure storage accounts?"
 - "Check the `payments` namespace in my cluster with xscan."
 
+## From the MCP Registry
+
+xscan is listed in the [MCP Registry](https://registry.modelcontextprotocol.io/), the public catalog of MCP servers, as `io.github.openchack/xscan`. Clients and tools that browse the registry can find it there and install it without the setup above. The listing points to the container image, `ghcr.io/openchack/xscan`, run with the `mcp` argument, so the notes in [In a container](#in-a-container) apply.
+
+A new version is listed with each release. To see the current entry:
+
+```sh
+curl -s "https://registry.modelcontextprotocol.io/v0/servers?search=io.github.openchack/xscan"
+```
+
 ## In a container
 
 If you use the container image instead of a local binary, have the assistant run it with standard input attached:
