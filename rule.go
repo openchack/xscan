@@ -123,3 +123,22 @@ const DocsSiteURL = "https://xscan.openchack.com"
 func RuleDocsURL(id string) string {
 	return DocsSiteURL + "/reference/rules/" + strings.ToLower(id) + "/"
 }
+
+// MergeRules combines rule sets, such as the built-in rules and a directory
+// of custom ones, keeping their order. Two rules with the same ID are an
+// error rather than one replacing the other, so a custom rule file can't
+// silently shadow a built-in check.
+func MergeRules(sets ...[]*Rule) ([]*Rule, error) {
+	merged := []*Rule{}
+	seen := map[string]bool{}
+	for _, set := range sets {
+		for _, rule := range set {
+			if seen[rule.ID] {
+				return nil, fmt.Errorf("rule %q is defined more than once; give the custom rule its own ID (its path under the rules directory)", rule.ID)
+			}
+			seen[rule.ID] = true
+			merged = append(merged, rule)
+		}
+	}
+	return merged, nil
+}

@@ -1,6 +1,9 @@
 package xscan
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 // TestDefaultRulesLoad guards the go:embed wiring in embed.go: it's easy for
 // a rename or a broken embed pattern to silently ship a binary with an empty
@@ -101,5 +104,33 @@ func TestLoadRuleFSMissingFile(t *testing.T) {
 func TestRuleDocsURL(t *testing.T) {
 	if got := RuleDocsURL("aws/s3/Bucket/no-public-acl"); got != "https://xscan.openchack.com/reference/rules/aws/s3/bucket/no-public-acl/" {
 		t.Errorf("RuleDocsURL = %q", got)
+	}
+}
+
+func TestMergeRules(t *testing.T) {
+	builtIn := []*Rule{{ID: "kubernetes/Pod/a"}, {ID: "kubernetes/Pod/b"}}
+	custom := []*Rule{{ID: "acme/Pod/c"}}
+
+	merged, err := MergeRules(builtIn, custom)
+	if err != nil {
+		t.Fatalf("MergeRules: %v", err)
+	}
+	var ids []string
+	for _, r := range merged {
+		ids = append(ids, r.ID)
+	}
+	if got, want := strings.Join(ids, ","), "kubernetes/Pod/a,kubernetes/Pod/b,acme/Pod/c"; got != want {
+		t.Errorf("merged IDs = %s, want %s", got, want)
+	}
+
+	// A custom rule may not silently replace a built-in one: a scanner that
+	// lets a rule file shadow a check by reusing its ID is easy to weaken.
+	_, err = MergeRules(builtIn, []*Rule{{ID: "kubernetes/Pod/b"}})
+	if err == nil || !strings.Contains(err.Error(), `"kubernetes/Pod/b"`) {
+		t.Errorf("duplicate ID: err = %v, want an error naming the rule", err)
+	}
+
+	if merged, err := MergeRules(); err != nil || len(merged) != 0 {
+		t.Errorf("MergeRules() = %v, %v; want empty, nil", merged, err)
 	}
 }
