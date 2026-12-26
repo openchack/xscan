@@ -127,10 +127,7 @@ func (s *RuleStore) Effective() (rules []*xscan.Rule, problems []RuleProblem) {
 
 	rules = slices.Clone(s.builtin)
 
-	names := slices.SortedFunc(maps.Keys(s.sources), func(a, b types.NamespacedName) int {
-		return strings.Compare(a.String(), b.String())
-	})
-	for _, name := range names {
+	for _, name := range s.sortedSources() {
 		src := s.sources[name]
 		problems = append(problems, src.problems...)
 		for _, rule := range src.rules {
@@ -138,7 +135,7 @@ func (s *RuleStore) Effective() (rules []*xscan.Rule, problems []RuleProblem) {
 			if err != nil {
 				problems = append(problems, RuleProblem{
 					ConfigMap: name.String(),
-					Key:       strings.ReplaceAll(rule.ID, "/", ".") + ruleKeySuffix,
+					Key:       configMapKey(rule.ID),
 					RuleID:    rule.ID,
 					Error:     err.Error() + "; this definition is ignored and the earlier one kept",
 				})
@@ -148,4 +145,65 @@ func (s *RuleStore) Effective() (rules []*xscan.Rule, problems []RuleProblem) {
 		}
 	}
 	return rules, problems
+}
+
+// sortedSources is every ConfigMap name in merge order. Callers hold s.mu.
+func (s *RuleStore) sortedSources() []types.NamespacedName {
+	return slices.SortedFunc(maps.Keys(s.sources), func(a, b types.NamespacedName) int {
+		return strings.Compare(a.String(), b.String())
+	})
+}
+
+// Origin returns the ConfigMap ("namespace/name") and key the active
+// definition of the rule id came from, or empty strings for a built-in
+// rule or an unknown ID.
+func (s *RuleStore) Origin(id string) (configMap, key string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	for _, r := range s.builtin {
+		if r.ID == id {
+			return "", ""
+		}
+	}
+	for _, name := range s.sortedSources() {
+		for _, r := range s.sources[name].rules {
+			if r.ID == id {
+				return name.String(), configMapKey(id)
+			}
+		}
+	}
+	return "", ""
+}
+
+// configMapKey is the rules ConfigMap key that holds the rule id, the
+// inverse of ruleIDFromConfigMapKey.
+func configMapKey(id string) string {
+	return strings.ReplaceAll(id, "/", ".") + ruleKeySuffix
+}
+
+// RuleStatus is the outcome of the latest rules change: how many rules are
+// active, and every problem loading or watching for them. /violations and
+// the metrics read it.
+type RuleStatus struct {
+	mu       sync.RWMutex
+	active   int
+	problems []RuleProblem
+}
+
+func (s *RuleStatus) Set(active int, problems []RuleProblem) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.active = active
+	s.problems = slices.Clone(problems)
+}
+
+// Get is safe on a nil *RuleStatus, which reports nothing.
+func (s *RuleStatus) Get() (active int, problems []RuleProblem) {
+	if s == nil {
+		return 0, nil
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.active, slices.Clone(s.problems)
 }

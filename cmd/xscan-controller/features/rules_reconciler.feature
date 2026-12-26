@@ -136,6 +136,20 @@ Feature: Loading custom rules from ConfigMaps
     When I reconcile the rules ConfigMap "acme-rules" in namespace "xscan"
     Then the active rules should not include "acme/Pod/require-team-label"
 
+  Scenario: A ConfigMap carrying the rules label contributes its rules
+    Given the rules ConfigMap selector is "xscan.openchack.com/rules=true"
+    And a ConfigMap "acme-rules" in namespace "xscan" with key "acme.Pod.require-team-label.yaml":
+      """
+      title: Pods must carry a team label
+      severity: low
+      resourceSelectors:
+        - { apiGroup: "", version: v1, kind: Pod }
+      check: { path: metadata.labels.team, operator: notExists }
+      """
+    And the ConfigMap "acme-rules" in namespace "xscan" has label "xscan.openchack.com/rules=true"
+    When I reconcile the rules ConfigMap "acme-rules" in namespace "xscan"
+    Then the active rules should include "acme/Pod/require-team-label"
+
   Scenario: A changed ConfigMap is reported as a change, an unchanged one is not
     Given a ConfigMap "acme-rules" in namespace "xscan" with key "acme.Pod.require-team-label.yaml":
       """

@@ -17,6 +17,9 @@ import (
 type violationsResponse struct {
 	Score   int      `json:"score"`
 	Results []Result `json:"results"`
+	// RuleErrors lists custom rules the controller couldn't load or watch
+	// for. Left out when there are none.
+	RuleErrors []RuleProblem `json:"ruleErrors,omitempty"`
 }
 
 // violationsHandler serves the store's current results, annotated with any
@@ -30,14 +33,16 @@ type violationsResponse struct {
 // -exceptions-configmap-selector) — equivalent to no exception ever
 // matching. affectScore controls whether an acknowledged violation still
 // counts toward the score (-exceptions-affect-score; defaults to false,
-// i.e. excluded).
-func violationsHandler(store *Store, exceptions *ExceptionStore, affectScore bool) http.Handler {
+// i.e. excluded). rules may be nil, meaning no rule problems to report.
+func violationsHandler(store *Store, exceptions *ExceptionStore, affectScore bool, rules *RuleStatus) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		score, results := buildReport(store, exceptions, affectScore, time.Now())
+		_, ruleErrors := rules.Get()
 
 		resp := violationsResponse{
-			Score:   score,
-			Results: results,
+			Score:      score,
+			Results:    results,
+			RuleErrors: ruleErrors,
 		}
 
 		w.Header().Set("Content-Type", "application/json")

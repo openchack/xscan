@@ -145,3 +145,37 @@ func registerViolationMetrics(meter metric.Meter, store *Store, exceptions *Exce
 	}
 	return nil
 }
+
+// registerRuleMetrics registers the gauges describing the rule set itself:
+// how many rules are active and how many custom rules couldn't be loaded
+// or watched for. status may be nil, which reports zero for both.
+func registerRuleMetrics(meter metric.Meter, status *RuleStatus) error {
+	rulesGauge, err := meter.Int64ObservableGauge(
+		"xscan.rules",
+		metric.WithDescription("Number of rules currently active, built-in and custom."),
+	)
+	if err != nil {
+		return fmt.Errorf("registering xscan.rules: %w", err)
+	}
+	errorsGauge, err := meter.Int64ObservableGauge(
+		"xscan.rules.errors",
+		metric.WithDescription("Number of problems loading custom rules from ConfigMaps or watching the kinds they target."),
+	)
+	if err != nil {
+		return fmt.Errorf("registering xscan.rules.errors: %w", err)
+	}
+
+	_, err = meter.RegisterCallback(
+		func(_ context.Context, o metric.Observer) error {
+			active, problems := status.Get()
+			o.ObserveInt64(rulesGauge, int64(active))
+			o.ObserveInt64(errorsGauge, int64(len(problems)))
+			return nil
+		},
+		rulesGauge, errorsGauge,
+	)
+	if err != nil {
+		return fmt.Errorf("registering rule metrics callback: %w", err)
+	}
+	return nil
+}

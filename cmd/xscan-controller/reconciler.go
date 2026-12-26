@@ -17,12 +17,12 @@ import (
 
 // PodGVK is a convenience GVK for tests (see reconciler_integration_test.go).
 // Production watches every GVK any loaded rule targets, discovered
-// dynamically at startup (see discover.go) — a Reconciler is just configured
+// dynamically from the rules (see watcher.go) — a Reconciler is just configured
 // with one GVK at a time, Pod being the one tests exercise most.
 var PodGVK = schema.GroupVersionKind{Group: "", Version: "v1", Kind: "Pod"}
 
 // Reconciler evaluates every reconciled object of the configured GVK against
-// a fixed rule set and reports any violations via OnViolations. It fetches
+// the rule set and reports any violations via OnViolations. It fetches
 // the object as unstructured rather than a typed Go struct so it composes
 // directly with the engine's Resource type (map[string]interface{}) and
 // works for any GVK, including CRDs, without a rewrite.
@@ -37,7 +37,11 @@ type Reconciler struct {
 	// NamespaceRegex, which only looks at the name. Checking it costs an
 	// extra Get per reconcile.
 	NamespaceLabelSelector labels.Selector
-	Rules                  []*xscan.Rule
+	// Rules is a fixed rule set. RuleSet, if set, takes its place and is
+	// read on every reconcile, so the rules can change while the
+	// controller runs (see Watcher).
+	Rules   []*xscan.Rule
+	RuleSet *RuleSet
 	// OnResult is called on every reconcile, even when there are zero
 	// violations (object is clean, or was deleted). That's deliberate: a
 	// Store keyed by NamespacedName relies on the unconditional call to
@@ -74,7 +78,11 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 		// Object gone: report zero violations rather than returning early,
 		// so OnResult still fires and any stored result for it gets cleared.
 	} else {
-		for _, rule := range r.Rules {
+		rules := r.Rules
+		if r.RuleSet != nil {
+			rules = r.RuleSet.Load()
+		}
+		for _, rule := range rules {
 			violations = append(violations, xscan.Evaluate(rule, obj.Object)...)
 		}
 	}

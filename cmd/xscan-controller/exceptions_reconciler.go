@@ -6,6 +6,7 @@ import (
 	xscan "github.com/openchack/xscan"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/apimachinery/pkg/types"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -17,6 +18,12 @@ import (
 // ConfigMaps instead of the scanned resource kinds.
 type ExceptionsReconciler struct {
 	client.Client
+	// Selector, if set, is re-checked against the ConfigMap's labels on
+	// every reconcile: the manager's cache may hold ConfigMaps beyond this
+	// selector when rules ConfigMaps share the namespace (see
+	// configMapCacheOptions). A ConfigMap that doesn't match contributes
+	// no exceptions.
+	Selector labels.Selector
 	// OnResult is called on every reconcile, even when there are zero
 	// exceptions (ConfigMap has no parseable keys, or was deleted) — same
 	// unconditional-call convention as Reconciler.OnResult, so an
@@ -35,7 +42,7 @@ func (r *ExceptionsReconciler) Reconcile(ctx context.Context, req ctrl.Request) 
 		}
 		// ConfigMap gone: report zero exceptions rather than returning
 		// early, so OnResult still fires and clears any stored entry.
-	} else {
+	} else if r.Selector == nil || r.Selector.Matches(labels.Set(cm.Labels)) {
 		for key, value := range cm.Data {
 			parsed, err := xscan.ParseExceptions(value)
 			if err != nil {

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"regexp"
 	"sort"
 	"testing"
@@ -8,11 +9,13 @@ import (
 	xscan "github.com/openchack/xscan"
 	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/runtime/schema"
+	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/event"
 	"sigs.k8s.io/controller-runtime/pkg/log"
 )
 
-// fakeRESTMapper implements just enough of meta.RESTMapper for
-// discoverWatchGVKs (only RESTMapping is called); every other method
+// fakeRESTMapper implements just enough of meta.RESTMapper for the
+// Watcher (only RESTMapping is called); every other method
 // panics if exercised, since it shouldn't be for this function.
 type fakeRESTMapper struct {
 	meta.RESTMapper
@@ -31,11 +34,11 @@ func rule(selectors ...xscan.ResourceSelector) *xscan.Rule {
 	return &xscan.Rule{ResourceSelectors: selectors}
 }
 
-// TestDiscoverWatchGVKsSkipsMissingCRDs proves a rule targeting a kind whose
+// TestWatcherSkipsMissingCRDs proves a rule targeting a kind whose
 // CRD isn't installed in the cluster (e.g. aws/s3/Bucket on a cluster
 // without Crossplane's AWS provider) is skipped rather than failing
 // startup — not every rule's target kind will exist in every cluster.
-func TestDiscoverWatchGVKsSkipsMissingCRDs(t *testing.T) {
+func TestWatcherSkipsMissingCRDs(t *testing.T) {
 	rules := []*xscan.Rule{
 		rule(
 			xscan.ResourceSelector{ApiGroup: "", Kind: "Pod"},
@@ -50,7 +53,7 @@ func TestDiscoverWatchGVKsSkipsMissingCRDs(t *testing.T) {
 		// Bucket deliberately absent: simulates its CRD not being installed.
 	}}
 
-	gvks := discoverWatchGVKs(mapper, rules, nil, log.Log)
+	gvks := watchedGVKs(mapper, rules, nil)
 
 	if len(gvks) != 2 {
 		t.Fatalf("expected 2 discovered GVKs (Bucket's CRD isn't installed), got %d: %+v", len(gvks), gvks)
@@ -59,10 +62,10 @@ func TestDiscoverWatchGVKsSkipsMissingCRDs(t *testing.T) {
 	assertContainsKind(t, gvks, "Object")
 }
 
-// TestDiscoverWatchGVKsDedupesAcrossRules proves two rules targeting the
+// TestWatcherDedupesAcrossRules proves two rules targeting the
 // same GVK (e.g. two Pod rules) don't produce a duplicate watch/controller
 // registration.
-func TestDiscoverWatchGVKsDedupesAcrossRules(t *testing.T) {
+func TestWatcherDedupesAcrossRules(t *testing.T) {
 	rules := []*xscan.Rule{
 		rule(xscan.ResourceSelector{ApiGroup: "", Kind: "Pod"}),
 		rule(xscan.ResourceSelector{ApiGroup: "", Kind: "Pod"}),
@@ -71,16 +74,16 @@ func TestDiscoverWatchGVKsDedupesAcrossRules(t *testing.T) {
 		{Group: "", Kind: "Pod"}: {Group: "", Version: "v1", Kind: "Pod"},
 	}}
 
-	gvks := discoverWatchGVKs(mapper, rules, nil, log.Log)
+	gvks := watchedGVKs(mapper, rules, nil)
 
 	if len(gvks) != 1 {
 		t.Fatalf("expected 1 deduped GVK, got %d: %+v", len(gvks), gvks)
 	}
 }
 
-// TestDiscoverWatchGVKsFiltersByApiGroupRegex proves the apiGroup regex
+// TestWatcherFiltersByApiGroupRegex proves the apiGroup regex
 // narrows the watch set even further than what the rules alone would need.
-func TestDiscoverWatchGVKsFiltersByApiGroupRegex(t *testing.T) {
+func TestWatcherFiltersByApiGroupRegex(t *testing.T) {
 	rules := []*xscan.Rule{
 		rule(xscan.ResourceSelector{ApiGroup: "", Kind: "Pod"}),
 		rule(xscan.ResourceSelector{ApiGroup: "s3.aws.upbound.io", Kind: "Bucket"}),
@@ -91,11 +94,26 @@ func TestDiscoverWatchGVKsFiltersByApiGroupRegex(t *testing.T) {
 	}}
 
 	awsOnly := regexp.MustCompile(`\.aws\.`)
-	gvks := discoverWatchGVKs(mapper, rules, awsOnly, log.Log)
+	gvks := watchedGVKs(mapper, rules, awsOnly)
 
 	if len(gvks) != 1 || gvks[0].Kind != "Bucket" {
 		t.Fatalf("expected only the aws Bucket GVK, got %+v", gvks)
 	}
+}
+
+// watchedGVKs runs one Watcher.Apply, starting no real controllers, and
+// returns the kinds it decided to watch.
+func watchedGVKs(mapper meta.RESTMapper, rules []*xscan.Rule, apiGroupRegex *regexp.Regexp) []schema.GroupVersionKind {
+	w := &Watcher{
+		Mapper:     mapper,
+		GroupRegex: apiGroupRegex,
+		Watch:      func(schema.GroupVersionKind, <-chan event.GenericEvent) error { return nil },
+		List:       func(context.Context, schema.GroupVersionKind) ([]client.Object, error) { return nil, nil },
+		Rules:      &RuleSet{},
+		Log:        log.Log,
+	}
+	w.Apply(context.Background(), rules)
+	return w.Watched()
 }
 
 func assertContainsKind(t *testing.T, gvks []schema.GroupVersionKind, kind string) {

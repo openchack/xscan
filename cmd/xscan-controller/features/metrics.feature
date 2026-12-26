@@ -31,3 +31,11 @@ Feature: OpenTelemetry violation metrics
     Then metric "xscan.score" should be 100
     And metric "xscan.exceptions" should be 0
     And metric "xscan.watched_objects" should be 0
+
+  Scenario: Rule metrics count the active rules and the ones that failed to load
+    Given the controller has 3 active rules and these rule problems:
+      | configMap        | key                | error |
+      | xscan/acme-rules | acme.Pod.typo.yaml | bad   |
+    When metrics are collected with exceptions-affect-score false
+    Then metric "xscan.rules" should be 3
+    And metric "xscan.rules.errors" should be 1

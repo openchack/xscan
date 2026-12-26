@@ -59,6 +59,9 @@ type scenarioState struct {
 	ruleStore     *RuleStore
 	ruleChanges   int
 
+	excSelector labels.Selector
+	ruleStatus  *RuleStatus
+
 	metrics []metricdata.Metrics
 }
 
@@ -97,6 +100,14 @@ func InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Then(`^there should be a rule problem for ConfigMap "([^"]*)" key "([^"]*)" mentioning "([^"]*)"$`, s.thereShouldBeARuleProblem)
 	ctx.Then(`^there should be no rule problems$`, s.thereShouldBeNoRuleProblems)
 	ctx.Then(`^the rules should have changed (\d+) times?$`, s.theRulesShouldHaveChanged)
+
+	ctx.Given(`^the exceptions ConfigMap selector is "([^"]*)"$`, s.theExceptionsConfigMapSelectorIs)
+	ctx.Given(`^the ConfigMap "([^"]*)" in namespace "([^"]*)" has label "([^"=]*)=([^"]*)"$`, s.theConfigMapHasLabel)
+	ctx.Given(`^the controller has these rule problems:$`, s.theControllerHasTheseRuleProblems)
+	ctx.Given(`^the controller has (\d+) active rules and these rule problems:$`, s.theControllerHasActiveRulesAndProblems)
+	ctx.Then(`^the response should have (\d+) rule errors?$`, s.theResponseShouldHaveRuleErrors)
+	ctx.Then(`^rule error (\d+) should be for ConfigMap "([^"]*)" key "([^"]*)"$`, s.ruleErrorShouldBeFor)
+	ctx.Then(`^the response body should not contain "([^"]*)"$`, s.theResponseBodyShouldNotContain)
 
 	ctx.When(`^metrics are collected with exceptions-affect-score (true|false)$`, s.metricsAreCollectedWith)
 	ctx.Then(`^metric "([^"]*)" should be (\d+)$`, s.metricShouldBe)
@@ -209,7 +220,7 @@ func (s *scenarioState) iGETViolationsWith(affectScoreStr string) error {
 
 	req := httptest.NewRequest(http.MethodGet, "/violations", nil)
 	rec := httptest.NewRecorder()
-	violationsHandler(s.store, s.excStore, affectScore).ServeHTTP(rec, req)
+	violationsHandler(s.store, s.excStore, affectScore, s.ruleStatus).ServeHTTP(rec, req)
 	s.rec = rec
 
 	if err := json.Unmarshal(rec.Body.Bytes(), &s.resp); err != nil {
@@ -361,7 +372,8 @@ func (s *scenarioState) iReconcileTheConfigMap(name, namespace string) error {
 	var captured []xscan.Exception
 	seen := false
 	reconciler := &ExceptionsReconciler{
-		Client: c,
+		Client:   c,
+		Selector: s.excSelector,
 		OnResult: func(_ types.NamespacedName, exceptions []xscan.Exception) {
 			seen = true
 			captured = exceptions
@@ -414,6 +426,9 @@ func (s *scenarioState) metricsAreCollectedWith(affectScoreStr string) error {
 	provider := sdkmetric.NewMeterProvider(sdkmetric.WithReader(reader))
 
 	if err := registerViolationMetrics(provider.Meter("features_test"), s.store, s.excStore, affectScore); err != nil {
+		return err
+	}
+	if err := registerRuleMetrics(provider.Meter("features_test"), s.ruleStatus); err != nil {
 		return err
 	}
 
@@ -618,6 +633,88 @@ func (s *scenarioState) thereShouldBeNoRuleProblems() error {
 func (s *scenarioState) theRulesShouldHaveChanged(times int) error {
 	if s.ruleChanges != times {
 		return fmt.Errorf("rules changed %d times, want %d", s.ruleChanges, times)
+	}
+	return nil
+}
+
+func (s *scenarioState) theExceptionsConfigMapSelectorIs(selector string) error {
+	sel, err := labels.Parse(selector)
+	if err != nil {
+		return err
+	}
+	s.excSelector = sel
+	return nil
+}
+
+func (s *scenarioState) theConfigMapHasLabel(name, namespace, key, value string) error {
+	cm, ok := s.pendingConfigMaps[types.NamespacedName{Namespace: namespace, Name: name}]
+	if !ok {
+		return fmt.Errorf("no pending ConfigMap %s/%s", namespace, name)
+	}
+	if cm.Labels == nil {
+		cm.Labels = map[string]string{}
+	}
+	cm.Labels[key] = value
+	return nil
+}
+
+func ruleProblemsFromTable(table *godog.Table) []RuleProblem {
+	col := map[string]int{}
+	for i, c := range table.Rows[0].Cells {
+		col[c.Value] = i
+	}
+	var problems []RuleProblem
+	for _, row := range table.Rows[1:] {
+		var p RuleProblem
+		for field, idx := range col {
+			val := row.Cells[idx].Value
+			switch field {
+			case "configMap":
+				p.ConfigMap = val
+			case "key":
+				p.Key = val
+			case "ruleId":
+				p.RuleID = val
+			case "error":
+				p.Error = val
+			}
+		}
+		problems = append(problems, p)
+	}
+	return problems
+}
+
+func (s *scenarioState) theControllerHasTheseRuleProblems(table *godog.Table) error {
+	return s.theControllerHasActiveRulesAndProblems(0, table)
+}
+
+func (s *scenarioState) theControllerHasActiveRulesAndProblems(active int, table *godog.Table) error {
+	s.ruleStatus = &RuleStatus{}
+	s.ruleStatus.Set(active, ruleProblemsFromTable(table))
+	return nil
+}
+
+func (s *scenarioState) theResponseShouldHaveRuleErrors(count int) error {
+	if len(s.resp.RuleErrors) != count {
+		return fmt.Errorf("ruleErrors = %+v, want %d", s.resp.RuleErrors, count)
+	}
+	return nil
+}
+
+func (s *scenarioState) ruleErrorShouldBeFor(index int, configMap, key string) error {
+	if index < 1 || index > len(s.resp.RuleErrors) {
+		return fmt.Errorf("no rule error %d, only have %d", index, len(s.resp.RuleErrors))
+	}
+	p := s.resp.RuleErrors[index-1]
+	if p.ConfigMap != configMap || p.Key != key {
+		return fmt.Errorf("rule error %d = %+v, want ConfigMap %s key %s", index, p, configMap, key)
+	}
+	return nil
+}
+
+func (s *scenarioState) theResponseBodyShouldNotContain(text string) error {
+	if strings.Contains(s.rec.Body.String(), text) {
+		return fmt.Errorf("response body contains %q:\n%s", text, s.rec.Body.String())
 	}
 	return nil
 }

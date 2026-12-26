@@ -54,3 +54,16 @@ Feature: The /violations report API
     When I GET /violations with exceptions-affect-score false
     Then violation 1 should not be acknowledged
     And the response score should be 94
+
+  Scenario: Custom rules the controller couldn't load are served as ruleErrors
+    Given the controller has these rule problems:
+      | configMap        | key                | ruleId        | error                        |
+      | xscan/acme-rules | acme.Pod.typo.yaml | acme/Pod/typo | does not match the rule schema |
+    When I GET /violations with exceptions-affect-score false
+    Then the response should have 1 rule error
+    And rule error 1 should be for ConfigMap "xscan/acme-rules" key "acme.Pod.typo.yaml"
+
+  Scenario: With every rule loaded, ruleErrors is left out
+    When I GET /violations with exceptions-affect-score false
+    Then the response should have 0 rule errors
+    And the response body should not contain "ruleErrors"
