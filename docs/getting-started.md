@@ -58,6 +58,7 @@ xscan files providerconfig.yaml
 
 ```
 [high] azure/ProviderConfig/no-static-credentials (ProviderConfig default): ProviderConfig "default" uses credentials.source "Secret", a static key, instead of workload identity (OIDCTokenFile).
+  fix: https://xscan.openchack.com/recommendations/azure/providerconfig/#workload-identity
 
 score: 92/100 (1 violation(s))
 ```
@@ -83,14 +84,16 @@ xscan cluster --context staging --resource ProviderConfig
 
 ## 3. Read the results
 
-Each line is one **violation** in this form:
+Each finding is one **violation** in this form:
 
 ```
 [severity] rule-id (resource): what is wrong
+  fix: where to read how to fix it
 ```
 
 - **Severity** is how much damage the issue could cause: `critical`, `high`, `medium`, `low` or `info`.
 - **Rule ID** names the check that fired. Run `xscan rules <rule-id>` or look it up in the [rule catalog](https://xscan.openchack.com/reference/rules/) to see exactly what it checks and why.
+- **fix** links to the rule's best-practice page, when it has one: why it matters and how to fix it.
 - **Score** starts at 100 and drops with every violation; more serious findings cost more points. [How the score is calculated](reference/rule-schema.md#scoring).
 
 If nothing is wrong, xscan prints `xscan: no issues found` and `score: 100/100`.
@@ -105,6 +108,10 @@ For tools and dashboards, use `--format json`:
       "severity": "high",
       "likelihood": "medium",
       "message": "ProviderConfig \"default\" uses credentials.source \"Secret\", a static key, instead of workload identity (OIDCTokenFile).",
+      "links": [
+        "https://xscan.openchack.com/recommendations/azure/providerconfig/#workload-identity",
+        "https://learn.microsoft.com/en-us/azure/aks/workload-identity-overview"
+      ],
       "resource": {
         "apiVersion": "azure.upbound.io/v1beta1",
         "kind": "ProviderConfig",

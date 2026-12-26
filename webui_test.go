@@ -28,3 +28,16 @@ func TestWebUIShowsRuleErrors(t *testing.T) {
 		}
 	}
 }
+
+// TestWebUILinksEachFindingToItsFix guards the dashboard's Fix column: each
+// finding links to its rule's first remediation link (the best-practice
+// page), checked with isSafeLink like the ack link, since a custom rule's
+// links come from whoever can write a rules ConfigMap.
+func TestWebUILinksEachFindingToItsFix(t *testing.T) {
+	page := string(WebUIIndexHTML)
+	for _, want := range []string{"<th>Fix</th>", "r.links", "isSafeLink(fix)"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("web UI doesn't contain %q", want)
+		}
+	}
+}

@@ -65,7 +65,7 @@ Install `xscan-controller` with Helm for **a single view of your infrastructure'
 ## What every finding gives you
 
 - a **severity** (`critical` to `info`), so you decide what blocks a merge and what is only reported;
-- a **message naming the exact resource, field and value** to change;
+- a **message naming the exact resource, field and value** to change, and a **link to how to fix it**;
 - a share of an overall **score from 0 to 100**, so you can track posture over time or require a minimum.
 
 When a finding is a risk you have reviewed and accepted, record an **exception** with a reason, an owner and an expiry date. xscan keeps the finding visible but stops it failing the build, and it comes back on its own when the exception expires.
@@ -83,8 +83,11 @@ docker run --rm -v "$PWD:/workspace" -w /workspace \
 
 ```
 [high] aws/rds/Instance/encryption-at-rest-required (Instance orders-db): Instance "orders-db" has storageEncrypted set to false.
+  fix: https://xscan.openchack.com/recommendations/aws/rds-instance/#encryption-at-rest
 [critical] aws/rds/Instance/no-public-access (Instance orders-db): Instance "orders-db" has publiclyAccessible set to true.
+  fix: https://xscan.openchack.com/recommendations/aws/rds-instance/#no-public-access
 [high] aws/ProviderConfig/no-static-credentials (ProviderConfig default): ProviderConfig "default" uses credentials.source "Secret", a static key, instead of workload identity (PodIdentity or IRSA).
+  fix: https://xscan.openchack.com/recommendations/aws/providerconfig/#workload-identity
 
 score: 74/100 (3 violation(s))
 ```

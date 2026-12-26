@@ -141,16 +141,18 @@ Before modes, which are new in v0.1.0-alpha.5, xscan took paths and flags direct
 
 ```
 [critical] kubernetes/Pod/no-privileged-container (Pod shop/web): Pod "web" has a container running with securityContext.privileged: true.
+  fix: https://kubernetes.io/docs/tasks/configure-pod-container/security-context/
 
 score: 90/100 (1 violation(s))
 ```
 
-There is one line per finding (`[severity] rule-id (resource): message`), followed by the score. The resource is its kind, namespace and name, or just kind and name for a cluster-scoped kind such as `Bucket`. A clean scan prints `xscan: no issues found`.
+Each finding is one line (`[severity] rule-id (resource): message`), followed by a `fix:` line with the rule's first remediation link when it has one: its best-practice page, or the upstream documentation. The score comes last. The resource is its kind, namespace and name, or just kind and name for a cluster-scoped kind such as `Bucket`. A clean scan prints `xscan: no issues found`.
 
 A finding matched by an exception is still listed, but marked with the exception's reason and link. The summary line also counts acknowledged findings:
 
 ```
 [medium] kubernetes/Pod/no-latest-tag (Pod shop/nginx): Container image "nginx:latest" is not pinned to a specific, non-latest tag. (acknowledged: Accepted by platform team. https://wiki.example.com/RA-1)
+  fix: https://kubernetes.io/docs/concepts/configuration/overview/#container-images
 
 score: 100/100 (1 violation(s), 1 acknowledged)
 ```
@@ -165,6 +167,9 @@ score: 100/100 (1 violation(s), 1 acknowledged)
       "severity": "critical",
       "likelihood": "medium",
       "message": "Pod \"web\" has a container running with securityContext.privileged: true.",
+      "links": [
+        "https://kubernetes.io/docs/tasks/configure-pod-container/security-context/"
+      ],
       "resource": {
         "apiVersion": "v1",
         "kind": "Pod",
@@ -183,6 +188,7 @@ score: 100/100 (1 violation(s), 1 acknowledged)
 | `violations[].severity` | `critical`, `high`, `medium`, `low` or `info`. |
 | `violations[].likelihood` | `high`, `medium` or `low`. Used in the score. |
 | `violations[].message` | What is wrong. |
+| `violations[].links` | The rule's remediation links, its best-practice page first. Left out when the rule has none. |
 | `violations[].resource` | The resource it's about: `apiVersion`, `kind`, `namespace` (left out for cluster-scoped kinds) and `name`. |
 | `violations[].acknowledged` | `true` if an exception matched. Present only when it did. |
 | `violations[].ackReason`, `ackLink` | The matching exception's `reason` and `link`. |

@@ -9,7 +9,10 @@
           "ruleId": "kubernetes/Pod/no-privileged-container",
           "severity": "critical",
           "likelihood": "high",
-          "message": "Container \"api\" in Pod \"api\" runs privileged."
+          "message": "Container \"api\" in Pod \"api\" runs privileged.",
+          "links": [
+            "https://kubernetes.io/docs/tasks/configure-pod-container/security-context/"
+          ]
         },
         {
           "ruleId": "kubernetes/Pod/no-automount-service-account-token",
@@ -18,7 +21,10 @@
           "message": "Pod \"api\" automounts its ServiceAccount token.",
           "acknowledged": true,
           "ackReason": "A sidecar reads the token for an internal auth check; tracked in PLAT-4821.",
-          "ackLink": "https://example.atlassian.net/browse/PLAT-4821"
+          "ackLink": "https://example.atlassian.net/browse/PLAT-4821",
+          "links": [
+            "https://kubernetes.io/docs/tasks/configure-pod-container/configure-service-account/#opt-out-of-api-credential-automounting"
+          ]
         }
       ]
     },
@@ -30,7 +36,10 @@
           "ruleId": "aws/ec2/SecurityGroupIngressRule/no-public-ssh-ingress",
           "severity": "critical",
           "likelihood": "high",
-          "message": "SecurityGroupIngressRule \"bastion-sg\" allows SSH ingress from 0.0.0.0/0."
+          "message": "SecurityGroupIngressRule \"bastion-sg\" allows SSH ingress from 0.0.0.0/0.",
+          "links": [
+            "https://docs.aws.amazon.com/vpc/latest/userguide/security-group-rules.html"
+          ]
         }
       ]
     },
@@ -42,7 +51,11 @@
           "ruleId": "azure/ProviderConfig/no-static-credentials",
           "severity": "high",
           "likelihood": "medium",
-          "message": "ProviderConfig \"default\" uses credentials.source \"Secret\" instead of workload identity (InjectedIdentity)."
+          "message": "ProviderConfig \"default\" uses credentials.source \"Secret\" instead of workload identity (InjectedIdentity).",
+          "links": [
+            "https://xscan.openchack.com/recommendations/azure/providerconfig/#workload-identity",
+            "https://learn.microsoft.com/en-us/azure/aks/workload-identity-overview"
+          ]
         }
       ]
     },
@@ -54,7 +67,10 @@
           "ruleId": "gcp/storage/Bucket/uniform-bucket-level-access-required",
           "severity": "medium",
           "likelihood": "medium",
-          "message": "Bucket \"exports-bucket\" has uniformBucketLevelAccess set to false."
+          "message": "Bucket \"exports-bucket\" has uniformBucketLevelAccess set to false.",
+          "links": [
+            "https://cloud.google.com/storage/docs/uniform-bucket-level-access"
+          ]
         }
       ]
     },
@@ -66,7 +82,10 @@
           "ruleId": "kubernetes/Pod/no-latest-tag",
           "severity": "medium",
           "likelihood": "medium",
-          "message": "Container \"frontend\" in Pod \"frontend\" uses the \"latest\" tag."
+          "message": "Container \"frontend\" in Pod \"frontend\" uses the \"latest\" tag.",
+          "links": [
+            "https://kubernetes.io/docs/concepts/configuration/overview/#container-images"
+          ]
         }
       ]
     }

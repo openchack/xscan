@@ -77,6 +77,7 @@ func InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Then(`^violation (\d+) should be acknowledged with reason "([^"]*)" and link "([^"]*)"$`, s.violationShouldBeAcknowledgedWithReasonAndLink)
 	ctx.Then(`^violation (\d+) should not be acknowledged$`, s.violationShouldNotBeAcknowledged)
 	ctx.Then(`^violation (\d+) should be about "([^"]*)" "([^"]*)" "([^"]*)" "([^"]*)"$`, s.violationShouldBeAbout)
+	ctx.Then(`^the violation of rule "([^"]*)" should link to "([^"]*)"$`, s.theViolationOfRuleShouldLinkTo)
 }
 
 // aFileNamed writes content (a manifest or an exceptions file, both just
@@ -256,4 +257,24 @@ func (s *scenarioState) violationShouldBeAbout(index int, apiVersion, kind, name
 		return fmt.Errorf("violation %d: resource = %+v, want %+v", index, v.Resource, want)
 	}
 	return nil
+}
+
+// theViolationOfRuleShouldLinkTo checks the JSON report's violation for
+// ruleID lists link among its remediation links.
+func (s *scenarioState) theViolationOfRuleShouldLinkTo(ruleID, link string) error {
+	if err := s.decodeReport(); err != nil {
+		return err
+	}
+	for _, v := range s.report.Violations {
+		if v.RuleID != ruleID {
+			continue
+		}
+		for _, l := range v.Links {
+			if l == link {
+				return nil
+			}
+		}
+		return fmt.Errorf("violation of %s: links = %q, want it to include %q", ruleID, v.Links, link)
+	}
+	return fmt.Errorf("no violation of %s in %+v", ruleID, s.report.Violations)
 }
