@@ -37,11 +37,13 @@ func TestParseRuleSetsIDAndFields(t *testing.T) {
 // would silently drop a misspelled field or accept a missing check.
 func TestParseRuleRejectsSchemaViolations(t *testing.T) {
 	tests := map[string]string{
-		"misspelled field": strings.Replace(validRuleYAML, "severity: low", "servrity: low", 1),
-		"unknown severity": strings.Replace(validRuleYAML, "severity: low", "severity: catastrophic", 1),
-		"missing check":    validRuleYAML[:strings.Index(validRuleYAML, "check:")],
-		"not yaml":         "title: [unclosed",
-		"empty":            "",
+		"misspelled field":  strings.Replace(validRuleYAML, "severity: low", "servrity: low", 1),
+		"unknown severity":  strings.Replace(validRuleYAML, "severity: low", "severity: catastrophic", 1),
+		"missing check":     validRuleYAML[:strings.Index(validRuleYAML, "check:")],
+		"not yaml":          "title: [unclosed",
+		"empty":             "",
+		"bad regex":         strings.Replace(validRuleYAML, "operator: exists", "operator: matches\n  value: '(unclosed'", 1),
+		"bad regex in when": strings.Replace(validRuleYAML, "    kind: Pod\n", "    kind: Pod\n    when:\n      - { path: kind, operator: notMatches, value: '[' }\n", 1),
 	}
 	for name, data := range tests {
 		t.Run(name, func(t *testing.T) {
