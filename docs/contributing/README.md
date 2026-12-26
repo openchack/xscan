@@ -13,6 +13,10 @@ xscan has four parts you can change independently. Pick the guide for whichever 
 
 If you're not sure which applies, or you're touching the shared engine itself (the root Go package — rule loading, evaluation, scoring) rather than one binary in particular, start with the rules guide and [Architecture](architecture.md); most cross-cutting changes are easiest to reason about from there.
 
+## What's being worked on
+
+The [xscan kanban](https://github.com/orgs/openchack/projects/2) shows what's planned, in progress and done. Issues labelled [`good first issue`](https://github.com/openchack/xscan/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) are a good place to start. Comment on an issue before you start, so two people don't do the same work.
+
 ## Setup
 
 ```sh
