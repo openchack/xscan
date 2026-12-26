@@ -239,7 +239,7 @@ func fileResources(paths []string, stdin io.Reader) ([]xscan.Resource, error) {
 		}
 		parsed, err := xscan.ParseResources(data)
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", path, err)
+			return nil, fmt.Errorf("%s: %w", sourceName(path), err)
 		}
 		resources = append(resources, parsed...)
 	}
@@ -284,8 +284,16 @@ func gated(score int, countable []xscan.Violation, minScore int, failOnSeverity 
 }
 
 // stdinPath is the path argument that means "read manifests from stdin",
-// following the usual Unix convention (crossplane render ... | xscan -).
+// following the usual Unix convention (crossplane render ... | xscan files -).
 const stdinPath = "-"
+
+// sourceName is how messages name path: stdin is "<stdin>", not "-".
+func sourceName(path string) string {
+	if path == stdinPath {
+		return "<stdin>"
+	}
+	return path
+}
 
 // readManifest returns the contents of path, or all of stdin for stdinPath.
 // Empty stdin is an error rather than a clean scan: it almost always means

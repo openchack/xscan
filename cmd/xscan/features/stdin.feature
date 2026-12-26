@@ -59,6 +59,15 @@ Feature: Scanning manifests piped on stdin
     Then the exit code should be 2
     And stderr should start with "xscan: no input on stdin"
 
+  Scenario: Invalid YAML on stdin is reported as <stdin>
+    Given stdin contains:
+      """
+      kind: [
+      """
+    When I run xscan with args "files -"
+    Then the exit code should be 2
+    And stderr should start with "xscan: <stdin>: parse resource"
+
   Scenario: Passing "-" more than once is an error
     Given stdin contains:
       """
