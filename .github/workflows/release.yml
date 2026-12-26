@@ -4,20 +4,23 @@ on:
   push:
     tags: ["v*"]
 
+# Read-only by default; each job asks for exactly the writes it needs.
 permissions:
   contents: read
-  packages: write
-  id-token: write   # required for cosign keyless (OIDC) signing
 
 jobs:
   release:
     name: build, sign, and publish
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write   # cosign keyless (OIDC) signing
     strategy:
       matrix:
         image: [xscan, xscan-controller]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: derive version from tag
         id: version
@@ -34,7 +37,7 @@ jobs:
             echo "is_prerelease=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: docker/login-action@v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -44,7 +47,7 @@ jobs:
       # runner's own architecture, so no QEMU emulation is needed. buildx
       # pushes one manifest list per tag, which the SBOM/sign/attest steps
       # below then operate on as a whole.
-      - uses: docker/setup-buildx-action@v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       - name: build and push
         run: |
@@ -61,13 +64,13 @@ jobs:
             --push .
 
       - name: generate SBOM
-        uses: anchore/sbom-action@v0
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           image: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}:${{ steps.version.outputs.version }}
           format: spdx-json
           output-file: ${{ matrix.image }}-sbom.spdx.json
 
-      - uses: sigstore/cosign-installer@v3
+      - uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
 
       # Keyless signing: cosign resolves the tag to its digest and signs
       # that, using GitHub Actions' own OIDC token as the identity — no
@@ -82,7 +85,7 @@ jobs:
             --type spdxjson \
             ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}:${{ steps.version.outputs.version }}
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.image }}-sbom
           path: ${{ matrix.image }}-sbom.spdx.json
@@ -97,10 +100,14 @@ jobs:
     name: package, sign, and publish the Helm chart
     needs: release
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write   # cosign keyless (OIDC) signing
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: azure/setup-helm@v5
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
 
       - name: package
         id: package
@@ -117,9 +124,9 @@ jobs:
           echo "$out"
           echo "digest=$(echo "$out" | sed -n 's/^Digest: //p')" >> "$GITHUB_OUTPUT"
 
-      - uses: sigstore/cosign-installer@v3
+      - uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
 
-      - uses: docker/login-action@v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -144,16 +151,22 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write   # cosign keyless signing of the checksums file
+    outputs:
+      hashes: ${{ steps.hashes.outputs.hashes }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
 
-      - uses: goreleaser/goreleaser-action@v7.3.0
+      - uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
+
+      - id: goreleaser
+        uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
           distribution: goreleaser
           version: "~> 2"
@@ -161,6 +174,16 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
+
+      # The SLSA provenance job below attests to exactly the files in the
+      # checksums file, so hand it that file, base64-encoded.
+      - id: hashes
+        env:
+          ARTIFACTS: ${{ steps.goreleaser.outputs.artifacts }}
+        run: |
+          checksums="$(echo "$ARTIFACTS" | jq -r '.[] | select(.type == "Checksum") | .path')"
+          test -n "$checksums"
+          echo "hashes=$(base64 -w0 < "$checksums")" >> "$GITHUB_OUTPUT"
 
       # One-time move from the old formula (xscan.rb at the tap's root) to
       # the cask GoReleaser just pushed (Casks/xscan.rb). tap_migrations.json
@@ -186,6 +209,26 @@ jobs:
             commit -qm "Retire the xscan formula: xscan is now a cask"
           git push -q origin HEAD:main
 
+  # SLSA build provenance for the CLI archives and packages: a signed
+  # statement of which workflow, commit and tag built each file, uploaded
+  # to the release as xscan.intoto.jsonl. Verify with slsa-verifier:
+  #   slsa-verifier verify-artifact xscan_<version>_linux_amd64.tar.gz \
+  #     --provenance-path xscan.intoto.jsonl \
+  #     --source-uri github.com/openchack/xscan --source-tag v<version>
+  # The generator must be referenced by its version tag, not a SHA: it
+  # checks its own ref to prove which builder produced the provenance.
+  provenance:
+    needs: cli-release
+    permissions:
+      actions: read     # read the workflow run
+      id-token: write   # sign the provenance
+      contents: write   # upload it to the release
+    uses: slsa-framework/slsa-github-generator/.github/workflows/generator_generic_slsa3.yml@v2.1.0
+    with:
+      base64-subjects: ${{ needs.cli-release.outputs.hashes }}
+      upload-assets: true
+      provenance-name: xscan.intoto.jsonl
+
   # Lists this release's MCP server (`xscan mcp`, in the xscan image) in
   # the official MCP Registry. Runs after the images are pushed, because
   # the registry checks the image's io.modelcontextprotocol.server.name
@@ -201,9 +244,9 @@ jobs:
     env:
       MCP_PUBLISHER_VERSION: v1.8.42
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: sigstore/cosign-installer@v3
+      - uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
 
       # Pinned, and verified against its Sigstore bundle before use. Update
       # MCP_PUBLISHER_VERSION deliberately; don't switch to releases/latest.

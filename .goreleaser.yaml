@@ -29,6 +29,20 @@ archives:
 checksum:
   name_template: "xscan_{{ .Version }}_checksums.txt"
 
+# Signs the checksums file with cosign, keyless (the release workflow's
+# GitHub OIDC identity), into a Sigstore bundle uploaded next to it. The
+# checksums file covers every archive and package, so one signature
+# vouches for them all. Verify with:
+#   cosign verify-blob xscan_<version>_checksums.txt \
+#     --bundle xscan_<version>_checksums.txt.sigstore.json \
+#     --certificate-identity-regexp '^https://github.com/openchack/xscan/\.github/workflows/release\.yml@refs/tags/v' \
+#     --certificate-oidc-issuer https://token.actions.githubusercontent.com
+signs:
+  - cmd: cosign
+    artifacts: checksum
+    signature: "${artifact}.sigstore.json"
+    args: ["sign-blob", "--bundle=${signature}", "--yes", "${artifact}"]
+
 # .deb/.rpm packages (apt/dnf-installable) — linux only, built straight
 # from the "xscan" build's linux binaries above; GoReleaser skips the
 # darwin ones automatically since neither format applies there.
