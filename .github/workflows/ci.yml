@@ -79,6 +79,10 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+          # Own cache key (see gosec).
+          cache-dependency-path: |
+            go.sum
+            go.mod
 
       - name: gofmt check
         run: |
@@ -191,7 +195,12 @@ jobs:
           # Its own cache key, like gosec's, so the golangci-lint build stays cached.
           cache-dependency-path: |
             go.sum
+            go.mod
             .golangci.yml
+      # Most of the time is analysis, not building golangci-lint. Keeping
+      # its cache inside GOCACHE, which setup-go saves, reuses the results
+      # for unchanged packages.
+      - run: echo "GOLANGCI_LINT_CACHE=$(go env GOCACHE)/golangci-lint" >> "$GITHUB_ENV"
       - run: make lint-go
 
   dogfood:
@@ -246,18 +255,10 @@ jobs:
         image: [xscan, xscan-controller]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-
-      # Layers are cached in the repo's Actions cache (free, 10 GB), so
-      # unchanged ones, such as the module download, are reused.
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          file: build/${{ matrix.image }}/Dockerfile
-          tags: ${{ matrix.image }}:ci
-          load: true
-          cache-from: type=gha,scope=${{ matrix.image }}
-          cache-to: type=gha,scope=${{ matrix.image }},mode=max,ignore-error=true
+      # A plain build: caching layers in the Actions cache was measured
+      # slower, since every commit changes the compile layer and saving the
+      # layers costs more than the module download it saves.
+      - run: docker build -f build/${{ matrix.image }}/Dockerfile -t ${{ matrix.image }}:ci .
 
       - name: trivy image scan
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
