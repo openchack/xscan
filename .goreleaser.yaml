@@ -1,0 +1,73 @@
+version: 2
+
+project_name: xscan
+
+# Only the CLI is distributed this way — xscan-controller is a Kubernetes
+# controller, installed via the Helm chart (see charts/xscan-controller),
+# not a binary end users run directly.
+builds:
+  - id: xscan
+    main: ./cmd/xscan
+    binary: xscan
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+
+archives:
+  - id: xscan
+    ids: [xscan]
+    formats: [tar.gz]
+    name_template: "xscan_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+
+checksum:
+  name_template: "xscan_{{ .Version }}_checksums.txt"
+
+# .deb/.rpm packages (apt/dnf-installable) — linux only, built straight
+# from the "xscan" build's linux binaries above; GoReleaser skips the
+# darwin ones automatically since neither format applies there.
+nfpms:
+  - id: xscan
+    ids: [xscan]
+    package_name: xscan
+    file_name_template: "xscan_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    vendor: openchack
+    homepage: "https://xscan.openchack.com/"
+    maintainer: "xscan maintainers <219648030+xscan-bot@users.noreply.github.com>"
+    description: "Security scanner for Kubernetes and Crossplane resources"
+    license: "Apache-2.0"
+    bindir: /usr/bin
+    formats:
+      - deb
+      - rpm
+
+# release.yml derives its own is_prerelease from the tag the same way;
+# keep these in sync if that logic ever changes.
+release:
+  prerelease: auto
+
+brews:
+  - name: xscan
+    ids: [xscan]
+    repository:
+      owner: openchack
+      name: homebrew-xscan
+      branch: main
+      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+    url_template: "https://github.com/openchack/xscan/releases/download/{{ .Tag }}/{{ .ArtifactName }}"
+    commit_author:
+      name: xscan-bot
+      email: 219648030+xscan-bot@users.noreply.github.com
+    homepage: "https://xscan.openchack.com/"
+    description: "Security scanner for Kubernetes and Crossplane resources"
+    license: "Apache-2.0"
+    test: |
+      system "#{bin}/xscan", "-version"
+    install: |
+      bin.install "xscan"

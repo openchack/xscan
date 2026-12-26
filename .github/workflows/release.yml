@@ -128,3 +128,35 @@ jobs:
       # signature is bound to exactly the bytes that were pushed.
       - name: sign chart
         run: cosign sign --yes "ghcr.io/${{ github.repository_owner }}/charts/xscan-controller@${{ steps.push.outputs.digest }}"
+
+  # Cross-compiled xscan CLI binaries (not xscan-controller — that's only
+  # ever run as the container image above, never installed directly) as
+  # real GitHub Release assets, plus the Homebrew formula in
+  # openchack/homebrew-xscan (see .goreleaser.yaml). Needs its own
+  # contents: write (the job-level permissions above are read-only) to
+  # create the release and upload assets; pushing the formula to the
+  # separate tap repo needs its own token (see
+  # .goreleaser.yaml's brews.repository.token) since GITHUB_TOKEN is
+  # scoped to this repo only.
+  cli-release:
+    name: release CLI binaries + Homebrew formula
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - uses: goreleaser/goreleaser-action@v7.3.0
+        with:
+          distribution: goreleaser
+          version: "~> 2"
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}

@@ -10,14 +10,66 @@ contentDir = "content"
   [[module.imports]]
     path = "github.com/alex-shpak/hugo-book"
 
+  # The logo's source of truth is docs/images/ (next to the docs it brands).
+  # Mounted twice: static/images/ for the favicon URL, assets/images/ so
+  # top-nav.html can inline the SVG. Declaring any mount for a target root
+  # drops Hugo's default mount for it, so static and assets are re-added.
+  [[module.mounts]]
+    source = "static"
+    target = "static"
+  [[module.mounts]]
+    source = "assets"
+    target = "assets"
+  [[module.mounts]]
+    source = "../docs/images"
+    target = "static/images"
+  [[module.mounts]]
+    source = "../docs/images"
+    target = "assets/images"
+
 [params]
   # Content lives directly under content/ (mirroring docs/'s layout), not
   # nested under content/docs/ — "*" tells the theme to use the whole site
   # as the book nav tree instead of looking for a "docs" section.
   BookSection = "*"
   BookTheme = "light"
+  BookFavicon = "images/xscan-favicon.svg"
   BookToC = true
   BookSearch = true
   BookComments = false
   BookRepo = "https://github.com/openchack/xscan"
   BookEditPath = ""
+
+# Top tab bar (see layouts/baseof.html, layouts/_partials/top-nav.html),
+# rendered above the theme's own sidebar+content+ToC layout. Entries map to
+# content/'s top-level sections.
+[[menu.main]]
+  name = "Overview"
+  url = "/"
+  weight = 1
+[[menu.main]]
+  name = "Guides"
+  url = "/guides/"
+  weight = 2
+[[menu.main]]
+  name = "Reference"
+  url = "/reference/"
+  weight = 3
+[[menu.main]]
+  name = "Contributing"
+  url = "/contributing/"
+  weight = 4
+
+# Publishes a raw-Markdown copy of every page alongside its HTML (e.g.
+# /guides/workload-identity/index.md next to .../index.html) — lets
+# layouts/_partials/docs/inject/content-before.html link to the page's own
+# source for pasting into an LLM, the way docs.modelplane.ai does.
+[outputFormats.MARKDOWN]
+  mediaType = "text/markdown"
+  isPlainText = true
+  isHTML = false
+
+[outputs]
+  home = ["HTML", "MARKDOWN"]
+  page = ["HTML", "MARKDOWN"]
+  section = ["HTML", "MARKDOWN"]

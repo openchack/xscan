@@ -45,6 +45,9 @@ profile.cov
 go.work
 go.work.sum
 
+# GoReleaser build output (`goreleaser release --snapshot --clean`)
+/dist/
+
 # env file
 .env
 

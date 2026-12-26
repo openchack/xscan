@@ -1,0 +1,227 @@
+// Top tab bar (layouts/baseof.html + layouts/_partials/top-nav.html) and
+// the per-page "View as Markdown" link (layouts/_partials/docs/inject/content-before.html) —
+// styled with the theme's own CSS variables so both still follow BookTheme.
+$top-nav-height: 3rem;
+
+@import "plugins/themes";
+
+// Two selectable doc themes (toggle in top-nav.html, applied by
+// docs/inject/head.html before first paint). "light" matches hugo.toml's
+// BookTheme ("light") exactly, so the toggle is a no-op until JS picks a
+// saved choice. Both use "html[data-theme=...]" (specificity 0,1,1) so
+// they always beat book.scss's own unconditional ":root { @include
+// theme-{{ BookTheme }} }" (specificity 0,1,0), regardless of source order.
+html[data-theme="light"] {
+  @include theme-light;
+}
+// Dark theme: "deep ocean" — a saturated midnight navy rather than the
+// theme's stock slate/grey darks, with a bright cyan-blue for links so they
+// pop against it. Same variable set as hugo-book's own theme-* mixins
+// (plugins/_themes.scss), so every component picks it up.
+@mixin theme-xscan-dark {
+  --body-background: #0b1a2e;
+  --body-background-tint: none;
+
+  --body-font-color: #d4e2f2;
+
+  --color-link: #4fc3ff;
+  --color-visited-link: #a99bff;
+
+  --icon-filter: brightness(0) invert(1);
+
+  --gray-100: #13263f;
+  --gray-200: #1e3a5c;
+  --gray-500: #7f9ec0;
+
+  @include accent("default", #7f9ec0);
+  @include accent("note", #4fc3ff);
+  @include accent("tip", #5fd4a0);
+  @include accent("important", #a99bff);
+  @include accent("warning", #ffb86b);
+  @include accent("caution", #ff7a8a);
+
+  // Fallback for {{< hint >}} shortcodes
+  @include accent("info", #4fc3ff);
+  @include accent("success", #5fd4a0);
+  @include accent("danger", #ff7a8a);
+}
+
+html[data-theme="dark"] {
+  @include theme-xscan-dark;
+}
+
+// The theme caps + centers the whole layout at _main.scss's
+// $container-max-width (90rem), via ".container { max-width: ...; margin:
+// 0 auto; }". top-nav isn't inside .container, so on screens wider than
+// that cap, .container (menu+page+toc) sat centered with big empty
+// gutters on both sides — pushing the sidebar right of the edge-to-edge
+// top-nav above it, and leaving the article narrower than it needed to
+// be. Let the whole layout use the full viewport width instead.
+.container {
+  max-width: none;
+  margin: 0;
+}
+
+// The theme pins .book-menu-content/.book-toc-content to the viewport with
+// position: fixed; top: 0 (see @mixin fixed in _utils.scss), so without
+// this they render underneath/behind our new top-nav instead of below it.
+// Matches _main.scss's own ">= $container-max-width" selector specificity
+// (".book-menu .book-menu-content" / ".book-toc .book-toc-content") so this
+// still wins on wide screens, where that media query resets top back to
+// $padding-16.
+.book-menu .book-menu-content,
+.book-toc .book-toc-content {
+  top: $top-nav-height;
+  z-index: 1;
+}
+
+// top-nav itself was still in normal document flow (unlike the sidebar/ToC
+// above, which are position: fixed), so on a fast scroll it briefly lagged
+// behind them before settling back into place, letting the fixed sidebar/
+// ToC render over it for a frame. Pinning it too removes the mismatch.
+main.container {
+  margin-top: $top-nav-height;
+}
+
+.top-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 0 1rem;
+  height: $top-nav-height;
+  border-bottom: 1px solid var(--gray-200);
+  background: var(--body-background);
+
+  .top-nav-brand {
+    display: flex;
+    align-items: center;
+    color: var(--body-font-color);
+    text-decoration: none;
+
+    svg {
+      display: block;
+      height: 1.75rem;
+      width: auto;
+    }
+  }
+
+  .top-nav-tabs {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li a {
+      display: inline-block;
+      padding: 0.4rem 0.75rem;
+      border-radius: var(--border-radius);
+      color: var(--gray-500);
+      text-decoration: none;
+      font-size: var(--font-size-smaller);
+
+      &:hover {
+        color: var(--body-font-color);
+        background: var(--gray-100);
+      }
+
+      &.active {
+        color: var(--body-font-color);
+        background: var(--gray-100);
+        font-weight: 600;
+      }
+    }
+  }
+
+  .top-nav-theme {
+    display: flex;
+    gap: 0.25rem;
+    margin-inline-start: auto;
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.3rem;
+      border: 1px solid var(--gray-200);
+      border-radius: var(--border-radius);
+      background: transparent;
+      color: var(--gray-500);
+      font-size: var(--font-size-smallest);
+      cursor: pointer;
+
+      svg {
+        display: block;
+      }
+
+      &:hover {
+        color: var(--body-font-color);
+        border-color: var(--gray-500);
+      }
+    }
+  }
+}
+
+.copy-md {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 1rem;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.6rem;
+    border: 1px solid var(--gray-200);
+    border-radius: var(--border-radius);
+    color: var(--gray-500);
+    text-decoration: none;
+    font-size: var(--font-size-smallest);
+
+    &:hover {
+      color: var(--body-font-color);
+      border-color: var(--gray-500);
+    }
+
+    .book-icon {
+      width: 0.9rem;
+      height: 0.9rem;
+      filter: var(--icon-filter);
+    }
+  }
+}
+
+// Below the right-hand ToC (layouts/_partials/docs/inject/toc-after.html).
+.toc-links {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--gray-200);
+  font-size: var(--font-size-smallest);
+
+  a {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--gray-500);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--body-font-color);
+    }
+
+    .book-icon {
+      width: 0.9rem;
+      height: 0.9rem;
+      filter: var(--icon-filter);
+    }
+  }
+}

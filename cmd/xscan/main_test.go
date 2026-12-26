@@ -11,6 +11,20 @@ import (
 	xscan "github.com/openchack/xscan"
 )
 
+func TestVersionFlag(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	code := run([]string{"-version"}, &stdout, &stderr)
+	if code != 0 {
+		t.Fatalf("exit code = %d, want 0", code)
+	}
+	if stderr.Len() != 0 {
+		t.Errorf("stderr = %q, want empty", stderr.String())
+	}
+	if got := stdout.String(); !strings.Contains(got, "xscan") {
+		t.Errorf("stdout = %q, want it to mention xscan", got)
+	}
+}
+
 func TestGated(t *testing.T) {
 	var clean []xscan.Violation
 	oneHigh := []xscan.Violation{{Severity: "high"}}

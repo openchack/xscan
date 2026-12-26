@@ -14,12 +14,17 @@ import (
 	xscan "github.com/openchack/xscan"
 )
 
+// version is overridden at build time via -ldflags "-X main.version=...";
+// see .goreleaser.yaml, which sets it to the release tag.
+var version = "dev"
+
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
 }
 
 func run(args []string, stdout, stderr io.Writer) int {
 	flagSet := flag.NewFlagSet("xscan", flag.ContinueOnError)
+	showVersion := flagSet.Bool("version", false, "print the xscan version and exit")
 	format := flagSet.String("format", "text", "output format: text or json")
 	minScore := flagSet.Int("min-score", -1, "minimum passing score (0-100); scan fails if below. -1 disables this gate")
 	failOnSeverity := flagSet.String("fail-on-severity", "", "block if any violation is at or above this severity (critical, high, medium, low, info)")
@@ -35,6 +40,11 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	if err := flagSet.Parse(args); err != nil {
 		return 2
+	}
+
+	if *showVersion {
+		_, _ = fmt.Fprintln(stdout, "xscan", version)
+		return 0
 	}
 
 	paths := flagSet.Args()

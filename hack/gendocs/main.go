@@ -196,7 +196,10 @@ func genPage(src, content string) error {
 	if err := os.MkdirAll(filepath.Dir(destFile), 0o750); err != nil {
 		return err
 	}
-	front := fmt.Sprintf("title: %q\nweight: %d\n", title, weight[dest])
+	// sourcePath lets layouts/_partials/docs/inject/toc-after.html link
+	// "View page source" straight at the doc's real source file, not the
+	// generated copy under site/content/ (which isn't committed at all).
+	front := fmt.Sprintf("title: %q\nweight: %d\nsourcePath: %q\n", title, weight[dest], src)
 	if collapsed[dest] {
 		front += "bookCollapseSection: true\n"
 	}

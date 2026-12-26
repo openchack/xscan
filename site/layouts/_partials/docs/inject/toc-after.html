@@ -1,0 +1,23 @@
+{{/*
+  Site-level override of the theme's (empty) toc-after injection point.
+  Adds "Report a problem" (prefilled GitHub issue) and "View page source"
+  (the doc's real source file, via the sourcePath front matter hack/gendocs
+  writes — see genPage in hack/gendocs/main.go) below the right-hand ToC.
+*/}}
+{{ $repo := "https://github.com/openchack/xscan" }}
+<div class="toc-links">
+  {{ $title := printf "Docs problem: %s" (partial "docs/title" .) }}
+  {{ $body := printf "Page: %s\n\n<!-- What's wrong, and what did you expect instead? -->" .Permalink }}
+  {{ $issueURL := printf "%s/issues/new?title=%s&body=%s&labels=documentation" $repo (urlquery $title) (urlquery $body) }}
+  <a href="{{ $issueURL }}" target="_blank" rel="noopener">
+    <img src="{{ partial "docs/icon" "edit" }}" class="book-icon" alt="" />
+    Report a problem
+  </a>
+
+  {{ with .Params.sourcePath }}
+    <a href="{{ printf "%s/blob/main/%s" $repo . }}" target="_blank" rel="noopener">
+      <img src="{{ partial "docs/icon" "markdown" }}" class="book-icon" alt="" />
+      View page source
+    </a>
+  {{ end }}
+</div>

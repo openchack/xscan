@@ -6,6 +6,14 @@ This page takes you from nothing to a first scan in a few minutes, then shows ho
 
 Pick whichever fits your setup.
 
+**Homebrew** (macOS and Linux):
+
+```sh
+brew install openchack/xscan/xscan
+```
+
+**.deb / .rpm** (Debian/Ubuntu or Fedora/RHEL): download the package for your architecture from the [releases page](https://github.com/openchack/xscan/releases) and install it with `sudo dpkg -i xscan_*.deb` or `sudo rpm -i xscan_*.rpm`.
+
 **Container image** (nothing to install):
 
 ```sh
