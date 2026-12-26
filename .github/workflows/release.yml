@@ -56,6 +56,7 @@ jobs:
           docker buildx build \
             --platform linux/amd64,linux/arm64 \
             -f build/${{ matrix.image }}/Dockerfile \
+            --build-arg VERSION=${{ steps.version.outputs.version }} \
             "${tags[@]}" \
             --push .
 
@@ -160,3 +161,55 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
+
+  # Lists this release's MCP server (`xscan mcp`, in the xscan image) in
+  # the official MCP Registry. Runs after the images are pushed, because
+  # the registry checks the image's io.modelcontextprotocol.server.name
+  # label. Authenticates with this workflow's GitHub OIDC token, which
+  # grants the io.github.openchack namespace: no secret to manage.
+  mcp-registry:
+    name: publish to the MCP Registry
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.42
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: sigstore/cosign-installer@v3
+
+      # Pinned, and verified against its Sigstore bundle before use. Update
+      # MCP_PUBLISHER_VERSION deliberately; don't switch to releases/latest.
+      - name: download and verify mcp-publisher
+        run: |
+          set -euo pipefail
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+
+      - name: set this release's version in server.json
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          jq --arg v "$version" \
+            '.version = $v | .packages[0].identifier = "ghcr.io/openchack/xscan:\($v)"' \
+            server.json > server.tmp && mv server.tmp server.json
+          cat server.json
+
+      - name: validate
+        run: ./mcp-publisher validate
+
+      - name: authenticate to the MCP Registry
+        run: ./mcp-publisher login github-oidc
+
+      - name: publish
+        run: ./mcp-publisher publish

@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -296,5 +297,37 @@ func TestMCPSubcommandServesStdio(t *testing.T) {
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("server didn't exit after the client disconnected")
+	}
+}
+
+// The MCP Registry only accepts the image if its
+// io.modelcontextprotocol.server.name label matches server.json's name, and
+// it checks at release time, so catch a mismatch here instead.
+func TestMCPRegistryNameMatchesImageLabel(t *testing.T) {
+	data, err := os.ReadFile("../../server.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var server struct {
+		Name     string `json:"name"`
+		Packages []struct {
+			PackageArguments []struct {
+				Value string `json:"value"`
+			} `json:"packageArguments"`
+		} `json:"packages"`
+	}
+	if err := json.Unmarshal(data, &server); err != nil {
+		t.Fatal(err)
+	}
+	dockerfile, err := os.ReadFile("../../build/xscan/Dockerfile")
+	if err != nil {
+		t.Fatal(err)
+	}
+	label := `LABEL io.modelcontextprotocol.server.name="` + server.Name + `"`
+	if !strings.Contains(string(dockerfile), label) {
+		t.Errorf("build/xscan/Dockerfile lacks %s", label)
+	}
+	if len(server.Packages) != 1 || len(server.Packages[0].PackageArguments) != 1 || server.Packages[0].PackageArguments[0].Value != "mcp" {
+		t.Errorf("server.json's package must run the image with the single argument \"mcp\": %s", data)
 	}
 }
