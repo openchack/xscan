@@ -103,7 +103,7 @@ func looksLikeMode(arg string) bool {
 	if strings.HasPrefix(arg, "-") || strings.ContainsAny(arg, `/.\`) {
 		return false
 	}
-	_, err := os.Stat(arg)
+	_, err := os.Stat(arg) // #nosec G703 -- arg is a command-line argument; only checks whether the user named an existing path
 	return err != nil
 }
 
