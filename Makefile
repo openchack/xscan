@@ -225,6 +225,14 @@ docs-build:
 	go run ./hack/gendocs
 	cd site && hugo build --cleanDestinationDir
 
+# Re-render the social preview card (og:image) after editing its SVG.
+# Uses headless Chrome so the text renders with real system fonts.
+CHROME ?= /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+.PHONY: docs-social-card
+docs-social-card:
+	"$(CHROME)" --headless --disable-gpu --hide-scrollbars --window-size=1200,630 \
+		--screenshot=docs/images/xscan-social-card.png "file://$(CURDIR)/docs/images/xscan-social-card.svg"
+
 .PHONY: docs-serve
 docs-serve:
 	go run ./hack/gendocs

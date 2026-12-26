@@ -48,6 +48,10 @@ disableKinds = ["taxonomy", "term"]
 [params]
   # The home page's <title>; see layouts/_partials/docs/html-head-title.html.
   HomeTitle = "xscan: security scanner for Crossplane and Kubernetes"
+  # Default social preview image (og:image, twitter:image) for every page.
+  # Source: docs/images/xscan-social-card.svg; re-render with
+  # `make docs-social-card`.
+  images = ["images/xscan-social-card.png"]
   # Content lives directly under content/ (mirroring docs/'s layout), not
   # nested under content/docs/ — "*" tells the theme to use the whole site
   # as the book nav tree instead of looking for a "docs" section.

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <!-- Social preview card (og:image), rendered to xscan-social-card.png
+       at 1200x630 with headless Chrome: make docs-social-card -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1a2e"/>
+      <stop offset="1" stop-color="#13263f"/>
+    </linearGradient>
+    <mask id="gap" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+      <rect width="64" height="64" fill="#fff"/>
+      <line x1="21" y1="21" x2="43" y2="43" stroke="#000" stroke-width="13" stroke-linecap="round"/>
+    </mask>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect x="0" y="606" width="600" height="24" fill="#35D0BA"/>
+  <rect x="600" y="606" width="600" height="24" fill="#FFCD3C"/>
+
+  <!-- xscan logo (xscan-logo-dark.svg), scaled -->
+  <g transform="translate(96 120) scale(2.6)">
+    <g fill="none" stroke="#E6EEF6" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M7 19V11a4 4 0 0 1 4-4h8"/>
+      <path d="M45 7h8a4 4 0 0 1 4 4v8"/>
+      <path d="M57 45v8a4 4 0 0 1-4 4h-8"/>
+      <path d="M19 57h-8a4 4 0 0 1-4-4v-8"/>
+    </g>
+    <line x1="21" y1="43" x2="43" y2="21" stroke="#FFCD3C" stroke-width="7" stroke-linecap="round" mask="url(#gap)"/>
+    <line x1="21" y1="21" x2="43" y2="43" stroke="#35D0BA" stroke-width="7" stroke-linecap="round"/>
+    <g transform="translate(82 0)" fill="none" stroke="#E6EEF6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2.5 20.5L19.5 43.5M2.5 43.5L19.5 20.5"/>
+      <path d="M45.5 24.5C43.5 21.8 41.3 20.5 38.0 20.5C34.0 20.5 31.0 22.8 31.0 26.4C31.0 30 34.1 31 38.5 32C42.9 33 46.0 34.2 46.0 37.7C46.0 41.3 42.7 43.5 38.5 43.5C35.1 43.5 32.3 42.2 30.5 39.5"/>
+      <path d="M76.39 23.19A11.5 11.5 0 1 0 76.39 40.81"/>
+      <circle cx="99" cy="32" r="11.5"/>
+      <path d="M110.5 20.5V43.5"/>
+      <path d="M121.5 20.5V43.5M121.5 29.5A9 9 0 0 1 139.5 29.5V43.5"/>
+    </g>
+  </g>
+
+  <g font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" fill="#E6EEF6">
+    <text x="100" y="380" font-size="56" font-weight="700">Security scanner for Crossplane</text>
+    <text x="100" y="448" font-size="56" font-weight="700">and Kubernetes</text>
+    <text x="100" y="520" font-size="30" fill="#9fb4cc">Find misconfigurations in CI, Compositions and live clusters.</text>
+  </g>
+</svg>
