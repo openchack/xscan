@@ -37,7 +37,7 @@ The pod label is what makes the Workload Identity webhook act on the pod. Withou
 
 Switching `source` is the last step, not the first. Flip it before the Azure side trusts the provider's ServiceAccount and the provider stops authenticating at all.
 
-The Azure side can itself be Crossplane managed resources. Create them through the `ProviderConfig` you're migrating away from, while its key still works. You need the `provider-azure-containerservice`, `provider-azure-managedidentity` and `provider-azure-authorization` family members installed.
+The Azure side can itself be Crossplane managed resources. Create them through the `ProviderConfig` you're migrating away from, while its key still works. You need the `provider-azure-containerservice`, `provider-azure-managedidentity` and `provider-azure-authorization` family members installed. The manifests below are checked against provider v3.0.1.
 
 1. **Enable Workload Identity on the cluster.** On the `KubernetesCluster` that runs Crossplane, set both flags, then read its OIDC issuer URL once it has reconciled:
 
@@ -49,7 +49,7 @@ The Azure side can itself be Crossplane managed resources. Create them through t
    spec:
      forProvider:
        # ...existing settings...
-       oidcIssuerEnabled: true
+       oidcIssuerEnabled: true # the default since provider v3.0.0
        workloadIdentityEnabled: true
    ```
 
@@ -66,6 +66,7 @@ The Azure side can itself be Crossplane managed resources. Create them through t
      name: crossplane-provider-azure
    spec:
      forProvider:
+       name: crossplane-provider-azure
        location: <location>
        resourceGroupName: <resource-group>
    ---
