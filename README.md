@@ -1,5 +1,7 @@
 # xscan
 
+<!-- description: xscan finds security misconfigurations in Crossplane and Kubernetes resources, in CI, in Compositions and in live clusters, and tells you exactly what to fix. -->
+
 [![CI](https://github.com/openchack/xscan/actions/workflows/ci.yml/badge.svg)](https://github.com/openchack/xscan/actions/workflows/ci.yml)
 [![Release](https://github.com/openchack/xscan/actions/workflows/release.yml/badge.svg)](https://github.com/openchack/xscan/actions/workflows/release.yml)
 [![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/openchack/xscan/badges/coverage.json)](https://github.com/openchack/xscan/actions/workflows/ci.yml)
