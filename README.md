@@ -62,6 +62,26 @@ Install `xscan-controller` with Helm for **a single view of your infrastructure'
 - It can export **metrics** for alerting and tracking over time.
 - It only needs read access, never changes anything, and sends no data anywhere unless you point it at your own metrics collector.
 
+## See it in action
+
+One common, critical mistake, a production database left open to the internet, caught four ways. Each finding links to the [best-practice page](docs/recommendations/aws/rds-instance.md#no-public-access) that explains the risk and how to fix it.
+
+**A manifest in Git**, before it is deployed:
+
+![xscan files finds a public, unencrypted RDS instance in database.yaml and links each finding to its fix](docs/images/demo-files.svg)
+
+**What a Composition generates**, piped from `crossplane render`:
+
+![crossplane render piped into xscan files finds the public database the Composition generates](docs/images/demo-render.svg)
+
+**What is running in a cluster**, including changes made outside Git:
+
+![xscan cluster finds the one public RDS instance among those running in the cluster](docs/images/demo-cluster.svg)
+
+**The xscan-controller dashboard**, which keeps watching the cluster. The Fix link opens the best-practice page:
+
+![The xscan-controller dashboard lists the critical finding; its Fix link opens the RDS best-practice page](docs/images/demo-dashboard.svg)
+
 ## What every finding gives you
 
 - a **severity** (`critical` to `info`), so you decide what blocks a merge and what is only reported;
@@ -106,6 +126,8 @@ To see what the in-cluster dashboard looks like, open the **[live demo](https://
 ## Project status
 
 xscan is in **early alpha**. It works and is tested in CI against a real cluster, but flags, rule IDs and output formats can still change between releases. Pin a version and read the release notes before upgrading.
+
+xscan is part of [openchack](https://openchack.com/), a family of open-source security tools.
 
 ## Contributing, security and license
 

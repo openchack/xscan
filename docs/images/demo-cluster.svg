@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 758 288" width="758" height="288" role="img" aria-labelledby="t">
+<title id="t">xscan cluster: runs kubectl get instances.rds.aws.upbound.io -o custom-columns=NAME:.metadata.name,PUBLIC:.spec.forProvider.publiclyAccessible; runs xscan cluster --resource Instance; [critical] aws/rds/Instance/no-public-access (Instance orders-db): Instance &#34;orders-db&#34; has publiclyAccessible set to true.; fix: https://xscan.openchack.com/recommendations/aws/rds-instance/#no-public-access; score: 90/100 (1 violation(s))</title>
+<style>
+text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace;font-size:13px;white-space:pre}
+.cursor{animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
+.a1{animation:k1 16.26s linear infinite}@keyframes k1{0%,3.381%{opacity:0}3.382%,96%{opacity:1}100%{opacity:0}}
+.a2{animation:k2 16.26s infinite}@keyframes k2{0%,4.919%{transform:translateX(0)}14.362%,100%{transform:translateX(335.4px)}}.a2{animation-timing-function:steps(43,end)}
+.a3{opacity:0;animation:k3 16.26s linear infinite}@keyframes k3{0%,3.381%{opacity:0}3.382%,18.052%{opacity:1}18.053%,100%{opacity:0}}
+.a4{animation:k4 16.26s linear infinite}@keyframes k4{0%,12.824%{opacity:0}12.825%,96%{opacity:1}100%{opacity:0}}
+.a5{animation:k5 16.26s infinite}@keyframes k5{0%,14.362%{transform:translateX(0)}31.492%,100%{transform:translateX(608.4px)}}.a5{animation-timing-function:steps(78,end)}
+.a6{opacity:0;animation:k6 16.26s linear infinite}@keyframes k6{0%,12.824%{opacity:0}12.825%,36.059%{opacity:1}36.060%,100%{opacity:0}}
+.a7{animation:k7 16.26s linear infinite}@keyframes k7{0%,36.058%{opacity:0}36.059%,96%{opacity:1}100%{opacity:0}}
+.a8{animation:k8 16.26s linear infinite}@keyframes k8{0%,36.304%{opacity:0}36.305%,96%{opacity:1}100%{opacity:0}}
+.a9{animation:k9 16.26s linear infinite}@keyframes k9{0%,36.550%{opacity:0}36.551%,96%{opacity:1}100%{opacity:0}}
+.a10{animation:k10 16.26s linear infinite}@keyframes k10{0%,42.638%{opacity:0}42.639%,96%{opacity:1}100%{opacity:0}}
+.a11{animation:k11 16.26s infinite}@keyframes k11{0%,44.176%{transform:translateX(0)}51.423%,100%{transform:translateX(257.4px)}}.a11{animation-timing-function:steps(33,end)}
+.a12{opacity:0;animation:k12 16.26s linear infinite}@keyframes k12{0%,42.638%{opacity:0}42.639%,55.112%{opacity:1}55.113%,100%{opacity:0}}
+.a13{animation:k13 16.26s linear infinite}@keyframes k13{0%,55.111%{opacity:0}55.112%,96%{opacity:1}100%{opacity:0}}
+.a14{animation:k14 16.26s linear infinite}@keyframes k14{0%,55.357%{opacity:0}55.358%,96%{opacity:1}100%{opacity:0}}
+.a15{animation:k15 16.26s linear infinite}@keyframes k15{0%,60.031%{opacity:0}60.032%,96%{opacity:1}100%{opacity:0}}
+.a16{animation:k16 16.26s linear infinite}@keyframes k16{0%,55.603%{opacity:0}55.604%,96%{opacity:1}100%{opacity:0}}
+.a17{animation:k17 16.26s linear infinite}@keyframes k17{0%,55.849%{opacity:0}55.850%,96%{opacity:1}100%{opacity:0}}
+.a18{animation:k18 16.26s linear infinite}@keyframes k18{0%,56.095%{opacity:0}56.096%,96%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<rect width="758" height="288" rx="10" fill="#0B1A2E"/>
+<path d="M0 10a10 10 0 0 1 10-10h738a10 10 0 0 1 10 10v22H0z" fill="#13263F"/>
+<circle cx="20" cy="16" r="6" fill="#5A6B80"/>
+<circle cx="40" cy="16" r="6" fill="#5A6B80"/>
+<circle cx="60" cy="16" r="6" fill="#5A6B80"/>
+<text x="379" y="20" fill="#9FB4CC" font-size="12" text-anchor="middle">xscan cluster</text>
+<text class="a1" x="20.0" y="63.0" fill="#35D0BA" font-weight="700">$</text>
+<text class="a1" x="35.6" y="63.0" fill="#E6EEF6" textLength="335.4" lengthAdjust="spacingAndGlyphs">kubectl get instances.rds.aws.upbound.io -o</text>
+<g class="a3"><g class="a2"><rect x="35.6" y="50.0" width="351.0" height="20" fill="#0B1A2E"/><rect x="35.6" y="51.0" width="7.8" height="17" fill="#35D0BA" class="cursor"/></g></g>
+<text class="a4" x="51.2" y="83.0" fill="#E6EEF6" textLength="608.4" lengthAdjust="spacingAndGlyphs">custom-columns=NAME:.metadata.name,PUBLIC:.spec.forProvider.publiclyAccessible</text>
+<g class="a6"><g class="a5"><rect x="51.2" y="70.0" width="624.0" height="20" fill="#0B1A2E"/><rect x="51.2" y="71.0" width="7.8" height="17" fill="#35D0BA" class="cursor"/></g></g>
+<text class="a7" x="20.0" y="103.0" fill="#9FB4CC" textLength="148.2" lengthAdjust="spacingAndGlyphs">NAME         PUBLIC</text>
+<text class="a8" x="20.0" y="123.0" fill="#E6EEF6" textLength="140.4" lengthAdjust="spacingAndGlyphs">billing-db   false</text>
+<text class="a9" x="20.0" y="143.0" fill="#E6EEF6" textLength="132.6" lengthAdjust="spacingAndGlyphs">orders-db    true</text>
+<text class="a10" x="20.0" y="163.0" fill="#35D0BA" font-weight="700">$</text>
+<text class="a10" x="35.6" y="163.0" fill="#E6EEF6" textLength="257.4" lengthAdjust="spacingAndGlyphs">xscan cluster --resource Instance</text>
+<g class="a12"><g class="a11"><rect x="35.6" y="150.0" width="273.0" height="20" fill="#0B1A2E"/><rect x="35.6" y="151.0" width="7.8" height="17" fill="#35D0BA" class="cursor"/></g></g>
+<text class="a13" x="20.0" y="183.0" fill="#E6EEF6" textLength="709.8" lengthAdjust="spacingAndGlyphs"><tspan fill="#FF6B6B" font-weight="700">[critical]</tspan> aws/rds/Instance/no-public-access (Instance orders-db): Instance &#34;orders-db&#34; has</text>
+<text class="a14" x="20.0" y="203.0" fill="#E6EEF6" textLength="257.4" lengthAdjust="spacingAndGlyphs">  publiclyAccessible set to true.</text>
+<rect class="a15" x="14.0" y="207.0" width="675.0" height="22" rx="4" fill="#35D0BA" fill-opacity="0.16" stroke="#35D0BA" stroke-opacity="0.7"/>
+<text class="a16" x="20.0" y="223.0" fill="#E6EEF6" textLength="663.0" lengthAdjust="spacingAndGlyphs">  <tspan fill="#9FB4CC">fix: </tspan><tspan fill="#35D0BA" text-decoration="underline">https://xscan.openchack.com/recommendations/aws/rds-instance/#no-public-access</tspan></text>
+<text class="a17" x="20.0" y="243.0" fill="#E6EEF6" textLength="0.0" lengthAdjust="spacingAndGlyphs"></text>
+<text class="a18" x="20.0" y="263.0" fill="#E6EEF6" textLength="234.0" lengthAdjust="spacingAndGlyphs"><tspan font-weight="700">score: 90/100 (1 violation(s))</tspan></text>
+</svg>
