@@ -16,7 +16,6 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/apimachinery/pkg/util/intstr"
 	"k8s.io/client-go/kubernetes/scheme"
-	"k8s.io/utils/ptr"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/config"
@@ -103,13 +102,14 @@ func TestRulesConfigMapsEndToEnd(t *testing.T) {
 func startRulesController(t *testing.T, ns string, selector labels.Selector) (*Store, *RuleStatus) {
 	t.Helper()
 
+	skipNameValidation := true
 	mgr, err := ctrl.NewManager(loadKindConfig(t), ctrl.Options{
 		Scheme:  scheme.Scheme,
 		Metrics: metricsserver.Options{BindAddress: "0"},
 		Cache:   configMapCacheOptions(configMapSource{Namespace: ns, Selector: selector}),
 		// Controller names are unique per process, and each test starts
 		// its own manager.
-		Controller: config.Controller{SkipNameValidation: ptr.To(true)},
+		Controller: config.Controller{SkipNameValidation: &skipNameValidation},
 	})
 	if err != nil {
 		t.Fatalf("creating manager: %v", err)
