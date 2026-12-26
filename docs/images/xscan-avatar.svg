@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512" role="img" aria-label="xscan">
+  <title>xscan</title>
+  <!-- Square avatar for GitHub (organization or app avatar) and other
+       profile images: the dark mark (xscan-mark-dark.svg) on the social
+       card's navy, scaled to 64% and centered, so it survives the circle
+       crop some sites apply and stays legible at 20px. Render to PNG with
+       `make docs-avatar`. -->
+  <defs>
+    <mask id="mgap" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+      <rect width="64" height="64" fill="#fff"/>
+      <line x1="21" y1="21" x2="43" y2="43" stroke="#000" stroke-width="13" stroke-linecap="round"/>
+    </mask>
+  </defs>
+  <rect width="64" height="64" fill="#13263f"/>
+  <g transform="translate(32 32) scale(0.64) translate(-32 -32)">
+    <g fill="none" stroke="#E6EEF6" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M7 19V11a4 4 0 0 1 4-4h8"/>
+      <path d="M45 7h8a4 4 0 0 1 4 4v8"/>
+      <path d="M57 45v8a4 4 0 0 1-4 4h-8"/>
+      <path d="M19 57h-8a4 4 0 0 1-4-4v-8"/>
+    </g>
+    <line x1="21" y1="43" x2="43" y2="21" stroke="#FFCD3C" stroke-width="7" stroke-linecap="round" mask="url(#mgap)"/>
+    <line x1="21" y1="21" x2="43" y2="43" stroke="#35D0BA" stroke-width="7" stroke-linecap="round"/>
+  </g>
+</svg>

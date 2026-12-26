@@ -236,6 +236,12 @@ docs-social-card:
 	"$(CHROME)" --headless --disable-gpu --hide-scrollbars --window-size=1200,630 \
 		--screenshot=docs/images/xscan-social-card.png "file://$(CURDIR)/docs/images/xscan-social-card.svg"
 
+# Square avatar for GitHub (organization or app avatar), 512x512.
+.PHONY: docs-avatar
+docs-avatar:
+	"$(CHROME)" --headless --disable-gpu --hide-scrollbars --window-size=512,512 \
+		--screenshot=docs/images/xscan-avatar.png "file://$(CURDIR)/docs/images/xscan-avatar.svg"
+
 .PHONY: docs-serve
 docs-serve:
 	go run ./hack/gendocs
