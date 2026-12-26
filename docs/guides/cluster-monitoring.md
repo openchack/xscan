@@ -1,5 +1,7 @@
 # Monitor a cluster
 
+<!-- description: Run the xscan controller in your cluster to keep checking live Crossplane and Kubernetes resources for misconfigurations, with a dashboard and metrics. -->
+
 Scanning in CI only covers what goes through Git. The xscan controller runs inside your cluster and keeps checking what is **actually running**, including:
 
 - resources that Crossplane Compositions create, which never appear in Git;

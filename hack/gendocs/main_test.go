@@ -144,3 +144,83 @@ func TestRecommendationsNavOrder(t *testing.T) {
 		}
 	}
 }
+
+func TestPageDescription(t *testing.T) {
+	cases := []struct {
+		name, body, want string
+	}{
+		{
+			name: "first prose paragraph, markdown stripped",
+			body: "\n**xscan finds [misconfigurations](x.md) in `Crossplane` resources.**\n\n## What is xscan?\n\nMore.\n",
+			want: "xscan finds misconfigurations in Crossplane resources.",
+		},
+		{
+			name: "skips code blocks, headings, tables and lists",
+			body: "```\nxscan [flags] <path>\n```\n\n## Usage\n\n| a | b |\n|---|---|\n\n- item\n\nScans files or directories.\n",
+			want: "Scans files or directories.",
+		},
+		{
+			name: "explicit override wins",
+			body: "<!-- description: Run xscan in CI. -->\n\nSomething else entirely.\n",
+			want: "Run xscan in CI.",
+		},
+		{
+			name: "long text is cut at a sentence end",
+			body: strings.Repeat("Alpha beta gamma delta. ", 5) + strings.Repeat("Epsilon zeta eta theta iota kappa. ", 5) + "\n",
+			want: strings.TrimSpace(strings.Repeat("Alpha beta gamma delta. ", 5) + strings.Repeat("Epsilon zeta eta theta iota kappa. ", 1)),
+		},
+		{
+			name: "no sentence end in range: cut at a word with an ellipsis",
+			body: strings.Repeat("word ", 60) + "\n",
+			want: strings.TrimSpace(strings.Repeat("word ", 32)) + "…",
+		},
+		{
+			name: "nothing usable",
+			body: "```\ncode only\n```\n",
+			want: "",
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got := pageDescription(c.body)
+			if got != c.want {
+				t.Errorf("pageDescription() =\n  %q\nwant\n  %q", got, c.want)
+			}
+			if len([]rune(got)) > maxDescription {
+				t.Errorf("description is %d chars, over %d", len([]rune(got)), maxDescription)
+			}
+		})
+	}
+}
+
+func TestStripDescriptionComment(t *testing.T) {
+	got := stripDescriptionComment("<!-- description: Run xscan in CI. -->\n\nBody.\n")
+	if strings.Contains(got, "description:") || !strings.Contains(got, "Body.") {
+		t.Errorf("got %q", got)
+	}
+}
+
+func TestGenPageWritesDescription(t *testing.T) {
+	dir := t.TempDir()
+	t.Chdir(dir)
+	if err := os.MkdirAll("docs/guides", 0o750); err != nil {
+		t.Fatal(err)
+	}
+	src := "# Scan in CI\n\n<!-- description: Block risky manifests in CI. -->\n\nRunning xscan on every pull request.\n"
+	if err := os.WriteFile("docs/guides/ci.md", []byte(src), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := genPage("docs/guides/ci.md", "out"); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile("out/guides/ci.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(got), "description: \"Block risky manifests in CI.\"\n") {
+		t.Errorf("front matter has no description:\n%s", got)
+	}
+	if strings.Contains(string(got), "<!-- description") {
+		t.Errorf("override comment leaked into the page:\n%s", got)
+	}
+}

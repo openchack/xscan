@@ -1,5 +1,7 @@
 # Scan in CI
 
+<!-- description: Scan Crossplane and Kubernetes manifests in GitHub Actions, GitLab CI or Jenkins, including crossplane render output, and block risky changes. -->
+
 Running xscan on every pull request catches insecure resources before anyone merges them. The CLI decides pass or fail with its exit code, so any CI system can run it as an ordinary step.
 
 ## Before you start

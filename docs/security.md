@@ -1,5 +1,7 @@
 # Security
 
+<!-- description: How xscan keeps itself safe to run: read-only CLI and controller, minimal RBAC, signed releases and images, and how to report a vulnerability. -->
+
 xscan is a security tool, so it's built to be safe to run.
 
 ## What xscan can access

@@ -1,5 +1,7 @@
 # CLI reference
 
+<!-- description: xscan CLI reference: scan Crossplane and Kubernetes YAML files, stdin or a live cluster, with flags, exit codes and text or JSON output for CI. -->
+
 ```
 xscan [flags] <file-or-dir> [file-or-dir ...]
 xscan [flags] --cluster [--namespace <ns>] [--context <name>]

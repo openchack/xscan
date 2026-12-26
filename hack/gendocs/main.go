@@ -151,7 +151,9 @@ func run() error {
 	if err := os.MkdirAll(filepath.Join(content, "reference"), 0o750); err != nil {
 		return err
 	}
-	catalog := fmt.Sprintf("---\ntitle: %q\nweight: %d\n---\n\n%s", "Rule catalog", weight["reference/rules/"], ruleCatalog(rules))
+	catalogBody := ruleCatalog(rules)
+	catalogDescription := fmt.Sprintf("All %d xscan security rules for Crossplane on AWS, Azure and GCP, and for Kubernetes, Helm and Vault, with severity and what each checks.", len(rules))
+	catalog := fmt.Sprintf("---\ntitle: %q\nweight: %d\ndescription: %q\n---\n\n%s", "Rule catalog", weight["reference/rules/"], catalogDescription, catalogBody)
 	if err := os.WriteFile(filepath.Join(content, "reference", "rules.md"), []byte(catalog), 0o600); err != nil { // #nosec G703 -- fixed path under site/content
 		return err
 	}
@@ -201,6 +203,9 @@ func genPage(src, content string) error {
 		body = stripBadges(body)
 	}
 
+	description := pageDescription(body)
+	body = stripDescriptionComment(body)
+
 	dest := hugoPath(src)
 	destFile := filepath.Join(content, destFilePath(src))
 
@@ -217,6 +222,9 @@ func genPage(src, content string) error {
 	// "View page source" straight at the doc's real source file, not the
 	// generated copy under site/content/ (which isn't committed at all).
 	front := fmt.Sprintf("title: %q\nweight: %d\nsourcePath: %q\n", title, weight[dest], src)
+	if description != "" {
+		front += fmt.Sprintf("description: %q\n", description)
+	}
 	if collapsed[dest] {
 		front += "bookCollapseSection: true\n"
 	}
@@ -402,4 +410,93 @@ func ruleCatalog(rules []*xscan.Rule) string {
 func tableCell(s string) string {
 	s = strings.Join(strings.Fields(s), " ")
 	return strings.ReplaceAll(s, "|", `\|`)
+}
+
+// maxDescription is the longest page description gendocs writes: about
+// what search engines show in a result snippet before truncating it.
+const maxDescription = 160
+
+// descriptionCommentRe is the optional per-page override, written in the
+// markdown source as <!-- description: ... --> so GitHub doesn't render it.
+var descriptionCommentRe = regexp.MustCompile(`(?m)^<!--\s*description:\s*(.*?)\s*-->\s*\n?`)
+
+var (
+	mdLinkRe   = regexp.MustCompile(`!?\[([^\]]*)\]\([^)]*\)`)
+	mdEmphRe   = regexp.MustCompile(`\*\*([^*]+)\*\*|\*([^*]+)\*|__([^_]+)__`)
+	mdCodeRe   = regexp.MustCompile("`([^`]*)`")
+	nonProseRe = regexp.MustCompile(`^(#|\||[-*+] |\d+\. |>|<|!\[|\[!\[)`)
+)
+
+// pageDescription is the meta description for a page body: its
+// <!-- description: --> override if it has one, otherwise its first prose
+// paragraph (skipping code, headings, tables, lists, quotes and HTML) as
+// plain text, cut to maxDescription. Hugo's own fallback (.Summary) runs
+// straight into headings and code blocks, which reads badly in a search
+// result.
+func pageDescription(body string) string {
+	if m := descriptionCommentRe.FindStringSubmatch(body); m != nil {
+		return truncateDescription(m[1])
+	}
+
+	inFence := false
+	var para []string
+	for _, line := range strings.Split(body, "\n") {
+		trimmed := strings.TrimSpace(line)
+		if strings.HasPrefix(trimmed, "```") {
+			inFence = !inFence
+			continue
+		}
+		if inFence {
+			continue
+		}
+		if trimmed == "" {
+			if len(para) > 0 {
+				break
+			}
+			continue
+		}
+		if len(para) == 0 && nonProseRe.MatchString(trimmed) {
+			continue
+		}
+		para = append(para, trimmed)
+	}
+	return truncateDescription(plainText(strings.Join(para, " ")))
+}
+
+// plainText strips the inline markdown a description might contain.
+func plainText(s string) string {
+	s = mdLinkRe.ReplaceAllString(s, "$1")
+	s = mdEmphRe.ReplaceAllString(s, "$1$2$3")
+	s = mdCodeRe.ReplaceAllString(s, "$1")
+	return strings.Join(strings.Fields(s), " ")
+}
+
+// truncateDescription cuts s to maxDescription runes: at the last sentence
+// end if one falls in the back half, otherwise at a word, with an ellipsis.
+func truncateDescription(s string) string {
+	s = strings.Join(strings.Fields(s), " ")
+	runes := []rune(s)
+	if len(runes) <= maxDescription {
+		return s
+	}
+	head := string(runes[:maxDescription])
+	if i := strings.LastIndex(head+" ", ". "); i >= maxDescription/2 {
+		return head[:i+1]
+	}
+	limit := maxDescription - 1 // room for the ellipsis
+	cut := limit
+	if runes[limit] != ' ' {
+		cut = strings.LastIndex(string(runes[:limit]), " ")
+		if cut < 0 {
+			cut = limit
+		}
+		cut = len([]rune(string(runes[:limit])[:cut]))
+	}
+	return strings.TrimSpace(string(runes[:cut])) + "…"
+}
+
+// stripDescriptionComment removes the <!-- description: --> override from
+// a page body, so it isn't carried into the generated page.
+func stripDescriptionComment(body string) string {
+	return descriptionCommentRe.ReplaceAllString(body, "")
 }
