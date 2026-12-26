@@ -2,7 +2,7 @@
 # one (Go needs no emulation for that), so a multi-arch `buildx --platform
 # linux/amd64,linux/arm64` release stays fast. TARGETOS/TARGETARCH are set
 # by BuildKit/podman per target platform; empty means the host's own.
-FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS build
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS build
 ARG TARGETOS
 ARG TARGETARCH
 # The release version, so `xscan -version` and the MCP server report it.
