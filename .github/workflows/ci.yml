@@ -110,9 +110,10 @@ jobs:
           echo "coverage: $pct% ($color)"
       - run: go tool govulncheck ./...
 
-  # gosec builds itself with `go run`. Its own setup-go cache key (go.sum
-  # plus the Makefile, which pins its version) keeps that build cached:
-  # jobs sharing a key save only the first job's cache.
+  # gosec builds itself with `go run`. Jobs sharing a setup-go cache key
+  # save only the first finished job's cache, so each Go job adds a file
+  # to its key (here the Makefile, which pins gosec's version) to get its
+  # own: its builds then stay cached.
   gosec:
     name: gosec (SAST)
     runs-on: ubuntu-latest
@@ -203,6 +204,10 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+          # Own cache key, so it doesn't take the test job's (see gosec).
+          cache-dependency-path: |
+            go.sum
+            charts/xscan-controller/Chart.yaml
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
       - run: make dogfood
 
@@ -243,9 +248,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
-      # Layers are cached in the repo's Actions cache (free, 10 GB). The
-      # kind job builds the same controller image from the same commit, so
-      # it reuses these layers instead of compiling again.
+      # Layers are cached in the repo's Actions cache (free, 10 GB), so
+      # unchanged ones, such as the module download, are reused.
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -278,9 +282,24 @@ jobs:
     if: needs.changes.outputs.chart == 'true' || needs.changes.outputs.code == 'true'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Builds the controller image in the background while the cluster
+      # starts and the tests run; "wait for the image build" below picks
+      # up the result.
+      - name: start building the controller image
+        run: |
+          # shellcheck disable=SC2016 # the inner bash expands $RUNNER_TEMP
+          nohup bash -c 'docker build -f build/xscan-controller/Dockerfile -t xscan-controller:ci . \
+            > "$RUNNER_TEMP/image-build.log" 2>&1; echo $? > "$RUNNER_TEMP/image-build.exit"' \
+            > /dev/null 2>&1 &
+
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+          # Own cache key, so this job's build cache is saved (see gosec).
+          cache-dependency-path: |
+            go.sum
+            build/xscan-controller/Dockerfile
       - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
         with:
           cluster_name: xscan-dev
@@ -290,19 +309,13 @@ jobs:
       - name: go test -tags=integration
         run: go test -tags=integration -count=1 -v ./cmd/xscan-controller/...
 
-      # By now "build container images" has usually cached this commit's
-      # layers, so this takes seconds; if not, it builds as before.
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          file: build/xscan-controller/Dockerfile
-          tags: xscan-controller:ci
-          load: true
-          cache-from: type=gha,scope=xscan-controller
-
-      - name: load the xscan-controller image into kind
-        run: kind load docker-image xscan-controller:ci --name xscan-dev
+      - name: wait for the image build, load it into kind
+        timeout-minutes: 10
+        run: |
+          while [ ! -f "$RUNNER_TEMP/image-build.exit" ]; do sleep 2; done
+          cat "$RUNNER_TEMP/image-build.log"
+          [ "$(cat "$RUNNER_TEMP/image-build.exit")" = 0 ]
+          kind load docker-image xscan-controller:ci --name xscan-dev
 
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
 
