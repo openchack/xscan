@@ -201,36 +201,11 @@ func main() {
 		log.Fatalf("xscan-controller: registering OTel metrics: %v", err)
 	}
 
-	ruleSet := &RuleSet{}
-	watcher := &Watcher{
-		Mapper:     mgr.GetRESTMapper(),
-		GroupRegex: groupRegex,
-		CanWatch: func(ctx context.Context, mapping *meta.RESTMapping) (bool, error) {
-			return canListAndWatch(ctx, mgr.GetClient(), mapping)
-		},
-		Watch: func(gvk schema.GroupVersionKind, events <-chan event.GenericEvent) error {
-			reconciler := &Reconciler{
-				Client:                 mgr.GetClient(),
-				GVK:                    gvk,
-				NamespaceRegex:         nsRegex,
-				NamespaceLabelSelector: nsLabelSelector,
-				RuleSet:                ruleSet,
-				OnResult:               onResult,
-			}
-			template := &unstructured.Unstructured{}
-			template.SetGroupVersionKind(gvk)
-			return ctrl.NewControllerManagedBy(mgr).
-				Named(controllerName(gvk)).
-				For(template).
-				WatchesRawSource(source.Channel(events, &handler.EnqueueRequestForObject{})).
-				Complete(reconciler)
-		},
-		List: func(ctx context.Context, gvk schema.GroupVersionKind) ([]client.Object, error) {
-			return listObjects(ctx, mgr.GetClient(), gvk)
-		},
-		Rules: ruleSet,
-		Log:   ctrl.Log.WithName("watcher"),
-	}
+	watcher := newWatcher(mgr, groupRegex, &Reconciler{
+		NamespaceRegex:         nsRegex,
+		NamespaceLabelSelector: nsLabelSelector,
+		OnResult:               onResult,
+	})
 
 	ruleStore := NewRuleStore(builtin)
 	ruleStatus := &RuleStatus{}
@@ -279,6 +254,42 @@ func main() {
 
 	if err := mgr.Start(ctx); err != nil {
 		log.Fatalf("xscan-controller: %v", err)
+	}
+}
+
+// newWatcher returns a Watcher whose watches run on mgr: each watched kind
+// gets its own controller, reconciling with a copy of base for that kind
+// that reads its rules from the Watcher's RuleSet.
+func newWatcher(mgr manager.Manager, groupRegex *regexp.Regexp, base *Reconciler) *Watcher {
+	ruleSet := &RuleSet{}
+	return &Watcher{
+		Mapper:     mgr.GetRESTMapper(),
+		GroupRegex: groupRegex,
+		CanWatch: func(ctx context.Context, mapping *meta.RESTMapping) (bool, error) {
+			return canListAndWatch(ctx, mgr.GetClient(), mapping)
+		},
+		Watch: func(gvk schema.GroupVersionKind, events <-chan event.GenericEvent) error {
+			reconciler := &Reconciler{
+				Client:                 mgr.GetClient(),
+				GVK:                    gvk,
+				NamespaceRegex:         base.NamespaceRegex,
+				NamespaceLabelSelector: base.NamespaceLabelSelector,
+				RuleSet:                ruleSet,
+				OnResult:               base.OnResult,
+			}
+			template := &unstructured.Unstructured{}
+			template.SetGroupVersionKind(gvk)
+			return ctrl.NewControllerManagedBy(mgr).
+				Named(controllerName(gvk)).
+				For(template).
+				WatchesRawSource(source.Channel(events, &handler.EnqueueRequestForObject{})).
+				Complete(reconciler)
+		},
+		List: func(ctx context.Context, gvk schema.GroupVersionKind) ([]client.Object, error) {
+			return listObjects(ctx, mgr.GetClient(), gvk)
+		},
+		Rules: ruleSet,
+		Log:   ctrl.Log.WithName("watcher"),
 	}
 }
 
