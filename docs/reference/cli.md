@@ -120,7 +120,7 @@ A rule's ID is its path inside its directory. Two rules with the same ID, whethe
 
 ## Older forms
 
-Before modes, which are new after v0.1.0-alpha.4, xscan took paths and flags directly. These forms still work for now, but print a deprecation notice on standard error that names the command to use instead. They will be removed in a later release, announced in the release notes.
+Before modes, which are new in v0.1.0-alpha.5, xscan took paths and flags directly. These forms still work for now, but print a deprecation notice on standard error that names the command to use instead. They will be removed in a later release, announced in the release notes.
 
 | Old form | Use instead |
 |---|---|
@@ -204,4 +204,4 @@ crossplane render xr.yaml composition.yaml functions.yaml \
   | docker run --rm -i ghcr.io/openchack/xscan:<version> files -
 ```
 
-The image contains only the `xscan` binary: no shell, running as a non-root user. Image tags match release versions without the leading `v`, for example `0.1.0-alpha.4`. Images are built for `linux/amd64` and `linux/arm64`, and are signed. See [Security](../security.md#verifying-a-release) to verify them.
+The image contains only the `xscan` binary: no shell, running as a non-root user. Image tags match release versions without the leading `v`, for example `0.1.0-alpha.5`. Images are built for `linux/amd64` and `linux/arm64`, and are signed. See [Security](../security.md#verifying-a-release) to verify them.

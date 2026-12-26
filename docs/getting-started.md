@@ -18,7 +18,7 @@ brew install openchack/xscan/xscan
 
 ```sh
 docker run --rm -v "$PWD:/workspace" -w /workspace \
-  ghcr.io/openchack/xscan:0.1.0-alpha.4 --help
+  ghcr.io/openchack/xscan:0.1.0-alpha.5 --help
 ```
 
 The image runs on `linux/amd64` and `linux/arm64`, including Apple Silicon Macs.
