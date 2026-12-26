@@ -25,7 +25,7 @@ You'll need `kubectl` access to the cluster and [Helm](https://helm.sh/) 3.
 
 ```sh
 helm install xscan oci://ghcr.io/openchack/charts/xscan-controller \
-  --version 0.1.0-alpha.6 \
+  --version 0.1.0-alpha.7 \
   --namespace xscan --create-namespace
 ```
 
@@ -71,7 +71,7 @@ By default, the controller watches every namespace. Narrow it with Helm values:
 | `apiGroupRegex` | `"\\.aws\\."` | Only resource kinds from matching API groups. For example, only AWS resources. |
 
 ```sh
-helm upgrade xscan oci://ghcr.io/openchack/charts/xscan-controller --version 0.1.0-alpha.6 \
+helm upgrade xscan oci://ghcr.io/openchack/charts/xscan-controller --version 0.1.0-alpha.7 \
   -n xscan --reuse-values --set namespaceLabelSelector="team=platform"
 ```
 
@@ -149,7 +149,7 @@ rules:
 ```
 
 ```sh
-helm upgrade xscan oci://ghcr.io/openchack/charts/xscan-controller --version 0.1.0-alpha.6 \
+helm upgrade xscan oci://ghcr.io/openchack/charts/xscan-controller --version 0.1.0-alpha.7 \
   -n xscan --reuse-values -f values.yaml
 ```
 
@@ -160,7 +160,7 @@ Without that permission, the controller doesn't watch the kind and reports the r
 To turn off the built-in rules and run only the rules in your ConfigMaps:
 
 ```sh
-helm upgrade xscan oci://ghcr.io/openchack/charts/xscan-controller --version 0.1.0-alpha.6 \
+helm upgrade xscan oci://ghcr.io/openchack/charts/xscan-controller --version 0.1.0-alpha.7 \
   -n xscan --reuse-values --set rules.builtin=false
 ```
 
@@ -173,7 +173,7 @@ To turn custom rules off, set `rules.configMapSelector` to `""`.
 Metrics are **off by default**. To turn them on, point the controller at an OpenTelemetry collector that you run:
 
 ```sh
-helm upgrade xscan oci://ghcr.io/openchack/charts/xscan-controller --version 0.1.0-alpha.6 \
+helm upgrade xscan oci://ghcr.io/openchack/charts/xscan-controller --version 0.1.0-alpha.7 \
   -n xscan --reuse-values --set otel.endpoint=otel-collector.observability:4318
 ```
 

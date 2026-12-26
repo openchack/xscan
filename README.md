@@ -78,7 +78,7 @@ Scan a directory of Crossplane manifests with the published container image:
 
 ```sh
 docker run --rm -v "$PWD:/workspace" -w /workspace \
-  ghcr.io/openchack/xscan:0.1.0-alpha.6 files path/to/manifests/
+  ghcr.io/openchack/xscan:0.1.0-alpha.7 files path/to/manifests/
 ```
 
 ```
