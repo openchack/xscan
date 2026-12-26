@@ -66,13 +66,20 @@ disableKinds = ["taxonomy", "term"]
   [params.DocsTheme]
     # Inlined in the top bar; its navy follows the doc theme.
     logo = "images/xscan-logo.svg"
-    logoThemeColor = "#183D54"
+    logoThemeColor = "#13263F"
     # Kept from before the theme was shared, so readers' saved
     # light/dark choice still applies.
     storageKey = "xscan-doc-theme"
     issueLabels = "documentation"
     articleType = "TechArticle"
-    [params.DocsTheme.software]
+  # xscan's accent is Teal, from its mark: Teal-deep on light and Teal on
+  # dark (5.2:1 and 9.1:1). It colours links. Everything else uses the
+  # theme's shared openchack neutrals.
+  [params.DocsTheme.colors.light]
+    color-link = "#0F7B6C"
+  [params.DocsTheme.colors.dark]
+    color-link = "#35D0BA"
+  [params.DocsTheme.software]
       name = "xscan"
       applicationCategory = "SecurityApplication"
       operatingSystem = "Linux, macOS, Kubernetes"

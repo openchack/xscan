@@ -67,3 +67,7 @@ make test-integration      # spins up kind if needed, then runs -tags=integratio
 ## Releasing
 
 Maintainers: see [Releasing](releasing.md).
+
+## Logo and colours
+
+xscan's logo files are in [`docs/images/`](https://github.com/openchack/xscan/tree/main/docs/images). How to use them, and the colours every openchack site shares, are on the [openchack brand page](https://openchack.com/brand/). New docs styling or images should stick to that palette.

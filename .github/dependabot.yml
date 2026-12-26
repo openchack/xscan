@@ -13,6 +13,12 @@ updates:
           - "k8s.io/*"
           - "sigs.k8s.io/*"
 
+  # The docs site's Hugo theme (github.com/openchack/hugo-docs-theme).
+  - package-ecosystem: gomod
+    directory: /site
+    schedule:
+      interval: weekly
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
