@@ -1,0 +1,6 @@
+# title: crossplane render | xscan files -
+$ crossplane render xr.yaml composition.yaml functions.yaml | xscan files -
+[critical] aws/rds/Instance/no-public-access (Instance orders-c87a92276abe): Instance "orders-c87a92276abe" has publiclyAccessible set to true.
+  fix: https://xscan.openchack.com/recommendations/aws/rds-instance/#no-public-access
+
+score: 90/100 (1 violation(s))

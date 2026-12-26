@@ -1,0 +1,7 @@
+apiVersion: platform.example.org/v1alpha1
+kind: XDatabase
+metadata:
+  name: orders
+spec:
+  region: eu-central-1
+  size: medium

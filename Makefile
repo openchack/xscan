@@ -228,6 +228,12 @@ docs-build:
 	go run ./hack/gendocs
 	cd site && hugo build --cleanDestinationDir
 
+# Re-render the animated demos (docs/images/demo-*.svg) from the
+# recordings in hack/demos; see hack/demos/README.md to record them again.
+.PHONY: docs-demos
+docs-demos:
+	go run ./hack/demos
+
 # Re-render the social preview card (og:image) after editing its SVG.
 # Uses headless Chrome so the text renders with real system fonts.
 CHROME ?= /Applications/Google Chrome.app/Contents/MacOS/Google Chrome

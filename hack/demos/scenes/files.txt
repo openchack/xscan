@@ -1,0 +1,23 @@
+# title: xscan files
+$ cat database.yaml
+apiVersion: rds.aws.upbound.io/v1beta3
+kind: Instance
+metadata:
+  name: orders-db
+spec:
+  forProvider:
+    region: eu-central-1
+    engine: postgres
+    engineVersion: "16.4"
+    instanceClass: db.t4g.medium
+    allocatedStorage: 50
+    username: app
+    publiclyAccessible: true	!
+    storageEncrypted: false	!
+$ xscan files database.yaml
+[high] aws/rds/Instance/encryption-at-rest-required (Instance orders-db): Instance "orders-db" has storageEncrypted set to false.
+  fix: https://xscan.openchack.com/recommendations/aws/rds-instance/#encryption-at-rest
+[critical] aws/rds/Instance/no-public-access (Instance orders-db): Instance "orders-db" has publiclyAccessible set to true.
+  fix: https://xscan.openchack.com/recommendations/aws/rds-instance/#no-public-access
+
+score: 82/100 (2 violation(s))

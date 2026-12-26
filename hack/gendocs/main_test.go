@@ -44,6 +44,20 @@ func TestRewriteLinkArchitectureHTML(t *testing.T) {
 	}
 }
 
+// Images in docs/images/ are served by the site itself (site/hugo.toml
+// mounts the folder at /images/), so the README's demos show on the site
+// too, instead of linking to a github.com page about the file.
+func TestRewriteLinkDocsImage(t *testing.T) {
+	for _, tc := range []struct{ srcDir, dest, target, want string }{
+		{".", "", "docs/images/demo-files.svg", "images/demo-files.svg"},
+		{"docs", "getting-started/", "images/demo-files.svg", "../images/demo-files.svg"},
+	} {
+		if got := rewriteLink(tc.srcDir, tc.dest, tc.target); got != tc.want {
+			t.Errorf("rewriteLink(%q, %q, %q) = %q, want %q", tc.srcDir, tc.dest, tc.target, got, tc.want)
+		}
+	}
+}
+
 func TestStripBadges(t *testing.T) {
 	in := "\n[![CI](x)](y)\n[![Release](x)](y)\n\nxscan finds problems.\n"
 	got := stripBadges(in)

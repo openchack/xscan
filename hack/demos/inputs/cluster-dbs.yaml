@@ -1,0 +1,31 @@
+apiVersion: rds.aws.upbound.io/v1beta3
+kind: Instance
+metadata:
+  name: orders-db
+spec:
+  forProvider:
+    region: eu-central-1
+    engine: postgres
+    engineVersion: "16.4"
+    instanceClass: db.t4g.medium
+    allocatedStorage: 50
+    username: app
+    manageMasterUserPassword: true
+    storageEncrypted: true
+    publiclyAccessible: true
+---
+apiVersion: rds.aws.upbound.io/v1beta3
+kind: Instance
+metadata:
+  name: billing-db
+spec:
+  forProvider:
+    region: eu-central-1
+    engine: postgres
+    engineVersion: "16.4"
+    instanceClass: db.t4g.medium
+    allocatedStorage: 50
+    username: app
+    manageMasterUserPassword: true
+    storageEncrypted: true
+    publiclyAccessible: false

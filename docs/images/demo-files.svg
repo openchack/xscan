@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 758 548" width="758" height="548" role="img" aria-labelledby="t">
+<title id="t">xscan files: runs cat database.yaml; runs xscan files database.yaml; [high] aws/rds/Instance/encryption-at-rest-required (Instance orders-db): Instance &#34;orders-db&#34; has storageEncrypted set to false.; fix: https://xscan.openchack.com/recommendations/aws/rds-instance/#encryption-at-rest; [critical] aws/rds/Instance/no-public-access (Instance orders-db): Instance &#34;orders-db&#34; has publiclyAccessible set to true.; fix: https://xscan.openchack.com/recommendations/aws/rds-instance/#no-public-access; score: 82/100 (2 violation(s))</title>
+<style>
+text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace;font-size:13px;white-space:pre}
+.cursor{animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
+.a1{animation:k1 12.68s linear infinite}@keyframes k1{0%,4.337%{opacity:0}4.338%,96%{opacity:1}100%{opacity:0}}
+.a2{animation:k2 12.68s infinite}@keyframes k2{0%,6.309%{transform:translateX(0)}11.097%,100%{transform:translateX(132.6px)}}.a2{animation-timing-function:steps(17,end)}
+.a3{opacity:0;animation:k3 12.68s linear infinite}@keyframes k3{0%,4.337%{opacity:0}4.338%,15.829%{opacity:1}15.830%,100%{opacity:0}}
+.a4{animation:k4 12.68s linear infinite}@keyframes k4{0%,15.828%{opacity:0}15.829%,96%{opacity:1}100%{opacity:0}}
+.a5{animation:k5 12.68s linear infinite}@keyframes k5{0%,16.144%{opacity:0}16.145%,96%{opacity:1}100%{opacity:0}}
+.a6{animation:k6 12.68s linear infinite}@keyframes k6{0%,16.459%{opacity:0}16.460%,96%{opacity:1}100%{opacity:0}}
+.a7{animation:k7 12.68s linear infinite}@keyframes k7{0%,16.775%{opacity:0}16.776%,96%{opacity:1}100%{opacity:0}}
+.a8{animation:k8 12.68s linear infinite}@keyframes k8{0%,17.090%{opacity:0}17.091%,96%{opacity:1}100%{opacity:0}}
+.a9{animation:k9 12.68s linear infinite}@keyframes k9{0%,17.405%{opacity:0}17.406%,96%{opacity:1}100%{opacity:0}}
+.a10{animation:k10 12.68s linear infinite}@keyframes k10{0%,17.721%{opacity:0}17.722%,96%{opacity:1}100%{opacity:0}}
+.a11{animation:k11 12.68s linear infinite}@keyframes k11{0%,18.036%{opacity:0}18.037%,96%{opacity:1}100%{opacity:0}}
+.a12{animation:k12 12.68s linear infinite}@keyframes k12{0%,18.352%{opacity:0}18.353%,96%{opacity:1}100%{opacity:0}}
+.a13{animation:k13 12.68s linear infinite}@keyframes k13{0%,18.667%{opacity:0}18.668%,96%{opacity:1}100%{opacity:0}}
+.a14{animation:k14 12.68s linear infinite}@keyframes k14{0%,18.983%{opacity:0}18.984%,96%{opacity:1}100%{opacity:0}}
+.a15{animation:k15 12.68s linear infinite}@keyframes k15{0%,19.298%{opacity:0}19.299%,96%{opacity:1}100%{opacity:0}}
+.a16{animation:k16 12.68s linear infinite}@keyframes k16{0%,19.614%{opacity:0}19.615%,96%{opacity:1}100%{opacity:0}}
+.a17{animation:k17 12.68s linear infinite}@keyframes k17{0%,19.929%{opacity:0}19.930%,96%{opacity:1}100%{opacity:0}}
+.a18{animation:k18 12.68s linear infinite}@keyframes k18{0%,27.737%{opacity:0}27.738%,96%{opacity:1}100%{opacity:0}}
+.a19{animation:k19 12.68s infinite}@keyframes k19{0%,29.709%{transform:translateX(0)}36.751%,100%{transform:translateX(195.0px)}}.a19{animation-timing-function:steps(25,end)}
+.a20{opacity:0;animation:k20 12.68s linear infinite}@keyframes k20{0%,27.737%{opacity:0}27.738%,41.483%{opacity:1}41.484%,100%{opacity:0}}
+.a21{animation:k21 12.68s linear infinite}@keyframes k21{0%,41.482%{opacity:0}41.483%,96%{opacity:1}100%{opacity:0}}
+.a22{animation:k22 12.68s linear infinite}@keyframes k22{0%,41.797%{opacity:0}41.798%,96%{opacity:1}100%{opacity:0}}
+.a23{animation:k23 12.68s linear infinite}@keyframes k23{0%,42.113%{opacity:0}42.114%,96%{opacity:1}100%{opacity:0}}
+.a24{animation:k24 12.68s linear infinite}@keyframes k24{0%,42.428%{opacity:0}42.429%,96%{opacity:1}100%{opacity:0}}
+.a25{animation:k25 12.68s linear infinite}@keyframes k25{0%,42.743%{opacity:0}42.744%,96%{opacity:1}100%{opacity:0}}
+.a26{animation:k26 12.68s linear infinite}@keyframes k26{0%,48.737%{opacity:0}48.738%,96%{opacity:1}100%{opacity:0}}
+.a27{animation:k27 12.68s linear infinite}@keyframes k27{0%,43.059%{opacity:0}43.060%,96%{opacity:1}100%{opacity:0}}
+.a28{animation:k28 12.68s linear infinite}@keyframes k28{0%,43.374%{opacity:0}43.375%,96%{opacity:1}100%{opacity:0}}
+.a29{animation:k29 12.68s linear infinite}@keyframes k29{0%,43.690%{opacity:0}43.691%,96%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<rect width="758" height="548" rx="10" fill="#0B1A2E"/>
+<path d="M0 10a10 10 0 0 1 10-10h738a10 10 0 0 1 10 10v22H0z" fill="#13263F"/>
+<circle cx="20" cy="16" r="6" fill="#5A6B80"/>
+<circle cx="40" cy="16" r="6" fill="#5A6B80"/>
+<circle cx="60" cy="16" r="6" fill="#5A6B80"/>
+<text x="379" y="20" fill="#9FB4CC" font-size="12" text-anchor="middle">xscan files</text>
+<text class="a1" x="20.0" y="63.0" fill="#35D0BA" font-weight="700">$</text>
+<text class="a1" x="35.6" y="63.0" fill="#E6EEF6" textLength="132.6" lengthAdjust="spacingAndGlyphs">cat database.yaml</text>
+<g class="a3"><g class="a2"><rect x="35.6" y="50.0" width="148.2" height="20" fill="#0B1A2E"/><rect x="35.6" y="51.0" width="7.8" height="17" fill="#35D0BA" class="cursor"/></g></g>
+<text class="a4" x="20.0" y="83.0" fill="#E6EEF6" textLength="296.4" lengthAdjust="spacingAndGlyphs">apiVersion: rds.aws.upbound.io/v1beta3</text>
+<text class="a5" x="20.0" y="103.0" fill="#E6EEF6" textLength="109.2" lengthAdjust="spacingAndGlyphs">kind: Instance</text>
+<text class="a6" x="20.0" y="123.0" fill="#9FB4CC" textLength="70.2" lengthAdjust="spacingAndGlyphs">metadata:</text>
+<text class="a7" x="20.0" y="143.0" fill="#E6EEF6" textLength="132.6" lengthAdjust="spacingAndGlyphs">  name: orders-db</text>
+<text class="a8" x="20.0" y="163.0" fill="#9FB4CC" textLength="39.0" lengthAdjust="spacingAndGlyphs">spec:</text>
+<text class="a9" x="20.0" y="183.0" fill="#9FB4CC" textLength="109.2" lengthAdjust="spacingAndGlyphs">  forProvider:</text>
+<text class="a10" x="20.0" y="203.0" fill="#E6EEF6" textLength="187.2" lengthAdjust="spacingAndGlyphs">    region: eu-central-1</text>
+<text class="a11" x="20.0" y="223.0" fill="#E6EEF6" textLength="156.0" lengthAdjust="spacingAndGlyphs">    engine: postgres</text>
+<text class="a12" x="20.0" y="243.0" fill="#E6EEF6" textLength="195.0" lengthAdjust="spacingAndGlyphs">    engineVersion: &#34;16.4&#34;</text>
+<text class="a13" x="20.0" y="263.0" fill="#E6EEF6" textLength="249.6" lengthAdjust="spacingAndGlyphs">    instanceClass: db.t4g.medium</text>
+<text class="a14" x="20.0" y="283.0" fill="#E6EEF6" textLength="187.2" lengthAdjust="spacingAndGlyphs">    allocatedStorage: 50</text>
+<text class="a15" x="20.0" y="303.0" fill="#E6EEF6" textLength="132.6" lengthAdjust="spacingAndGlyphs">    username: app</text>
+<text class="a16" x="20.0" y="323.0" fill="#E6EEF6" textLength="218.4" lengthAdjust="spacingAndGlyphs"><tspan fill="#FF6B6B" font-weight="700">    publiclyAccessible: true</tspan></text>
+<text class="a17" x="20.0" y="343.0" fill="#E6EEF6" textLength="210.6" lengthAdjust="spacingAndGlyphs"><tspan fill="#FF6B6B" font-weight="700">    storageEncrypted: false</tspan></text>
+<text class="a18" x="20.0" y="363.0" fill="#35D0BA" font-weight="700">$</text>
+<text class="a18" x="35.6" y="363.0" fill="#E6EEF6" textLength="195.0" lengthAdjust="spacingAndGlyphs">xscan files database.yaml</text>
+<g class="a20"><g class="a19"><rect x="35.6" y="350.0" width="210.6" height="20" fill="#0B1A2E"/><rect x="35.6" y="351.0" width="7.8" height="17" fill="#35D0BA" class="cursor"/></g></g>
+<text class="a21" x="20.0" y="383.0" fill="#E6EEF6" textLength="639.6" lengthAdjust="spacingAndGlyphs"><tspan fill="#F4A259" font-weight="700">[high]</tspan> aws/rds/Instance/encryption-at-rest-required (Instance orders-db): Instance</text>
+<text class="a22" x="20.0" y="403.0" fill="#E6EEF6" textLength="374.4" lengthAdjust="spacingAndGlyphs">  &#34;orders-db&#34; has storageEncrypted set to false.</text>
+<text class="a23" x="20.0" y="423.0" fill="#E6EEF6" textLength="678.6" lengthAdjust="spacingAndGlyphs">  <tspan fill="#9FB4CC">fix: </tspan><tspan fill="#35D0BA" text-decoration="underline">https://xscan.openchack.com/recommendations/aws/rds-instance/#encryption-at-rest</tspan></text>
+<text class="a24" x="20.0" y="443.0" fill="#E6EEF6" textLength="709.8" lengthAdjust="spacingAndGlyphs"><tspan fill="#FF6B6B" font-weight="700">[critical]</tspan> aws/rds/Instance/no-public-access (Instance orders-db): Instance &#34;orders-db&#34; has</text>
+<text class="a25" x="20.0" y="463.0" fill="#E6EEF6" textLength="257.4" lengthAdjust="spacingAndGlyphs">  publiclyAccessible set to true.</text>
+<rect class="a26" x="14.0" y="467.0" width="675.0" height="22" rx="4" fill="#35D0BA" fill-opacity="0.16" stroke="#35D0BA" stroke-opacity="0.7"/>
+<text class="a27" x="20.0" y="483.0" fill="#E6EEF6" textLength="663.0" lengthAdjust="spacingAndGlyphs">  <tspan fill="#9FB4CC">fix: </tspan><tspan fill="#35D0BA" text-decoration="underline">https://xscan.openchack.com/recommendations/aws/rds-instance/#no-public-access</tspan></text>
+<text class="a28" x="20.0" y="503.0" fill="#E6EEF6" textLength="0.0" lengthAdjust="spacingAndGlyphs"></text>
+<text class="a29" x="20.0" y="523.0" fill="#E6EEF6" textLength="234.0" lengthAdjust="spacingAndGlyphs"><tspan font-weight="700">score: 82/100 (2 violation(s))</tspan></text>
+</svg>

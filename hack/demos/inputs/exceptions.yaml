@@ -1,0 +1,25 @@
+exceptions:
+  - ruleId: kubernetes/ClusterRoleBinding/no-cluster-admin-binding
+    name: cluster-admin
+    reason: Built-in Kubernetes binding for system:masters.
+    acknowledgedBy: platform-team
+  - ruleId: kubernetes/ClusterRoleBinding/no-cluster-admin-binding
+    name: "kubeadm:cluster-admins"
+    reason: Built-in kubeadm binding.
+    acknowledgedBy: platform-team
+  - ruleId: kubernetes/ClusterRole/no-wildcard-resources
+    name: "system:controller:horizontal-pod-autoscaler"
+    reason: Built-in Kubernetes controller role.
+    acknowledgedBy: platform-team
+  - ruleId: kubernetes/ClusterRole/no-wildcard-resources
+    name: "system:controller:resourcequota-controller"
+    reason: Built-in Kubernetes controller role.
+    acknowledgedBy: platform-team
+  - ruleId: kubernetes/ClusterRole/no-wildcard-resources
+    name: "system:controller:storage-version-migrator-controller"
+    reason: Built-in Kubernetes controller role.
+    acknowledgedBy: platform-team
+  - ruleId: kubernetes/ClusterRole/no-wildcard-verbs
+    name: "system:kubelet-api-admin"
+    reason: Built-in Kubernetes role.
+    acknowledgedBy: platform-team

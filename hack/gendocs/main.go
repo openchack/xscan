@@ -349,6 +349,12 @@ func rewriteLink(srcDir, destPath, target string) string {
 		return strings.Repeat("../", urlDepth(destPath)) + "architecture.html" + anchor
 	}
 
+	// docs/images/ is mounted at the site's /images/ (site/hugo.toml), so
+	// an image, such as a README demo, shows on the site too.
+	if rest, ok := strings.CutPrefix(resolved, "docs/images/"); ok {
+		return strings.Repeat("../", urlDepth(destPath)) + "images/" + rest + anchor
+	}
+
 	if resolved == "README.md" || resolved == "CONTRIBUTING.md" || strings.HasPrefix(resolved, "docs/") && strings.HasSuffix(resolved, ".md") {
 		return "/" + hugoPath(resolved) + anchor
 	}

@@ -1,0 +1,10 @@
+# title: xscan cluster
+$ kubectl get instances.rds.aws.upbound.io -o custom-columns=NAME:.metadata.name,PUBLIC:.spec.forProvider.publiclyAccessible
+NAME         PUBLIC
+billing-db   false
+orders-db    true
+$ xscan cluster --resource Instance
+[critical] aws/rds/Instance/no-public-access (Instance orders-db): Instance "orders-db" has publiclyAccessible set to true.
+  fix: https://xscan.openchack.com/recommendations/aws/rds-instance/#no-public-access
+
+score: 90/100 (1 violation(s))
