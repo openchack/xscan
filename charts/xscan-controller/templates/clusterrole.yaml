@@ -10,7 +10,7 @@ rules:
   #
   # One rule per kind any built-in rule (rules/*.yaml) could target — the
   # controller discovers at startup which of these are actually served by
-  # the cluster (see discoverWatchGVKs) and only watches those, but RBAC is
+  # the cluster (see cmd/xscan-controller/watcher.go) and only watches those, but RBAC is
   # static, so it must grant the full potential set up front regardless of
   # -apigroup-regex or which CRDs happen to be installed. If a new built-in
   # rule targets a kind not listed here, this must be updated too. Kinds

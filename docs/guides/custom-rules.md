@@ -81,3 +81,7 @@ The controller currently runs only the rules built into its image. Custom rules 
 - **Know the current limits.** A rule checks one field of one resource. It can't compare two resources, and it can't do numeric comparisons such as "at least 3 replicas". See [Known limitations](../limitations.md).
 
 If your rule would help other people, consider [contributing it](../contributing/rules.md).
+
+## Custom rules in the cluster
+
+The in-cluster controller runs the same rule files, from labelled ConfigMaps in its namespace, in addition to its built-in rules. It picks up changes without a restart. Each ConfigMap key names its rule: `acme.Pod.require-team-label.yaml` holds `acme/Pod/require-team-label`. See [Custom rules](deploy-to-cluster.md#custom-rules) in the Deploy to Cluster guide.

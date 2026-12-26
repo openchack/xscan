@@ -73,7 +73,7 @@ Write the failing test/integration-test first for any non-trivial change, confir
 
 ## A trap worth knowing: RBAC must stay in sync with rules
 
-The Helm chart's `ClusterRole` (`charts/xscan-controller/templates/clusterrole.yaml`) is statically scoped to exactly the kinds the built-in rules target. If a rule is added for a kind the chart doesn't already grant `get/list/watch` on, the Controller **silently skips it** at startup (a log line, not a crash) rather than failing loudly — see [limitations](../limitations.md). Adding a rule for a genuinely new kind means updating `clusterrole.yaml` too.
+The Helm chart's `ClusterRole` (`charts/xscan-controller/templates/clusterrole.yaml`) is statically scoped to exactly the kinds the built-in rules target. If a rule is added for a kind the chart doesn't already grant `get/list/watch` on, the Controller **skips that kind** (checked up front with a `SelfSubjectAccessReview`, see `access.go`) and reports the rule in `/violations`' `ruleErrors` rather than failing loudly. Adding a built-in rule for a genuinely new kind means updating `clusterrole.yaml` too. Users' custom rules get extra kinds through the `rules.extraWatchPermissions` value instead.
 
 ## Building the image
 

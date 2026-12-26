@@ -50,10 +50,13 @@ Exit codes are the pipeline-facing contract: `0` clean, `1` gated failure, `2` u
 Unlike the CLI, this doesn't run once — it's a `controller-runtime` manager that reacts to Kubernetes watch events for the lifetime of the process.
 
 **Startup** (`main.go`):
-1. Load rules (same `xscan.LoadRules(xscan.DefaultRules())` as the CLI).
-2. `discoverWatchGVKs` (`discover.go`) — derive every (apiGroup, kind) pair any loaded rule targets, optionally narrowed by `-apigroup-regex`, and resolve each to a concrete served version via the cluster's `RESTMapper`. A candidate whose CRD isn't installed is skipped with a log line, not a startup failure — not every rule's target kind exists in every cluster.
-3. Register one controller per resolved GVK, all sharing the same `Reconciler` logic and the same `Store`.
-4. Start the manager: the watch loop, the `/healthz`+`/readyz` endpoints, and the report server (`/violations` JSON + `/` serving the embedded web UI) all run for as long as the process does.
+1. Load the built-in rules (same `xscan.LoadRules(xscan.DefaultRules())` as the CLI), unless `-no-builtin-rules` is set.
+2. `rulePlanner.Refresh` (`planner.go`) merges them with any custom rules (`RuleStore`, `rules.go`) and hands the result to `Watcher.Apply` (`watcher.go`). That derives every (apiGroup, kind) pair any rule targets, optionally narrowed by `-apigroup-regex`, and resolves each to a concrete served version via the cluster's `RESTMapper` (`internal/discover`). A candidate whose CRD isn't installed is skipped with a log line, not a startup failure — not every rule's target kind exists in every cluster. A kind the controller may not list and watch (checked with a `SelfSubjectAccessReview`, `access.go`) is skipped and reported too: a watch without RBAC never syncs, and controller-runtime then stops the whole manager.
+3. `Watcher.Apply` registers one controller per resolved GVK, all sharing the same `Reconciler` logic, the same `Store` and the same `RuleSet`, which each reconcile reads afresh.
+4. If `-rules-configmap-selector` is set, register `RulesReconciler` (`rules_reconciler.go`) for rules ConfigMaps in `-rules-namespace`.
+5. Start the manager: the watch loop, the `/healthz`+`/readyz` endpoints, and the report server (`/violations` JSON + `/` serving the embedded web UI) all run for as long as the process does.
+
+**When a rules ConfigMap changes**: `RulesReconciler` parses each data key (`ruleIDFromConfigMapKey` maps `acme.Pod.x.yaml` to `acme/Pod/x`; `xscan.ParseRule` validates against the schema) into the `RuleStore`, and if the ConfigMap's data actually changed, calls `rulePlanner.Refresh` again. `Watcher.Apply` then swaps in the new `RuleSet`, starts controllers for newly needed kinds on the running manager, and sends a `GenericEvent` for every cached object of the kinds already watched (each controller also watches a `source.Channel`), so every result is recomputed against the new rules. A kind no rule needs any more stays watched — controller-runtime can't remove a controller from a running manager — and its objects simply evaluate against no rules. Invalid keys, duplicate IDs (`xscan.MergeRules`, first wins), unpermitted and unserved kinds become `RuleProblem`s in `RuleStatus`, served as `ruleErrors` and counted in `xscan.rules.errors`.
 
 **Per-event** (`reconciler.go`, `Reconciler.Reconcile`):
 1. `NamespaceRegex`/`NamespaceLabelSelector` filters (if configured) — the label selector costs an extra `Get` on the `Namespace` object.

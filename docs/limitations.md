@@ -23,9 +23,10 @@ xscan is in early alpha. Read this page before relying on it: these are the thin
 - **Run one replica.** There's no leader election, and each replica keeps its own report in memory. Two replicas behind one Service give inconsistent results.
 - **Reports, never blocks.** The controller tells you about insecure resources after they exist. It isn't an admission webhook and can't reject them. Pair it with a `ValidatingAdmissionPolicy` or admission controller if you need enforcement.
 - **No history.** A finding that's fixed disappears from the report. Export metrics if you need trends.
-- **New CRDs need a restart.** The controller decides what to watch at startup. After installing a new Crossplane provider, restart the controller so it watches the new resource kinds.
+- **New CRDs need a restart.** The controller decides what to watch at startup, and again whenever a rules ConfigMap changes. After installing a new Crossplane provider, restart the controller so it watches the new resource kinds.
+- **A kind stays watched until a restart.** If you delete the last custom rule for a kind, the controller clears that rule's findings but keeps watching the kind until it restarts.
 - **No authentication on the dashboard or API.** Anyone who can reach the Service can read every finding. Keep it inside the cluster network, or put an authenticating proxy in front.
-- **Built-in rules only.** The controller can't load custom rules yet.
+- **Custom rules must live in the controller's namespace.** Whoever can write ConfigMaps there decides what is checked.
 - **Exceptions must live in the controller's namespace.** Teams need write access to that namespace to add exceptions there.
 - **Metrics are sent without TLS.** Use a collector on the same trusted network.
 

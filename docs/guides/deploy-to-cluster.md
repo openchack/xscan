@@ -38,7 +38,7 @@ kubectl -n xscan get pods
 kubectl -n xscan logs deploy/xscan-xscan-controller
 ```
 
-When it starts, the controller finds out which resource kinds your cluster has and watches only the ones a rule applies to. If your cluster has none of them at all, it stops with an error rather than running and doing nothing.
+When it starts, the controller finds out which resource kinds your cluster has and watches only the ones a rule applies to. It does this again whenever your [custom rules](#custom-rules) change.
 
 ## Open the dashboard
 
@@ -81,6 +81,93 @@ If you set both namespace filters, a namespace must match both.
 
 Teams can mark a finding as accepted by applying a labelled ConfigMap in the `xscan` namespace. No Helm change is needed. The finding stays visible in the dashboard, marked as acknowledged, but no longer lowers the score. See [Accepting risk with exceptions](exceptions.md).
 
+## Custom rules
+
+The controller runs the built-in rules, plus any rules you add in ConfigMaps. A rule in a ConfigMap is the same YAML as a rule file for the CLI (see [Writing your own rules](custom-rules.md)). Put it in a ConfigMap in the controller's namespace, labelled `xscan.openchack.com/rules=true`:
+
+```yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: acme-rules
+  namespace: xscan
+  labels:
+    xscan.openchack.com/rules: "true"
+data:
+  # The key is the rule ID with "." in place of "/", plus ".yaml".
+  # This key holds the rule acme/Pod/require-team-label.
+  acme.Pod.require-team-label.yaml: |
+    title: Pods must carry a team label
+    severity: low
+    resourceSelectors:
+      - apiGroup: ""
+        version: v1
+        kind: Pod
+    check:
+      path: metadata.labels.team
+      operator: notExists
+    remediation:
+      message: Add a "team" label so the owning team can be found.
+```
+
+```sh
+kubectl apply -f acme-rules.yaml
+```
+
+The controller picks it up within seconds, with no restart or Helm change. It checks every Pod against the new rule straight away.
+
+- **One rule per key.** A ConfigMap can hold several rules, and you can have several ConfigMaps. The key names the rule: `acme.Pod.require-team-label.yaml` holds `acme/Pod/require-team-label`. Because the key spells the ID with dots, the parts of a rule ID can't contain dots themselves.
+- **Rules are added, never replaced.** A rule whose ID is already in use, by a built-in rule or by another ConfigMap, is ignored and reported. The first definition stays: built-in rules come first, then ConfigMaps in `namespace/name` order. Give your rules a prefix of your own, such as `acme/`.
+- **A broken rule doesn't stop the others.** A key that isn't a valid rule is skipped and reported, and the other rules keep running. Each rule is checked against the [rule schema](../reference/rule-schema.md), and its regular expressions must compile.
+- **Changes take effect while the controller runs.** Editing, adding or deleting a ConfigMap updates the findings. Deleting a rule clears the findings it made.
+- **Whoever can write ConfigMaps in the controller's namespace decides what is checked.** Grant that access deliberately.
+
+### Where problems show up
+
+A rule the controller can't run appears in three places:
+
+- a banner at the top of the dashboard;
+- `ruleErrors` in [`/violations`](../reference/controller.md#get-violations);
+- the `xscan.rules.errors` metric, if you've set up [metrics](#metrics-and-alerting).
+
+The controller also logs each one, naming the ConfigMap, the key and the reason:
+
+```sh
+kubectl -n xscan logs deploy/xscan-xscan-controller | grep "custom rule problem"
+```
+
+### Rules for other kinds of resource
+
+The chart lets the controller read only the kinds that the built-in rules check. If your rule checks another kind, such as Deployments, grant read access with `rules.extraWatchPermissions`:
+
+```yaml
+# values.yaml
+rules:
+  extraWatchPermissions:
+    - apiGroups: ["apps"]
+      resources: ["deployments"]
+```
+
+```sh
+helm upgrade xscan oci://ghcr.io/openchack/charts/xscan-controller --version 0.1.0-alpha.4 \
+  -n xscan --reuse-values -f values.yaml
+```
+
+Without that permission, the controller doesn't watch the kind and reports the rule as a problem. It starts watching the kind the next time a rules ConfigMap changes or the controller restarts.
+
+### Only your own rules
+
+To turn off the built-in rules and run only the rules in your ConfigMaps:
+
+```sh
+helm upgrade xscan oci://ghcr.io/openchack/charts/xscan-controller --version 0.1.0-alpha.4 \
+  -n xscan --reuse-values --set rules.builtin=false
+```
+
+If no rules are left at all, the controller keeps running and logs a warning. It has nothing to check until you add a rules ConfigMap.
+
+To turn custom rules off, set `rules.configMapSelector` to `""`.
+
 ## Metrics and alerting
 
 Metrics are **off by default**. To turn them on, point the controller at an OpenTelemetry collector that you run:
@@ -96,6 +183,6 @@ The controller then exports the current score, finding counts by severity, and e
 
 - **Run a single replica.** Each replica keeps its own report in memory, so more than one gives inconsistent results.
 - **Findings are not kept as history.** A fixed problem simply disappears from the report. Export metrics if you need trends over time.
-- **Restart after installing new CRDs.** The controller decides what to watch when it starts, so restart it after installing a Crossplane provider that it should cover.
+- **Restart after installing new CRDs.** The controller decides what to watch when it starts and when your custom rules change. After installing a Crossplane provider that it should cover, restart it.
 
 More detail is on [Known limitations](../limitations.md).
