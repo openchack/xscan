@@ -69,6 +69,12 @@ jobs:
           image: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}:${{ steps.version.outputs.version }}
           format: spdx-json
           output-file: ${{ matrix.image }}-sbom.spdx.json
+          # The SBOM is attached to the image as a signed attestation below,
+          # not to the GitHub release: uploading it there needs
+          # contents: write, which this job doesn't have. v0.24 started
+          # uploading by default, and failed alpha.6's controller job once
+          # GoReleaser had created the release.
+          upload-release-assets: false
 
       - uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
 
