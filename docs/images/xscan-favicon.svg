@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="128" height="128" role="img" aria-label="xscan">
   <title>xscan</title>
-  <style>.f{stroke:#183D54}@media (prefers-color-scheme:dark){.f{stroke:#E6EEF6}}</style>
+  <style>.f{stroke:#13263F}@media (prefers-color-scheme:dark){.f{stroke:#E6EEF6}}</style>
   <defs>
     <mask id="fgap" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
       <rect width="64" height="64" fill="#fff"/>
