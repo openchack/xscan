@@ -14,6 +14,58 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Works out which kinds of files a pull request changes, so the jobs
+  # below can skip work that can't be affected. Pushes to main, and
+  # anything this can't classify, run everything. Each job that may be
+  # skipped says why in its `if:`. A skipped job still counts as passed,
+  # and "CI passed" at the bottom is the one check the ruleset requires.
+  changes:
+    name: what changed
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.classify.outputs.code }}
+      chart: ${{ steps.classify.outputs.chart }}
+    steps:
+      - id: classify
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            echo "chart=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Old and new names, so a file moved out of code counts as code.
+          files="$(gh api --paginate "repos/$REPO/pulls/$PR/files" \
+            --jq '.[] | .filename, (.previous_filename // empty)')"
+          echo "$files"
+          code=false
+          chart=false
+          # The API lists at most 3000 files; past that, run everything.
+          if [ "$(printf '%s\n' "$files" | wc -l)" -ge 3000 ]; then
+            code=true
+            chart=true
+          fi
+          while IFS= read -r f; do
+            case "$f" in
+              "") ;;
+              charts/*) chart=true ;;
+              # Docs only. The Go tests read some docs, so "build, vet,
+              # test" always runs; nothing else here reads these.
+              docs/* | site/* | *.md | LICENSE | .github/ISSUE_TEMPLATE/*) ;;
+              *) code=true ;;
+            esac
+          done <<< "$files"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "chart=$chart" >> "$GITHUB_OUTPUT"
+          echo "code=$code chart=$chart"
+
   test:
     name: build, vet, test
     runs-on: ubuntu-latest
@@ -41,8 +93,23 @@ jobs:
       - run: go test -count=1 -v ./...
       - run: go tool govulncheck ./...
 
-      - name: gosec (SAST)
-        run: make sast
+  # gosec builds itself with `go run`. Its own setup-go cache key (go.sum
+  # plus the Makefile, which pins its version) keeps that build cached:
+  # jobs sharing a key save only the first job's cache.
+  gosec:
+    name: gosec (SAST)
+    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.sum
+            Makefile
+      - run: make sast
 
   # Publishes the total test coverage as a shields.io endpoint badge: writes
   # coverage.json to a dedicated orphan "badges" branch (never merged into
@@ -97,6 +164,8 @@ jobs:
   helm-lint:
     name: helm lint
     runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.chart == 'true' || needs.changes.outputs.code == 'true'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
@@ -105,16 +174,24 @@ jobs:
   golangci-lint:
     name: golangci-lint
     runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+          # Its own cache key, like gosec's, so the golangci-lint build stays cached.
+          cache-dependency-path: |
+            go.sum
+            .golangci.yml
       - run: make lint-go
 
   dogfood:
     name: scan our own Helm chart with xscan
     runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.chart == 'true' || needs.changes.outputs.code == 'true'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -151,6 +228,8 @@ jobs:
   image-build:
     name: build container images
     runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     strategy:
       matrix:
         image: [xscan, xscan-controller]
@@ -175,7 +254,10 @@ jobs:
   integration:
     name: kind integration + helm smoke test
     runs-on: ubuntu-latest
-    needs: test
+    # Runs alongside "build, vet, test" rather than after it: it's the
+    # longest job, and waiting for the unit tests first only delays it.
+    needs: changes
+    if: needs.changes.outputs.chart == 'true' || needs.changes.outputs.code == 'true'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -223,3 +305,32 @@ jobs:
       - name: helm uninstall
         if: always()
         run: helm uninstall xscan || true
+
+  # The one check the "Protect main" ruleset requires. Passes when every
+  # job above passed or was skipped as not needed, so a new or renamed job
+  # needs no ruleset change: add it to `needs`.
+  ci-passed:
+    name: CI passed
+    runs-on: ubuntu-latest
+    if: always()
+    needs:
+      - changes
+      - test
+      - gosec
+      - helm-lint
+      - golangci-lint
+      - dogfood
+      - secret-scan
+      - image-build
+      - integration
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for r in $RESULTS; do
+            case "$r" in
+              success | skipped) ;;
+              *) echo "a required job ended with: $r"; exit 1 ;;
+            esac
+          done
