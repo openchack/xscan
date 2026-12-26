@@ -7,7 +7,7 @@ Running xscan on every pull request catches insecure resources before anyone mer
 ## Before you start
 
 - **Choose a threshold.** By default, any finding fails the job. Most teams start with `--fail-on-severity high` (or `critical` on an existing codebase) and tighten it later. See [Decide what should fail](../getting-started.md#4-decide-what-should-fail).
-- **Pin a version.** Use an exact image tag (for example `0.1.0-alpha.5`) so a new release can't change your results unexpectedly. Available versions are on the [releases page](https://github.com/openchack/xscan/releases).
+- **Pin a version.** Use an exact image tag (for example `0.1.0-alpha.6`) so a new release can't change your results unexpectedly. Available versions are on the [releases page](https://github.com/openchack/xscan/releases).
 - **Render templates first.** xscan reads plain YAML. If your manifests come from Helm, Kustomize, or a Crossplane Composition, render them first and pipe the output in with `-`, for example `helm template ... | xscan files -`, or write them to files in an earlier step.
 
 In the examples below, replace `manifests/` with the directory holding your YAML.
@@ -41,7 +41,7 @@ jobs:
       - name: Scan manifests
         run: |
           docker run --rm -v "$PWD:/workspace" -w /workspace \
-            ghcr.io/openchack/xscan:0.1.0-alpha.5 \
+            ghcr.io/openchack/xscan:0.1.0-alpha.6 \
             files --fail-on-severity high manifests/
 ```
 
@@ -56,7 +56,7 @@ xscan:
   stage: test
   image: golang:1.26
   script:
-    - go install github.com/openchack/xscan/cmd/xscan@v0.1.0-alpha.5
+    - go install github.com/openchack/xscan/cmd/xscan@v0.1.0-alpha.6
     - xscan files --fail-on-severity high manifests/
 ```
 
@@ -69,7 +69,7 @@ stage('xscan') {
   steps {
     sh '''
       docker run --rm -v "$WORKSPACE:/workspace" -w /workspace \
-        ghcr.io/openchack/xscan:0.1.0-alpha.5 \
+        ghcr.io/openchack/xscan:0.1.0-alpha.6 \
         files --fail-on-severity high manifests/
     '''
   }
