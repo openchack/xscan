@@ -1,0 +1,12 @@
+{{- /*
+  Overrides the theme's title partial. The home page's own title is just
+  "xscan" (the README's heading), which the theme rendered as
+  "xscan • xscan": a wasted search-result headline. The home page uses
+  params.HomeTitle instead, saying what xscan is; every other page keeps
+  "Page • xscan".
+*/ -}}
+{{- if and .IsHome .Site.Params.HomeTitle -}}
+  {{- .Site.Params.HomeTitle -}}
+{{- else -}}
+  {{- with partial "docs/title" . }}{{ . }} • {{ end }}{{ .Site.Title -}}
+{{- end -}}
