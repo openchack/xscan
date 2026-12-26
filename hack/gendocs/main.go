@@ -20,6 +20,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/openchack/xscan"
@@ -155,8 +156,27 @@ func run() error {
 	catalogBody := ruleCatalog(rules)
 	catalogDescription := fmt.Sprintf("All %d xscan security rules for Crossplane on AWS, Azure and GCP, and for Kubernetes, Helm and Vault, with severity and what each checks.", len(rules))
 	catalog := fmt.Sprintf("---\ntitle: %q\nweight: %d\ndescription: %q\n---\n\n%s", "Rule catalog", weight["reference/rules/"], catalogDescription, catalogBody)
-	if err := os.WriteFile(filepath.Join(content, "reference", "rules.md"), []byte(catalog), 0o600); err != nil { // #nosec G703 -- fixed path under site/content
+	// The catalog is the /reference/rules/ section; each rule is a page in
+	// it (hidden from the sidebar, 49 entries would swamp it).
+	rulesDir := filepath.Join(content, "reference", "rules")
+	if err := os.MkdirAll(rulesDir, 0o750); err != nil {
 		return err
+	}
+	if err := os.WriteFile(filepath.Join(rulesDir, "_index.md"), []byte(catalog), 0o600); err != nil { // #nosec G703 -- fixed path under site/content
+		return err
+	}
+	for _, r := range rules {
+		var examples []featureExample
+		if data, err := os.ReadFile(filepath.Join("features", "rules", r.ID+".feature")); err == nil { // #nosec G304 -- path built from a built-in rule ID
+			examples = parseFeatureExamples(string(data))
+		}
+		page := filepath.Join(rulesDir, filepath.FromSlash(strings.ToLower(r.ID))+".md")
+		if err := os.MkdirAll(filepath.Dir(page), 0o750); err != nil {
+			return err
+		}
+		if err := os.WriteFile(page, []byte(rulePage(r, examples)), 0o600); err != nil { // #nosec G703 -- path built from a built-in rule ID, under site/content
+			return err
+		}
 	}
 
 	// The live demo: web/index.html itself (so the docs site always runs the
@@ -392,7 +412,7 @@ func ruleCatalog(rules []*xscan.Rule) string {
 
 	var b strings.Builder
 	fmt.Fprintf(&b, "Every check xscan runs, built into both the CLI and the Controller. %d rules across %d providers.\n\n", len(rules), len(groups))
-	b.WriteString("This page is generated from the [`rules/`](" + repoURL + "/tree/main/rules) directory on every docs build, so it always matches what xscan ships. Click a rule ID to see its full definition, including the exact field it checks and how to fix it.\n\n")
+	b.WriteString("This page is generated from the [`rules/`](" + repoURL + "/tree/main/rules) directory on every docs build, so it always matches what xscan ships. Click a rule ID for its page: the exact field it checks, a tested failing and passing example, and how to fix it.\n\n")
 	b.WriteString("Severity is the impact if the issue is exploited: `critical`, `high`, `medium`, `low` or `info`. Use it with `--fail-on-severity` to choose what blocks a pipeline.\n")
 
 	for _, g := range names {
@@ -400,8 +420,8 @@ func ruleCatalog(rules []*xscan.Rule) string {
 		sort.Slice(rs, func(i, j int) bool { return rs[i].ID < rs[j].ID })
 		fmt.Fprintf(&b, "\n## %s\n\n| Rule | Severity | What it checks |\n|---|---|---|\n", displayName(g))
 		for _, r := range rs {
-			fmt.Fprintf(&b, "| [`%s`](%s/blob/main/rules/%s.yaml) | %s | %s |\n",
-				r.ID, repoURL, r.ID, r.Severity, tableCell(r.Title))
+			fmt.Fprintf(&b, "| [`%s`](%s) | %s | %s |\n",
+				r.ID, ruleURL(r.ID), r.Severity, tableCell(r.Title))
 		}
 	}
 	return b.String()
@@ -500,4 +520,210 @@ func truncateDescription(s string) string {
 // a page body, so it isn't carried into the generated page.
 func stripDescriptionComment(body string) string {
 	return descriptionCommentRe.ReplaceAllString(body, "")
+}
+
+// featureExample is one scenario from a rule's feature file
+// (features/rules/<id>.feature): a manifest and how many violations the
+// rule must report for it. The tests prove these, so they make examples
+// that can't be wrong.
+type featureExample struct {
+	Name       string
+	YAML       string
+	Violations int
+}
+
+var reportRe = regexp.MustCompile(`should report (\d+) violations?`)
+
+// parseFeatureExamples reads the scenarios of a rule's feature file. Each
+// docstring loses the indentation of its opening """, keeping the YAML's.
+func parseFeatureExamples(data string) []featureExample {
+	var (
+		examples []featureExample
+		current  *featureExample
+		inDoc    bool
+		indent   string
+		doc      []string
+	)
+	flush := func() {
+		if current != nil && current.YAML != "" && current.Violations >= 0 {
+			examples = append(examples, *current)
+		}
+	}
+	for _, line := range strings.Split(data, "\n") {
+		trimmed := strings.TrimSpace(line)
+		switch {
+		case trimmed == `"""`:
+			if !inDoc {
+				inDoc, doc = true, nil
+				indent = line[:len(line)-len(strings.TrimLeft(line, " \t"))]
+			} else {
+				inDoc = false
+				if current != nil {
+					current.YAML = strings.Join(doc, "\n") + "\n"
+				}
+			}
+		case inDoc:
+			doc = append(doc, strings.TrimPrefix(line, indent))
+		case strings.HasPrefix(trimmed, "Scenario:"):
+			flush()
+			current = &featureExample{Name: strings.TrimSpace(strings.TrimPrefix(trimmed, "Scenario:")), Violations: -1}
+		default:
+			if m := reportRe.FindStringSubmatch(trimmed); m != nil && current != nil {
+				if n, err := strconv.Atoi(m[1]); err == nil {
+					current.Violations = n
+				}
+			}
+		}
+	}
+	flush()
+	return examples
+}
+
+// ruleURL is a rule's page path on the docs site.
+func ruleURL(id string) string {
+	return strings.TrimPrefix(xscan.RuleDocsURL(id), xscan.DocsSiteURL)
+}
+
+// describeCondition says in words when a check (or a "when" guard) matches.
+func describeCondition(operator string, value interface{}) string {
+	switch operator {
+	case "equals":
+		return "equals " + codeValue(value)
+	case "notEquals":
+		return "is anything other than " + codeValue(value)
+	case "in":
+		return "is one of " + codeValue(value)
+	case "notIn":
+		return "is not one of " + codeValue(value)
+	case "exists":
+		return "is set"
+	case "notExists":
+		return "is not set"
+	case "matches":
+		return "matches the pattern " + codeValue(value)
+	case "notMatches":
+		return "doesn't match the pattern " + codeValue(value)
+	}
+	return operator + " " + codeValue(value)
+}
+
+// codeValue renders a check value as inline code: one value, or a
+// comma-separated list.
+func codeValue(value interface{}) string {
+	if list, ok := value.([]interface{}); ok {
+		parts := make([]string, len(list))
+		for i, v := range list {
+			parts[i] = "`" + fmt.Sprint(v) + "`"
+		}
+		return strings.Join(parts, ", ")
+	}
+	return "`" + fmt.Sprint(value) + "`"
+}
+
+// siteLink turns a link into this docs site into a site path, so it works
+// in local previews too; any other link is returned as it is.
+func siteLink(link string) string {
+	if rest, ok := strings.CutPrefix(link, xscan.DocsSiteURL); ok {
+		return rest
+	}
+	return link
+}
+
+// rulePage renders a rule's documentation page: what it checks and why,
+// a tested failing and passing example (with the exact output xscan prints
+// for the failing one), how to fix it, and how to gate on it or accept it.
+func rulePage(r *xscan.Rule, examples []featureExample) string {
+	title := oneLine(r.Title)
+	description := truncateDescription(oneLine(r.Description))
+	if description == "" {
+		description = title
+	}
+
+	var b strings.Builder
+	fmt.Fprintf(&b, "---\ntitle: %q\ndescription: %q\nbookHidden: true\n---\n\n", title, description)
+
+	fmt.Fprintf(&b, "`%s` · **Severity:** %s", r.ID, r.Severity)
+	if r.Likelihood != "" {
+		fmt.Fprintf(&b, " · **Likelihood:** %s", r.Likelihood)
+	}
+	if r.Category != "" {
+		fmt.Fprintf(&b, " · **Category:** %s", r.Category)
+	}
+	b.WriteString("\n\n")
+	if d := oneLine(r.Description); d != "" {
+		b.WriteString(d + "\n\n")
+	}
+
+	b.WriteString("## What it checks\n\n| | |\n|---|---|\n")
+	for _, sel := range r.ResourceSelectors {
+		group := sel.ApiGroup
+		if group == "" {
+			group = "core"
+		}
+		where := ""
+		if sel.BasePath != "" {
+			where = fmt.Sprintf(", the manifest inside `%s`", sel.BasePath)
+		}
+		fmt.Fprintf(&b, "| Applies to | `%s` (`%s`)%s |\n", sel.Kind, group, tableCell(where))
+		for _, w := range sel.When {
+			fmt.Fprintf(&b, "| Only when | `%s` %s |\n", w.Path, tableCell(describeCondition(w.Operator, w.Value)))
+		}
+	}
+	fmt.Fprintf(&b, "| Field | `%s` |\n", r.Check.Path)
+	fmt.Fprintf(&b, "| Finding when the field | %s |\n\n", tableCell(describeCondition(r.Check.Operator, r.Check.Value)))
+
+	var fails, passes *featureExample
+	for i := range examples {
+		e := &examples[i]
+		if e.Violations > 0 && fails == nil {
+			fails = e
+		}
+		if e.Violations == 0 && passes == nil {
+			passes = e
+		}
+	}
+	if fails != nil {
+		fmt.Fprintf(&b, "## Example that fails\n\n%s:\n\n```yaml\n%s```\n\n", fails.Name, fails.YAML)
+		if lines := exampleFindings(r, fails.YAML); len(lines) > 0 {
+			fmt.Fprintf(&b, "xscan reports:\n\n```\n%s\n```\n\n", strings.Join(lines, "\n"))
+		}
+	}
+	if passes != nil {
+		fmt.Fprintf(&b, "## Example that passes\n\n%s:\n\n```yaml\n%s```\n\n", passes.Name, passes.YAML)
+	}
+
+	if len(r.Remediation.Links) > 0 {
+		b.WriteString("## How to fix\n\n")
+		for _, link := range r.Remediation.Links {
+			fmt.Fprintf(&b, "- [%s](%s)\n", strings.TrimPrefix(strings.TrimPrefix(link, "https://"), "http://"), siteLink(link))
+		}
+		b.WriteString("\n")
+	}
+
+	fmt.Fprintf(&b, "## Use it\n\nFail a pipeline on this rule and anything at least as severe:\n\n```sh\nxscan --fail-on-severity %s manifests/\n```\n\n", r.Severity)
+	fmt.Fprintf(&b, "If one resource is a reviewed, accepted risk, add an [exception](/guides/exceptions/) for it rather than lowering the threshold:\n\n```yaml\nexceptions:\n  - ruleId: %s\n    name: <resource name>\n    reason: <why this is accepted>\n```\n\n", r.ID)
+	fmt.Fprintf(&b, "Source: [rule definition](%s/blob/main/rules/%s.yaml) · [tests](%s/blob/main/features/rules/%s.feature)\n", repoURL, r.ID, repoURL, r.ID)
+	return b.String()
+}
+
+// exampleFindings is what the CLI prints for yaml under this rule alone.
+func exampleFindings(r *xscan.Rule, yaml string) []string {
+	resources, err := xscan.ParseResources([]byte(yaml))
+	if err != nil {
+		return nil
+	}
+	var lines []string
+	for _, res := range resources {
+		ref := xscan.ResourceRefOf(res)
+		for _, v := range xscan.Evaluate(r, res) {
+			v.Resource = &ref
+			lines = append(lines, v.Summary())
+		}
+	}
+	return lines
+}
+
+// oneLine collapses the folded-YAML line breaks in rule text.
+func oneLine(s string) string {
+	return strings.Join(strings.Fields(s), " ")
 }

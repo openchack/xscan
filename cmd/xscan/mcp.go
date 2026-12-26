@@ -99,6 +99,7 @@ type explainRuleOutput struct {
 	Check       ruleCheck       `json:"check" jsonschema:"the condition that, when it matches, is a finding"`
 	Remediation ruleRemediation `json:"remediation"`
 	SourceURL   string          `json:"sourceUrl"`
+	DocsURL     string          `json:"docsUrl" jsonschema:"the rule's documentation page, with tested failing and passing examples"`
 }
 
 // runMCP serves the MCP tools over stdio until the client disconnects.
@@ -236,6 +237,7 @@ func newMCPServer(rules []*xscan.Rule, exceptions []xscan.Exception) *mcp.Server
 			Check:       ruleCheck{Path: r.Check.Path, Operator: r.Check.Operator, Value: r.Check.Value},
 			Remediation: ruleRemediation{Message: r.Remediation.Message, Links: r.Remediation.Links},
 			SourceURL:   ruleSourceURL(r.ID),
+			DocsURL:     xscan.RuleDocsURL(r.ID),
 		}, nil
 	})
 

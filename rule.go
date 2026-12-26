@@ -113,3 +113,13 @@ func LoadRules(fsys fs.FS) ([]*Rule, error) {
 	}
 	return rules, nil
 }
+
+// DocsSiteURL is where xscan's documentation is published.
+const DocsSiteURL = "https://xscan.openchack.com"
+
+// RuleDocsURL is the documentation page for the rule with this ID, e.g.
+// https://xscan.openchack.com/reference/rules/aws/s3/bucket/no-public-acl/.
+// The path is lowercased because the docs site (Hugo) lowercases URLs.
+func RuleDocsURL(id string) string {
+	return DocsSiteURL + "/reference/rules/" + strings.ToLower(id) + "/"
+}

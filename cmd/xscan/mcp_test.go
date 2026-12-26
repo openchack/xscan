@@ -222,6 +222,9 @@ func TestMCPExplainRule(t *testing.T) {
 	if out.Title == "" || out.Description == "" || out.Check.Path != "spec.forProvider.acl" || len(out.Remediation.Links) == 0 {
 		t.Errorf("incomplete explanation: %+v", out)
 	}
+	if out.DocsURL != "https://xscan.openchack.com/reference/rules/aws/s3/bucket/no-public-acl/" {
+		t.Errorf("docsUrl = %q", out.DocsURL)
+	}
 	if !strings.HasSuffix(out.SourceURL, "/rules/aws/s3/Bucket/no-public-acl.yaml") {
 		t.Errorf("sourceUrl = %q", out.SourceURL)
 	}

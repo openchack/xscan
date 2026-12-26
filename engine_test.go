@@ -92,3 +92,14 @@ func TestSeverityMeetsThreshold(t *testing.T) {
 		}
 	}
 }
+
+func TestViolationSummary(t *testing.T) {
+	v := Violation{RuleID: "aws/s3/Bucket/no-public-acl", Severity: "high", Message: "Bucket is public."}
+	if got := v.Summary(); got != "[high] aws/s3/Bucket/no-public-acl: Bucket is public." {
+		t.Errorf("without resource: %q", got)
+	}
+	v.Resource = &ResourceRef{Kind: "Bucket", Name: "assets"}
+	if got := v.Summary(); got != "[high] aws/s3/Bucket/no-public-acl (Bucket assets): Bucket is public." {
+		t.Errorf("with resource: %q", got)
+	}
+}

@@ -16,6 +16,13 @@ Source code: {{ .Site.Params.BookRepo }}
 {{ template "llmsLink" . }}
 {{- range .Pages.ByWeight }}{{ template "llmsLink" . }}{{ end }}
 {{ end }}
+{{- with .Site.GetPage "/reference/rules" }}
+## Rules
+
+Every rule's page: what it checks, a tested failing and passing example, and how to fix it.
+
+{{ range .Pages.ByTitle }}{{ template "llmsLink" . }}{{ end }}
+{{ end }}
 ## Optional
 
 {{ with .Site.GetPage "/contributing" -}}

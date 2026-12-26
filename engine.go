@@ -187,3 +187,14 @@ func renderMessage(tmpl string, value interface{}, resource Resource) string {
 func sanitizeMessage(s string) string {
 	return strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ").Replace(s)
 }
+
+// Summary is the one-line text form of a violation, as the CLI prints it:
+// "[high] rule-id (Pod shop/web): message". The resource part is left out
+// if Resource is nil.
+func (v Violation) Summary() string {
+	resource := ""
+	if v.Resource != nil {
+		resource = " (" + v.Resource.String() + ")"
+	}
+	return "[" + v.Severity + "] " + v.RuleID + resource + ": " + v.Message
+}

@@ -83,9 +83,9 @@ func TestRuleCatalog(t *testing.T) {
 	if strings.Index(got, "aws/iam/") > strings.Index(got, "aws/s3/") {
 		t.Error("rules within group not sorted by ID")
 	}
-	// Rule IDs link to the rule's source file.
-	if !strings.Contains(got, repoURL+"/blob/main/rules/aws/s3/Bucket/no-public-acl.yaml") {
-		t.Error("rule source link missing")
+	// Rule IDs link to the rule's own docs page.
+	if !strings.Contains(got, "[`aws/s3/Bucket/no-public-acl`](/reference/rules/aws/s3/bucket/no-public-acl/)") {
+		t.Errorf("rule page link missing:\n%s", got)
 	}
 }
 
@@ -222,5 +222,139 @@ func TestGenPageWritesDescription(t *testing.T) {
 	}
 	if strings.Contains(string(got), "<!-- description") {
 		t.Errorf("override comment leaked into the page:\n%s", got)
+	}
+}
+
+const sampleFeature = `Feature: Scan AWS S3 Bucket resources
+
+  Background:
+    Given the rule "aws/s3/Bucket/no-public-acl" is loaded
+
+  Scenario: Detect a public-read ACL on an S3 Bucket
+    Given the following Kubernetes manifest:
+      """
+      apiVersion: s3.aws.upbound.io/v1beta1
+      kind: Bucket
+      metadata:
+        name: my-bucket
+      spec:
+        forProvider:
+          acl: public-read
+      """
+    When I scan the manifest
+    Then the scan should report 1 violation
+
+  Scenario: Allow a private ACL on an S3 Bucket
+    Given the following Kubernetes manifest:
+      """
+      apiVersion: s3.aws.upbound.io/v1beta1
+      kind: Bucket
+      metadata:
+        name: my-bucket
+      spec:
+        forProvider:
+          acl: private
+      """
+    When I scan the manifest
+    Then the scan should report 0 violations
+`
+
+func TestParseFeatureExamples(t *testing.T) {
+	got := parseFeatureExamples(sampleFeature)
+	if len(got) != 2 {
+		t.Fatalf("got %d examples, want 2: %+v", len(got), got)
+	}
+	if got[0].Name != "Detect a public-read ACL on an S3 Bucket" || got[0].Violations != 1 {
+		t.Errorf("first example = %+v", got[0])
+	}
+	if got[1].Violations != 0 || !strings.Contains(got[1].YAML, "acl: private") {
+		t.Errorf("second example = %+v", got[1])
+	}
+	// The docstring's Gherkin indentation is removed, the YAML's own kept.
+	if !strings.HasPrefix(got[0].YAML, "apiVersion: s3.aws.upbound.io/v1beta1\nkind: Bucket\n") || !strings.Contains(got[0].YAML, "\n  name: my-bucket\n") {
+		t.Errorf("YAML not de-indented correctly:\n%s", got[0].YAML)
+	}
+}
+
+func TestRulePage(t *testing.T) {
+	rule := &xscan.Rule{
+		ID:          "aws/s3/Bucket/no-public-acl",
+		Title:       "S3 Bucket must not use a public-read ACL",
+		Description: "A publicly readable bucket ACL exposes objects to anyone.\n",
+		Severity:    "high",
+		Likelihood:  "high",
+		Category:    "access-control",
+		ResourceSelectors: []xscan.ResourceSelector{
+			{ApiGroup: "s3.aws.upbound.io", Version: "*", Kind: "Bucket"},
+		},
+		Check: xscan.Check{Path: "spec.forProvider.acl", Operator: "in", Value: []interface{}{"public-read", "public-read-write"}},
+		Remediation: xscan.Remediation{
+			Message: `Bucket "{{ .resource.metadata.name }}" has ACL "{{ .value }}", which allows public access.`,
+			Links:   []string{"https://xscan.openchack.com/recommendations/aws/providerconfig/#workload-identity", "https://docs.aws.amazon.com/s3/"},
+		},
+	}
+	page := rulePage(rule, parseFeatureExamples(sampleFeature))
+
+	for _, want := range []string{
+		"title: \"S3 Bucket must not use a public-read ACL\"",
+		"bookHidden: true",
+		"description: ",
+		"`aws/s3/Bucket/no-public-acl`",
+		"**Severity:** high",
+		"A publicly readable bucket ACL exposes objects to anyone.",
+		"`Bucket` (`s3.aws.upbound.io`)",
+		"`spec.forProvider.acl`",
+		"is one of `public-read`, `public-read-write`",
+		"## Example that fails",
+		"acl: public-read",
+		// The output shown is what xscan really prints for the example.
+		"[high] aws/s3/Bucket/no-public-acl (Bucket my-bucket): Bucket \"my-bucket\" has ACL \"public-read\", which allows public access.",
+		"## Example that passes",
+		"acl: private",
+		// Links to this site become site paths; others stay absolute.
+		"](/recommendations/aws/providerconfig/#workload-identity)",
+		"](https://docs.aws.amazon.com/s3/)",
+		"--fail-on-severity high",
+		"ruleId: aws/s3/Bucket/no-public-acl",
+		repoURL + "/blob/main/rules/aws/s3/Bucket/no-public-acl.yaml",
+	} {
+		if !strings.Contains(page, want) {
+			t.Errorf("rule page missing %q:\n%s", want, page)
+		}
+	}
+}
+
+func TestRulePageWithoutExamples(t *testing.T) {
+	rule := &xscan.Rule{ID: "x/Y/z", Title: "T", Severity: "low", Check: xscan.Check{Path: "a.b", Operator: "exists"}}
+	page := rulePage(rule, nil)
+	if strings.Contains(page, "## Example") {
+		t.Errorf("no examples, but the page has an example section:\n%s", page)
+	}
+	if !strings.Contains(page, "is set") {
+		t.Errorf("exists operator not described:\n%s", page)
+	}
+}
+
+func TestRuleURL(t *testing.T) {
+	if got := ruleURL("aws/s3/Bucket/no-public-acl"); got != "/reference/rules/aws/s3/bucket/no-public-acl/" {
+		t.Errorf("ruleURL = %q", got)
+	}
+}
+
+func TestDescribeCheck(t *testing.T) {
+	cases := map[string]xscan.Check{
+		"equals `true`":                 {Operator: "equals", Value: true},
+		"is anything other than `x`":    {Operator: "notEquals", Value: "x"},
+		"is one of `a`, `b`":            {Operator: "in", Value: []interface{}{"a", "b"}},
+		"is not one of `a`":             {Operator: "notIn", Value: []interface{}{"a"}},
+		"is set":                        {Operator: "exists"},
+		"is not set":                    {Operator: "notExists"},
+		"matches the pattern `^x`":      {Operator: "matches", Value: "^x"},
+		"doesn't match the pattern `y`": {Operator: "notMatches", Value: "y"},
+	}
+	for want, c := range cases {
+		if got := describeCondition(c.Operator, c.Value); got != want {
+			t.Errorf("describeCondition(%s, %v) = %q, want %q", c.Operator, c.Value, got, want)
+		}
 	}
 }

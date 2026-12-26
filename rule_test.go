@@ -97,3 +97,9 @@ func TestLoadRuleFSMissingFile(t *testing.T) {
 		t.Error("expected an error loading a nonexistent rule, got nil")
 	}
 }
+
+func TestRuleDocsURL(t *testing.T) {
+	if got := RuleDocsURL("aws/s3/Bucket/no-public-acl"); got != "https://xscan.openchack.com/reference/rules/aws/s3/bucket/no-public-acl/" {
+		t.Errorf("RuleDocsURL = %q", got)
+	}
+}
