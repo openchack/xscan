@@ -1,32 +1,83 @@
 # CLI reference
 
-<!-- description: xscan CLI reference: scan Crossplane and Kubernetes YAML files, stdin or a live cluster, with flags, exit codes and text or JSON output for CI. -->
+<!-- description: xscan CLI reference: the files, cluster, mcp and rules modes, their flags, exit codes and text or JSON output for CI. -->
 
 ```
-xscan [flags] <file-or-dir> [file-or-dir ...]
-xscan [flags] --cluster [--namespace <ns>] [--context <name>]
-xscan mcp [--rules-dir <dir>] [--exceptions <file>]
+xscan files   [flags] <path|->...   scan manifests on disk, or from stdin with -
+xscan cluster [flags]               scan live objects in a cluster
+xscan mcp     [flags]               serve the checks to AI assistants over MCP
+xscan rules   [flags] [id]          list the rules, or explain one
+xscan version                       print the version
 ```
 
-Scans one or more files or directories. Pass `-` to read manifests from standard input instead, for example `crossplane render ... | xscan -`; it can be mixed with paths, but given only once. Directories are searched recursively for `.yaml` and `.yml` files, and each file may contain several `---`-separated documents. Without `--cluster`, the CLI never connects to a cluster.
+xscan has one mode per kind of job. Each mode accepts only its own flags, so a flag that doesn't apply, such as `--namespace` on a file scan, is an error rather than silently ignored. `xscan <mode> -h` lists a mode's flags, and `xscan help` lists the modes. Flags can go before or after the paths.
+
+Which flags each mode takes:
+
+| Flags | `files` | `cluster` | `mcp` | `rules` |
+|---|:-:|:-:|:-:|:-:|
+| [`--format`](#scan-flags), [`--fail-on-severity`](#scan-flags), [`--min-score`](#scan-flags) | ✓ | ✓ | | `--format` only |
+| [`--exceptions`](#scan-flags) | ✓ | ✓ | ✓ | |
+| [`--exceptions-affect-score`](#scan-flags) | ✓ | ✓ | | |
+| [`--rules-dir`, `--no-builtin-rules`](#rule-sources) | ✓ | ✓ | ✓ | ✓ |
+| [`--resource`](#choosing-kinds-with---resource) | ✓ | ✓ | | ✓ (filters the list) |
+| [`--namespace`, `--context`](#scanning-a-live-cluster) | | ✓ | | |
+
+## Scanning files
+
+```sh
+xscan files manifests/
+xscan files --fail-on-severity high providerconfig.yaml compositions/
+crossplane render xr.yaml composition.yaml functions.yaml | xscan files -
+helm template ./chart | xscan files - extra.yaml
+```
+
+Scans one or more files or directories. Directories are searched recursively for `.yaml` and `.yml` files, and each file may contain several `---`-separated documents. `files` never connects to a cluster.
+
+`-` reads manifests from standard input. It can be mixed with paths, but given only once. Errors about it, such as invalid YAML, name the source `<stdin>`. xscan never reads standard input unless you pass `-`: `xscan files` with no paths fails with exit `2` and `no paths given; use - to read from stdin`, so a CI job with a forgotten path can't scan nothing and pass. `-` with nothing on standard input is also exit `2`, because it almost always means the command piping into xscan failed.
 
 ## Scanning a live cluster
 
-`--cluster` scans the objects already running in your current kubectl context, instead of files:
+`xscan cluster` scans the objects already running in a cluster, using your kubeconfig:
 
 ```sh
-xscan --cluster --fail-on-severity high
-xscan --cluster --namespace shop
-xscan --cluster --context staging
+xscan cluster --fail-on-severity high
+xscan cluster --namespace shop
+xscan cluster --context staging
+xscan cluster --context staging --resource ProviderConfig
 ```
 
-xscan lists every kind that at least one loaded rule checks, at the version the cluster prefers. It lists across all namespaces unless you pass `--namespace`. Kinds whose CRD isn't installed are skipped. For example, the AWS rules do nothing on a cluster without Crossplane's AWS provider. The kubeconfig is found the same way `kubectl` finds it: `KUBECONFIG`, then `~/.kube/config`.
+xscan lists every kind that at least one loaded rule checks, at the version the cluster prefers, or only the kinds you name with [`--resource`](#choosing-kinds-with---resource). It lists across all namespaces unless you pass `--namespace`. Kinds whose CRD isn't installed are skipped. For example, the AWS rules do nothing on a cluster without Crossplane's AWS provider. The kubeconfig is found the same way `kubectl` finds it: `KUBECONFIG`, then `~/.kube/config`. It only reads: discovery and `list` requests, nothing else.
 
 You need `list` permission on those kinds. If a list request is refused or fails, xscan exits `2` rather than report a partial scan as clean. If you can only read one namespace, pass `--namespace`. Cluster-scoped kinds such as `ProviderConfig` and `ClusterRole` are then skipped.
 
-`xscan mcp` serves xscan's checks to AI assistants over the Model Context Protocol, on standard input and output, until the assistant disconnects. It accepts only `--rules-dir` and `--exceptions`. See [Use xscan with AI assistants](../guides/ai-assistants.md).
+| Flag | Default | Effect |
+|---|---|---|
+| `--namespace` | *(all)* | Scan only this namespace and skip cluster-scoped kinds. |
+| `--context` | *(current)* | Use this kubeconfig context instead of the current one. |
 
-## Flags
+`xscan cluster` also takes all the [scan flags](#scan-flags), the [rule sources](#rule-sources) and [`--resource`](#choosing-kinds-with---resource). It takes no paths.
+
+## Serving AI assistants
+
+`xscan mcp` serves xscan's checks to AI assistants over the Model Context Protocol, on standard input and output, until the assistant disconnects. It takes `--exceptions` and the [rule sources](#rule-sources). See [Use xscan with AI assistants](../guides/ai-assistants.md).
+
+## Listing and explaining rules
+
+```sh
+xscan rules
+xscan rules --resource ProviderConfig
+xscan rules aws/s3/Bucket/no-public-acl
+xscan rules aws/s3/Bucket/no-public-acl --format json
+```
+
+With no arguments, `xscan rules` lists every loaded rule with its severity and title. `--resource` narrows the list to the rules that check those kinds. With a rule ID, it explains that rule: why it matters, the kinds it applies to, the exact field and condition it checks, how to fix a finding, and a link to its documentation page. These are the same answers as the MCP server's `list_rules` and `explain_rule` tools. `--format json` prints them as JSON, in the same shape as those tools' results.
+
+The rule sources apply here too, so `xscan rules --rules-dir my-rules/` shows your own rules alongside the built-in ones.
+
+## Scan flags
+
+`files` and `cluster` share these flags.
 
 | Flag | Default | Effect |
 |---|---|---|
@@ -35,12 +86,48 @@ You need `list` permission on those kinds. If a list request is refused or fails
 | `--min-score` | *(off)* | Fail when the score is below this value (0 to 100). |
 | `--exceptions` | *(off)* | Path to an exceptions file. See [Accepting risk with exceptions](../guides/exceptions.md). |
 | `--exceptions-affect-score` | `false` | Let acknowledged findings still count toward the score and the pass/fail result. |
-| `--cluster` | `false` | Scan live objects in the current kubectl context instead of files. See [Scanning a live cluster](#scanning-a-live-cluster). |
-| `--namespace` | *(all)* | With `--cluster`, scan only this namespace and skip cluster-scoped kinds. |
-| `--context` | *(current)* | With `--cluster`, use this kubeconfig context. |
-| `--rules-dir` | *(built-in rules)* | Use the rules in this directory **instead of** the built-in ones. See [Writing your own rules](../guides/custom-rules.md). |
+| `--resource` | *(every kind)* | Scan only these kinds. See [Choosing kinds with `--resource`](#choosing-kinds-with---resource). |
+| `--rules-dir`, `--no-builtin-rules` | *(built-in rules)* | Which rules to run. See [Rule sources](#rule-sources). |
 
 With neither `--fail-on-severity` nor `--min-score` set, any unacknowledged finding fails the run. With both set, the run fails if either is crossed.
+
+## Choosing kinds with `--resource`
+
+`--resource` limits a scan to some kinds:
+
+```sh
+xscan files --resource ProviderConfig manifests/
+xscan cluster --resource ProviderConfig.aws.upbound.io
+xscan cluster --resource Bucket,Pod --resource ProviderConfig.azure.upbound.io
+```
+
+- A value is `Kind` or `Kind.group`. A bare kind matches it in every API group. Add the group to tell apart kinds that share a name, such as `ProviderConfig` in `aws.upbound.io` and in `azure.upbound.io`.
+- The kind is matched case-insensitively (`bucket` works); the group must match exactly.
+- Repeat the flag, or separate kinds with commas, to scan several.
+- In `files` mode, only resources of those kinds are checked, by their own `apiVersion` and `kind`. In `cluster` mode, xscan only lists those kinds, so it never asks the cluster for anything else. In `rules` mode, only the rules that check those kinds are listed.
+- A kind that no loaded rule checks is an error (exit `2`), so a typo such as `--resource Bukcet` can't pass as a clean scan. Run `xscan rules` to see the kinds xscan checks.
+
+## Rule sources
+
+By default xscan runs its built-in rules. These flags change that, and work the same way in every mode:
+
+| Flag | Effect |
+|---|---|
+| `--rules-dir <dir>` | **Add** the rules in this directory to the built-in ones. Repeat it to add several directories. |
+| `--no-builtin-rules` | Don't load the built-in rules, only those from `--rules-dir`. It needs at least one `--rules-dir`. |
+
+A rule's ID is its path inside its directory. Two rules with the same ID, whether a custom rule and a built-in one or two custom ones, are an error (exit `2`): a custom rule can't silently replace a built-in check. See [Writing your own rules](../guides/custom-rules.md).
+
+## Older forms
+
+Before modes, which are new after v0.1.0-alpha.4, xscan took paths and flags directly. These forms still work for now, but print a deprecation notice on standard error that names the command to use instead. They will be removed in a later release, announced in the release notes.
+
+| Old form | Use instead |
+|---|---|
+| `xscan [flags] <paths>` | `xscan files [flags] <paths>` |
+| `xscan --cluster [flags]` | `xscan cluster [flags]` |
+
+`--rules-dir` used to **replace** the built-in rules. It now adds to them. If your rules directory holds a copy of the built-in rules, remove the copy, or add `--no-builtin-rules` to keep the old behaviour.
 
 ## Exit codes
 
@@ -48,7 +135,7 @@ With neither `--fail-on-severity` nor `--min-score` set, any unacknowledged find
 |---|---|
 | `0` | Passed. No threshold was crossed. |
 | `1` | Failed. A finding, or the score, crossed the threshold. |
-| `2` | xscan couldn't run: no paths given, an unknown flag value, a missing file, invalid YAML, `-` given with nothing on standard input, or (with `--cluster`) a kubeconfig, discovery or list error. |
+| `2` | xscan couldn't run: an unknown mode or flag, a flag value it doesn't accept, no paths given to `files`, a missing file, invalid YAML, `-` given with nothing on standard input, a `--resource` kind no rule checks, a rule that fails to load or repeats another's ID, or (in `cluster` mode) a kubeconfig, discovery or list error. |
 
 ## Text output
 
@@ -107,14 +194,14 @@ score: 100/100 (1 violation(s), 1 acknowledged)
 
 ```sh
 docker run --rm -v "$PWD:/workspace" -w /workspace \
-  ghcr.io/openchack/xscan:<version> [flags] <paths>
+  ghcr.io/openchack/xscan:<version> files [flags] <paths>
 ```
 
 To pipe manifests into the container, add `-i` and pass `-`:
 
 ```sh
 crossplane render xr.yaml composition.yaml functions.yaml \
-  | docker run --rm -i ghcr.io/openchack/xscan:<version> -
+  | docker run --rm -i ghcr.io/openchack/xscan:<version> files -
 ```
 
 The image contains only the `xscan` binary: no shell, running as a non-root user. Image tags match release versions without the leading `v`, for example `0.1.0-alpha.4`. Images are built for `linux/amd64` and `linux/arm64`, and are signed. See [Security](../security.md#verifying-a-release) to verify them.
