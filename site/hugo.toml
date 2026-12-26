@@ -97,7 +97,23 @@ disableKinds = ["taxonomy", "term"]
   isPlainText = true
   isHTML = false
 
+# llms.txt (https://llmstxt.org): an index of the docs for AI assistants,
+# linking each page's Markdown copy. llms-full.txt is every page in one
+# file. Both are built from the page tree (layouts/home.llms*.txt), so they
+# can't drift from the site.
+[outputFormats.LLMS]
+  mediaType = "text/plain"
+  baseName = "llms"
+  isPlainText = true
+  notAlternative = true
+
+[outputFormats.LLMSFULL]
+  mediaType = "text/plain"
+  baseName = "llms-full"
+  isPlainText = true
+  notAlternative = true
+
 [outputs]
-  home = ["HTML", "MARKDOWN"]
+  home = ["HTML", "MARKDOWN", "LLMS", "LLMSFULL"]
   page = ["HTML", "MARKDOWN"]
   section = ["HTML", "MARKDOWN"]

@@ -1,0 +1,21 @@
+{{- define "llmsFullPage" -}}
+{{- $url := .Permalink -}}
+{{- with .OutputFormats.Get "markdown" }}{{ $url = .Permalink }}{{ end }}
+---
+
+# {{ partial "docs/title" . }}
+
+Source: {{ $url }}
+
+{{ .RawContent }}
+{{ end -}}
+# {{ .Site.Title }}: all documentation
+
+> {{ .Description }}
+
+Every page of {{ .Site.Home.Permalink }} in one file, for AI assistants. Index: {{ "llms.txt" | absURL }}
+{{ template "llmsFullPage" . }}
+{{- range .Site.Home.Pages.ByWeight }}
+{{- template "llmsFullPage" . }}
+{{- range .Pages.ByWeight }}{{ template "llmsFullPage" . }}{{ end }}
+{{- end }}
