@@ -4,11 +4,24 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    groups:
+      # k8s.io/* and controller-runtime only build together (controller-runtime
+      # is built against one k8s minor), so update them as one PR. Bumped
+      # separately, each PR fails on its own, as #7 and #9 did.
+      kubernetes:
+        patterns:
+          - "k8s.io/*"
+          - "sigs.k8s.io/*"
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    groups:
+      # One PR a week for every action bump instead of one per action.
+      actions:
+        patterns:
+          - "*"
 
   - package-ecosystem: docker
     directory: /build/xscan
