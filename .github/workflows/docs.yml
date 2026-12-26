@@ -31,7 +31,7 @@ jobs:
       # Needed both for hack/gendocs itself and for Hugo Modules (the Book
       # theme dependency, site/go.mod), which resolve through the Go
       # toolchain like any other Go module.
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
 
@@ -43,7 +43,7 @@ jobs:
       - run: go run ./hack/gendocs
       - run: cd site && hugo build --minify --cleanDestinationDir
 
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site/public
