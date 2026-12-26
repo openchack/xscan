@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 
 	"github.com/cucumber/godog"
 	xscan "github.com/openchack/xscan"
@@ -47,6 +48,7 @@ func registerClusterSteps(ctx *godog.ScenarioContext, s *scenarioState) {
 	ctx.Given(`^the cluster has objects:$`, s.cluster.hasObjects)
 	ctx.Given(`^the cluster denies listing "([^"]*)"$`, s.cluster.deniesListing)
 	ctx.Then(`^xscan should not have listed "([^"]*)"$`, s.cluster.shouldNotHaveListed)
+	ctx.Then(`^xscan should not have contacted the cluster$`, s.cluster.shouldNotHaveContacted)
 	ctx.Then(`^xscan should have listed "([^"]*)" only in namespace "([^"]*)"$`, s.cluster.shouldHaveListedOnlyIn)
 	ctx.Then(`^the kube context used should be "([^"]*)"$`, s.cluster.contextShouldBe)
 }
@@ -120,14 +122,26 @@ func (f *fakeCluster) mapper() meta.RESTMapper {
 	return mapper
 }
 
+// shouldNotHaveListed takes a resource plural ("pods"), or a plural and
+// group ("providerconfigs.azure.upbound.io") to tell apart kinds that share
+// a name.
 func (f *fakeCluster) shouldNotHaveListed(resource string) error {
 	if f.client == nil {
 		return nil
 	}
+	plural, group, grouped := strings.Cut(resource, ".")
 	for _, action := range f.client.Actions() {
-		if action.GetVerb() == "list" && action.GetResource().Resource == resource {
+		gvr := action.GetResource()
+		if action.GetVerb() == "list" && gvr.Resource == plural && (!grouped || gvr.Group == group) {
 			return fmt.Errorf("xscan listed %q, but no rule selects that kind", resource)
 		}
+	}
+	return nil
+}
+
+func (f *fakeCluster) shouldNotHaveContacted() error {
+	if f.clientCalled {
+		return fmt.Errorf("xscan built a cluster client, want it to fail first")
 	}
 	return nil
 }

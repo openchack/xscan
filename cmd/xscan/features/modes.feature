@@ -36,6 +36,7 @@ Feature: Choosing what to scan with a mode
     Then the exit code should be 0
     And stdout should contain "-namespace"
     And stdout should contain "-context"
+    And stdout should contain "-resource"
 
   Scenario: mcp --help doesn't list the scan gates
     When I run xscan with args "mcp --help"

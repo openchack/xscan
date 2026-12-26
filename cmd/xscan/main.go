@@ -154,7 +154,8 @@ func runCluster(args []string, stdout, stderr io.Writer) int {
 }
 
 // scan is the part of files and cluster mode after the flags: load the
-// rules and exceptions, get the resources, report and gate.
+// rules and exceptions, get the resources of the wanted kinds, report and
+// gate.
 func (o *scanOptions) scan(stdout, stderr io.Writer, resourcesFor func([]*xscan.Rule) ([]xscan.Resource, error)) int {
 	if err := o.validate(); err != nil {
 		_, _ = fmt.Fprintln(stderr, "xscan:", err)
@@ -165,16 +166,23 @@ func (o *scanOptions) scan(stdout, stderr io.Writer, resourcesFor func([]*xscan.
 		_, _ = fmt.Fprintln(stderr, "xscan:", err)
 		return 2
 	}
+	if err := o.resources.validate(rules); err != nil {
+		_, _ = fmt.Fprintln(stderr, "xscan:", err)
+		return 2
+	}
 	exceptions, err := loadExceptions(o.exceptionsFile)
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "xscan:", err)
 		return 2
 	}
-	resources, err := resourcesFor(rules)
+	// resourcesFor gets only the rules' selectors for the wanted kinds, so
+	// cluster mode lists nothing else; every rule still evaluates them.
+	resources, err := resourcesFor(o.resources.narrow(rules))
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "xscan:", err)
 		return 2
 	}
+	resources = o.resources.filterResources(resources)
 
 	now := time.Now()
 	var violations []xscan.Violation

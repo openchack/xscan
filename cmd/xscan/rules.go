@@ -19,12 +19,18 @@ func runRules(args []string, stdout, stderr io.Writer) int {
 	})
 	sources := addRuleSourceFlags(fs)
 	format := fs.String("format", "text", "output format: text or json")
+	var filter resourceFilter
+	fs.Var(&filter, "resource", "list only the rules that check this kind, as Kind or Kind.group (e.g. ProviderConfig or ProviderConfig.aws.upbound.io); repeat it or separate kinds with commas")
 	ids, code, ok := parseModeFlags(fs, args, stdout, stderr)
 	if !ok {
 		return code
 	}
 	if len(ids) > 1 {
 		_, _ = fmt.Fprintln(stderr, "xscan: xscan rules takes at most one rule ID")
+		return 2
+	}
+	if len(ids) == 1 && len(filter) > 0 {
+		_, _ = fmt.Fprintln(stderr, "xscan: --resource filters the rule list; don't combine it with a rule ID")
 		return 2
 	}
 	if err := checkFormat(*format); err != nil {
@@ -38,7 +44,17 @@ func runRules(args []string, stdout, stderr io.Writer) int {
 	}
 
 	if len(ids) == 0 {
-		out := listRules(rules, "", "")
+		if err := filter.validate(rules); err != nil {
+			_, _ = fmt.Fprintln(stderr, "xscan:", err)
+			return 2
+		}
+		var wanted []*xscan.Rule
+		for _, r := range rules {
+			if filter.matchesRule(r) {
+				wanted = append(wanted, r)
+			}
+		}
+		out := listRules(wanted, "", "")
 		if *format == "json" {
 			return writeJSON(stdout, stderr, out)
 		}

@@ -135,6 +135,7 @@ type scanOptions struct {
 	exceptionsFile        string
 	exceptionsAffectScore bool
 	rules                 *ruleSources
+	resources             resourceFilter
 }
 
 func addScanFlags(fs *flag.FlagSet) *scanOptions {
@@ -145,6 +146,7 @@ func addScanFlags(fs *flag.FlagSet) *scanOptions {
 	addExceptionsFlag(fs, &o.exceptionsFile)
 	fs.BoolVar(&o.exceptionsAffectScore, "exceptions-affect-score", false, "count an acknowledged finding toward the score and the gates; by default it's shown but excluded from both")
 	o.rules = addRuleSourceFlags(fs)
+	fs.Var(&o.resources, "resource", resourceFlagUsage)
 	return o
 }
 
