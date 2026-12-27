@@ -2,10 +2,10 @@
 <title id="t">The xscan dashboard in a cluster: hiding accepted findings leaves the publicly accessible orders-db database (critical) and a Pod using a latest image tag; its how-to-fix link opens the RDS Instance best-practice page.</title>
 <style>
 text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px}
-.a1{animation:k1 15.00s linear infinite}@keyframes k1{0%,27.999%{opacity:0}28.000%,96%{opacity:1}100%{opacity:0}}
-.a2{animation:k2 15.00s linear infinite}@keyframes k2{0%,55.999%{opacity:0}56.000%,96%{opacity:1}100%{opacity:0}}
-.ptr{animation:ptr 15s infinite ease-in-out}@keyframes ptr{0%,8.00%{transform:translate(1200px,600px);opacity:0}10.67%{opacity:1}24.00%,29.33%{transform:translate(588px,168px);opacity:1}49.33%,56.00%{transform:translate(1212px,248px);opacity:1}59.33%,100%{transform:translate(1212px,248px);opacity:0}}
-.click1,.click2{transform-box:fill-box;transform-origin:center;opacity:0}.click1{animation:c1 15s infinite}.click2{animation:c2 15s infinite}@keyframes c1{0%,26.67%{transform:scale(.1);opacity:0}27.00%{transform:scale(.2);opacity:.9}30.67%,100%{transform:scale(1);opacity:0}}@keyframes c2{0%,53.33%{transform:scale(.1);opacity:0}53.67%{transform:scale(.2);opacity:.9}57.33%,100%{transform:scale(1);opacity:0}}
+.a1{animation:k1 45.00s linear infinite}@keyframes k1{0%,27.999%{opacity:0}28.000%,96%{opacity:1}100%{opacity:0}}
+.a2{animation:k2 45.00s linear infinite}@keyframes k2{0%,55.999%{opacity:0}56.000%,96%{opacity:1}100%{opacity:0}}
+.ptr{animation:ptr 45s infinite ease-in-out}@keyframes ptr{0%,8.00%{transform:translate(1200px,600px);opacity:0}10.67%{opacity:1}24.00%,29.33%{transform:translate(588px,168px);opacity:1}49.33%,56.00%{transform:translate(1212px,248px);opacity:1}59.33%,100%{transform:translate(1212px,248px);opacity:0}}
+.click1,.click2{transform-box:fill-box;transform-origin:center;opacity:0}.click1{animation:c1 45s infinite}.click2{animation:c2 45s infinite}@keyframes c1{0%,26.67%{transform:scale(.1);opacity:0}27.00%{transform:scale(.2);opacity:.9}30.67%,100%{transform:scale(1);opacity:0}}@keyframes c2{0%,53.33%{transform:scale(.1);opacity:0}53.67%{transform:scale(.2);opacity:.9}57.33%,100%{transform:scale(1);opacity:0}}
 .ptr{opacity:0}@media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 <rect width="1280" height="764" rx="12" fill="#13263F"/>

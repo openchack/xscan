@@ -3,35 +3,35 @@
 <style>
 text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace;font-size:13px;white-space:pre}
 .cursor{animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
-.a1{animation:k1 12.68s linear infinite}@keyframes k1{0%,4.337%{opacity:0}4.338%,96%{opacity:1}100%{opacity:0}}
-.a2{animation:k2 12.68s infinite}@keyframes k2{0%,6.309%{transform:translateX(0)}11.097%,100%{transform:translateX(132.6px)}}.a2{animation-timing-function:steps(17,end)}
-.a3{opacity:0;animation:k3 12.68s linear infinite}@keyframes k3{0%,4.337%{opacity:0}4.338%,15.829%{opacity:1}15.830%,100%{opacity:0}}
-.a4{animation:k4 12.68s linear infinite}@keyframes k4{0%,15.828%{opacity:0}15.829%,96%{opacity:1}100%{opacity:0}}
-.a5{animation:k5 12.68s linear infinite}@keyframes k5{0%,16.144%{opacity:0}16.145%,96%{opacity:1}100%{opacity:0}}
-.a6{animation:k6 12.68s linear infinite}@keyframes k6{0%,16.459%{opacity:0}16.460%,96%{opacity:1}100%{opacity:0}}
-.a7{animation:k7 12.68s linear infinite}@keyframes k7{0%,16.775%{opacity:0}16.776%,96%{opacity:1}100%{opacity:0}}
-.a8{animation:k8 12.68s linear infinite}@keyframes k8{0%,17.090%{opacity:0}17.091%,96%{opacity:1}100%{opacity:0}}
-.a9{animation:k9 12.68s linear infinite}@keyframes k9{0%,17.405%{opacity:0}17.406%,96%{opacity:1}100%{opacity:0}}
-.a10{animation:k10 12.68s linear infinite}@keyframes k10{0%,17.721%{opacity:0}17.722%,96%{opacity:1}100%{opacity:0}}
-.a11{animation:k11 12.68s linear infinite}@keyframes k11{0%,18.036%{opacity:0}18.037%,96%{opacity:1}100%{opacity:0}}
-.a12{animation:k12 12.68s linear infinite}@keyframes k12{0%,18.352%{opacity:0}18.353%,96%{opacity:1}100%{opacity:0}}
-.a13{animation:k13 12.68s linear infinite}@keyframes k13{0%,18.667%{opacity:0}18.668%,96%{opacity:1}100%{opacity:0}}
-.a14{animation:k14 12.68s linear infinite}@keyframes k14{0%,18.983%{opacity:0}18.984%,96%{opacity:1}100%{opacity:0}}
-.a15{animation:k15 12.68s linear infinite}@keyframes k15{0%,19.298%{opacity:0}19.299%,96%{opacity:1}100%{opacity:0}}
-.a16{animation:k16 12.68s linear infinite}@keyframes k16{0%,19.614%{opacity:0}19.615%,96%{opacity:1}100%{opacity:0}}
-.a17{animation:k17 12.68s linear infinite}@keyframes k17{0%,19.929%{opacity:0}19.930%,96%{opacity:1}100%{opacity:0}}
-.a18{animation:k18 12.68s linear infinite}@keyframes k18{0%,27.737%{opacity:0}27.738%,96%{opacity:1}100%{opacity:0}}
-.a19{animation:k19 12.68s infinite}@keyframes k19{0%,29.709%{transform:translateX(0)}36.751%,100%{transform:translateX(195.0px)}}.a19{animation-timing-function:steps(25,end)}
-.a20{opacity:0;animation:k20 12.68s linear infinite}@keyframes k20{0%,27.737%{opacity:0}27.738%,41.483%{opacity:1}41.484%,100%{opacity:0}}
-.a21{animation:k21 12.68s linear infinite}@keyframes k21{0%,41.482%{opacity:0}41.483%,96%{opacity:1}100%{opacity:0}}
-.a22{animation:k22 12.68s linear infinite}@keyframes k22{0%,41.797%{opacity:0}41.798%,96%{opacity:1}100%{opacity:0}}
-.a23{animation:k23 12.68s linear infinite}@keyframes k23{0%,42.113%{opacity:0}42.114%,96%{opacity:1}100%{opacity:0}}
-.a24{animation:k24 12.68s linear infinite}@keyframes k24{0%,42.428%{opacity:0}42.429%,96%{opacity:1}100%{opacity:0}}
-.a25{animation:k25 12.68s linear infinite}@keyframes k25{0%,42.743%{opacity:0}42.744%,96%{opacity:1}100%{opacity:0}}
-.a26{animation:k26 12.68s linear infinite}@keyframes k26{0%,48.737%{opacity:0}48.738%,96%{opacity:1}100%{opacity:0}}
-.a27{animation:k27 12.68s linear infinite}@keyframes k27{0%,43.059%{opacity:0}43.060%,96%{opacity:1}100%{opacity:0}}
-.a28{animation:k28 12.68s linear infinite}@keyframes k28{0%,43.374%{opacity:0}43.375%,96%{opacity:1}100%{opacity:0}}
-.a29{animation:k29 12.68s linear infinite}@keyframes k29{0%,43.690%{opacity:0}43.691%,96%{opacity:1}100%{opacity:0}}
+.a1{animation:k1 38.90s linear infinite}@keyframes k1{0%,4.241%{opacity:0}4.242%,96%{opacity:1}100%{opacity:0}}
+.a2{animation:k2 38.90s step-end infinite}@keyframes k2{0%{transform:translateX(0)}6.996%{transform:translateX(23.4px)}10.230%{transform:translateX(93.6px)}11.676%{transform:translateX(132.6px)}}
+.a3{opacity:0;animation:k3 38.90s linear infinite}@keyframes k3{0%,4.241%{opacity:0}4.242%,16.304%{opacity:1}16.305%,100%{opacity:0}}
+.a4{animation:k4 38.90s linear infinite}@keyframes k4{0%,16.303%{opacity:0}16.304%,96%{opacity:1}100%{opacity:0}}
+.a5{animation:k5 38.90s linear infinite}@keyframes k5{0%,16.611%{opacity:0}16.612%,96%{opacity:1}100%{opacity:0}}
+.a6{animation:k6 38.90s linear infinite}@keyframes k6{0%,16.920%{opacity:0}16.921%,96%{opacity:1}100%{opacity:0}}
+.a7{animation:k7 38.90s linear infinite}@keyframes k7{0%,17.228%{opacity:0}17.229%,96%{opacity:1}100%{opacity:0}}
+.a8{animation:k8 38.90s linear infinite}@keyframes k8{0%,17.537%{opacity:0}17.538%,96%{opacity:1}100%{opacity:0}}
+.a9{animation:k9 38.90s linear infinite}@keyframes k9{0%,17.845%{opacity:0}17.846%,96%{opacity:1}100%{opacity:0}}
+.a10{animation:k10 38.90s linear infinite}@keyframes k10{0%,18.154%{opacity:0}18.155%,96%{opacity:1}100%{opacity:0}}
+.a11{animation:k11 38.90s linear infinite}@keyframes k11{0%,18.462%{opacity:0}18.463%,96%{opacity:1}100%{opacity:0}}
+.a12{animation:k12 38.90s linear infinite}@keyframes k12{0%,18.771%{opacity:0}18.772%,96%{opacity:1}100%{opacity:0}}
+.a13{animation:k13 38.90s linear infinite}@keyframes k13{0%,19.079%{opacity:0}19.080%,96%{opacity:1}100%{opacity:0}}
+.a14{animation:k14 38.90s linear infinite}@keyframes k14{0%,19.388%{opacity:0}19.389%,96%{opacity:1}100%{opacity:0}}
+.a15{animation:k15 38.90s linear infinite}@keyframes k15{0%,19.696%{opacity:0}19.697%,96%{opacity:1}100%{opacity:0}}
+.a16{animation:k16 38.90s linear infinite}@keyframes k16{0%,20.005%{opacity:0}20.006%,96%{opacity:1}100%{opacity:0}}
+.a17{animation:k17 38.90s linear infinite}@keyframes k17{0%,20.313%{opacity:0}20.314%,96%{opacity:1}100%{opacity:0}}
+.a18{animation:k18 38.90s linear infinite}@keyframes k18{0%,27.948%{opacity:0}27.949%,96%{opacity:1}100%{opacity:0}}
+.a19{animation:k19 38.90s step-end infinite}@keyframes k19{0%{transform:translateX(0)}31.255%{transform:translateX(39.0px)}33.513%{transform:translateX(85.8px)}36.425%{transform:translateX(156.0px)}38.146%{transform:translateX(195.0px)}}
+.a20{opacity:0;animation:k20 38.90s linear infinite}@keyframes k20{0%,27.948%{opacity:0}27.949%,42.774%{opacity:1}42.775%,100%{opacity:0}}
+.a21{animation:k21 38.90s linear infinite}@keyframes k21{0%,42.773%{opacity:0}42.774%,96%{opacity:1}100%{opacity:0}}
+.a22{animation:k22 38.90s linear infinite}@keyframes k22{0%,43.081%{opacity:0}43.082%,96%{opacity:1}100%{opacity:0}}
+.a23{animation:k23 38.90s linear infinite}@keyframes k23{0%,43.390%{opacity:0}43.391%,96%{opacity:1}100%{opacity:0}}
+.a24{animation:k24 38.90s linear infinite}@keyframes k24{0%,43.698%{opacity:0}43.699%,96%{opacity:1}100%{opacity:0}}
+.a25{animation:k25 38.90s linear infinite}@keyframes k25{0%,44.007%{opacity:0}44.008%,96%{opacity:1}100%{opacity:0}}
+.a26{animation:k26 38.90s linear infinite}@keyframes k26{0%,49.868%{opacity:0}49.869%,96%{opacity:1}100%{opacity:0}}
+.a27{animation:k27 38.90s linear infinite}@keyframes k27{0%,44.315%{opacity:0}44.316%,96%{opacity:1}100%{opacity:0}}
+.a28{animation:k28 38.90s linear infinite}@keyframes k28{0%,44.624%{opacity:0}44.625%,96%{opacity:1}100%{opacity:0}}
+.a29{animation:k29 38.90s linear infinite}@keyframes k29{0%,44.932%{opacity:0}44.933%,96%{opacity:1}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 <rect width="758" height="548" rx="10" fill="#0B1A2E"/>

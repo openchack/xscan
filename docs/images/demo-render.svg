@@ -3,15 +3,15 @@
 <style>
 text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace;font-size:13px;white-space:pre}
 .cursor{animation:blink 1s steps(1) infinite}@keyframes blink{50%{opacity:0}}
-.a1{animation:k1 11.31s linear infinite}@keyframes k1{0%,4.863%{opacity:0}4.864%,96%{opacity:1}100%{opacity:0}}
-.a2{animation:k2 11.31s infinite}@keyframes k2{0%,7.075%{transform:translateX(0)}30.133%,100%{transform:translateX(569.4px)}}.a2{animation-timing-function:steps(73,end)}
-.a3{opacity:0;animation:k3 11.31s linear infinite}@keyframes k3{0%,4.863%{opacity:0}4.864%,35.439%{opacity:1}35.440%,100%{opacity:0}}
-.a4{animation:k4 11.31s linear infinite}@keyframes k4{0%,35.438%{opacity:0}35.439%,96%{opacity:1}100%{opacity:0}}
-.a5{animation:k5 11.31s linear infinite}@keyframes k5{0%,35.792%{opacity:0}35.793%,96%{opacity:1}100%{opacity:0}}
-.a6{animation:k6 11.31s linear infinite}@keyframes k6{0%,42.513%{opacity:0}42.514%,96%{opacity:1}100%{opacity:0}}
-.a7{animation:k7 11.31s linear infinite}@keyframes k7{0%,36.146%{opacity:0}36.147%,96%{opacity:1}100%{opacity:0}}
-.a8{animation:k8 11.31s linear infinite}@keyframes k8{0%,36.499%{opacity:0}36.500%,96%{opacity:1}100%{opacity:0}}
-.a9{animation:k9 11.31s linear infinite}@keyframes k9{0%,36.853%{opacity:0}36.854%,96%{opacity:1}100%{opacity:0}}
+.a1{animation:k1 35.77s linear infinite}@keyframes k1{0%,4.612%{opacity:0}4.613%,96%{opacity:1}100%{opacity:0}}
+.a2{animation:k2 35.77s step-end infinite}@keyframes k2{0%{transform:translateX(0)}9.706%{transform:translateX(78.0px)}12.516%{transform:translateX(132.6px)}15.368%{transform:translateX(195.0px)}20.197%{transform:translateX(288.6px)}21.844%{transform:translateX(327.6px)}25.175%{transform:translateX(405.6px)}26.943%{transform:translateX(444.6px)}27.907%{transform:translateX(460.2px)}30.489%{transform:translateX(507.0px)}32.802%{transform:translateX(553.8px)}33.737%{transform:translateX(569.4px)}}
+.a3{opacity:0;animation:k3 35.77s linear infinite}@keyframes k3{0%,4.612%{opacity:0}4.613%,38.769%{opacity:1}38.770%,100%{opacity:0}}
+.a4{animation:k4 35.77s linear infinite}@keyframes k4{0%,38.768%{opacity:0}38.769%,96%{opacity:1}100%{opacity:0}}
+.a5{animation:k5 35.77s linear infinite}@keyframes k5{0%,39.104%{opacity:0}39.105%,96%{opacity:1}100%{opacity:0}}
+.a6{animation:k6 35.77s linear infinite}@keyframes k6{0%,45.479%{opacity:0}45.480%,96%{opacity:1}100%{opacity:0}}
+.a7{animation:k7 35.77s linear infinite}@keyframes k7{0%,39.439%{opacity:0}39.440%,96%{opacity:1}100%{opacity:0}}
+.a8{animation:k8 35.77s linear infinite}@keyframes k8{0%,39.775%{opacity:0}39.776%,96%{opacity:1}100%{opacity:0}}
+.a9{animation:k9 35.77s linear infinite}@keyframes k9{0%,40.110%{opacity:0}40.111%,96%{opacity:1}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 <rect width="758" height="188" rx="10" fill="#0B1A2E"/>
