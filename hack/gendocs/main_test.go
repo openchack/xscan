@@ -372,3 +372,49 @@ func TestDescribeCheck(t *testing.T) {
 		}
 	}
 }
+
+// The README's title is an HTML <h1> holding the logo (for GitHub). On the
+// site the top bar already shows the logo, so the home page takes its
+// title from the image's alt text and drops the HTML heading.
+func TestSplitTitleHTMLHeading(t *testing.T) {
+	src := "<h1><a href=\"https://xscan.openchack.com/\"><picture>\n" +
+		"  <source media=\"(prefers-color-scheme: dark)\" srcset=\"docs/images/xscan-logo-dark.svg\">\n" +
+		"  <img src=\"docs/images/xscan-logo.svg\" height=\"48\" alt=\"xscan\">\n" +
+		"</picture></a></h1>\n\nSecurity scanner.\n"
+	title, body := splitTitle(src)
+	if title != "xscan" {
+		t.Errorf("title = %q, want xscan", title)
+	}
+	if body != "\nSecurity scanner.\n" {
+		t.Errorf("body = %q, want the text after the heading", body)
+	}
+}
+
+func TestSplitTitleMarkdownHeading(t *testing.T) {
+	title, body := splitTitle("# Scan in CI\n\nRun it.\n")
+	if title != "Scan in CI" || body != "\nRun it.\n" {
+		t.Errorf("got %q, %q", title, body)
+	}
+}
+
+// The real README, end to end: the home page's front matter title is plain
+// "xscan" and no raw heading HTML reaches the page.
+func TestGenPageReadmeTitle(t *testing.T) {
+	t.Chdir("../..") // source paths are repo-relative
+	content := t.TempDir()
+	if err := genPage("README.md", content); err != nil {
+		t.Fatal(err)
+	}
+	out, err := os.ReadFile(filepath.Join(content, "_index.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(out), "---\ntitle: \"xscan\"\n") {
+		t.Errorf("front matter title is not \"xscan\":\n%.300s", out)
+	}
+	for _, s := range []string{"<h1", "<picture", "</h1>"} {
+		if strings.Contains(string(out), s) {
+			t.Errorf("home page contains %q:\n%.300s", s, out)
+		}
+	}
+}
