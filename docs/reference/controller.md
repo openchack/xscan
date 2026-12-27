@@ -15,6 +15,7 @@ Chart: `oci://ghcr.io/openchack/charts/xscan-controller` (source: [`charts/xscan
 | `apiGroupRegex` | `""` | Only watch kinds whose API group matches, for example `\\.aws\\.`. |
 | `exceptions.configMapSelector` | `xscan.openchack.com/exceptions=true` | Label that marks a ConfigMap in the release namespace as an exceptions source. Empty turns exceptions off. |
 | `exceptions.affectScore` | `false` | Let acknowledged findings still lower the score. |
+| `checkStatus` | `false` | Also check `status.atProvider`, the state the provider observed, for settings the spec leaves to a cloud default. See [Checking the observed state](cli.md#checking-the-observed-state). |
 | `rules.builtin` | `true` | Run the built-in rules. Set to `false` to run only the rules from rules ConfigMaps. |
 | `rules.configMapSelector` | `xscan.openchack.com/rules=true` | Label that marks a ConfigMap in the release namespace as a source of custom rules. Empty turns custom rules off. See [Custom rules](../guides/deploy-to-cluster.md#custom-rules). |
 | `rules.extraWatchPermissions` | `[]` | Extra kinds the controller may read, for custom rules that check kinds the built-in rules don't. Each entry has `apiGroups` and `resources`, and is granted `get`, `list` and `watch`. |
@@ -122,6 +123,7 @@ The Helm chart sets these for you. They're listed here for running the binary di
 | `-exceptions-configmap-selector` | `""` | `exceptions.configMapSelector` |
 | `-exceptions-namespace` | `""` | The release namespace. Required if a selector is set. |
 | `-exceptions-affect-score` | `false` | `exceptions.affectScore` |
+| `-check-status` | `false` | `checkStatus` |
 | `-rules-configmap-selector` | `""` | `rules.configMapSelector` |
 | `-rules-namespace` | `""` | The release namespace. Required if a selector is set. |
 | `-no-builtin-rules` | `false` | `rules.builtin` set to `false` |

@@ -42,6 +42,9 @@ type Reconciler struct {
 	// controller runs (see Watcher).
 	Rules   []*xscan.Rule
 	RuleSet *RuleSet
+	// CheckStatus also checks status.atProvider, the state the provider
+	// observed (see xscan.EvalOptions).
+	CheckStatus bool
 	// OnResult is called on every reconcile, even when there are zero
 	// violations (object is clean, or was deleted). That's deliberate: a
 	// Store keyed by NamespacedName relies on the unconditional call to
@@ -86,7 +89,7 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 			rules = r.RuleSet.Load()
 		}
 		for _, rule := range rules {
-			violations = append(violations, xscan.Evaluate(rule, obj.Object)...)
+			violations = append(violations, xscan.EvaluateWith(rule, obj.Object, xscan.EvalOptions{CheckStatus: r.CheckStatus})...)
 		}
 	}
 

@@ -7,6 +7,8 @@ import (
 	xscan "github.com/openchack/xscan"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/kubernetes/scheme"
 	ctrl "sigs.k8s.io/controller-runtime"
@@ -52,5 +54,47 @@ func TestReconcilerReadsTheCurrentRuleSet(t *testing.T) {
 	}
 	if len(got) != 1 || got[0].RuleID != "acme/Pod/require-team-label" {
 		t.Fatalf("after storing the rule, got %+v, want one acme/Pod/require-team-label violation", got)
+	}
+}
+
+// TestReconcilerChecksStatusWhenAsked proves CheckStatus reaches the rule
+// engine: a field the spec leaves out is reported from status.atProvider
+// only when the Reconciler is told to look there.
+func TestReconcilerChecksStatusWhenAsked(t *testing.T) {
+	gvk := schema.GroupVersionKind{Group: "rds.aws.upbound.io", Version: "v1beta3", Kind: "Instance"}
+	obj := &unstructured.Unstructured{Object: map[string]interface{}{
+		"apiVersion": "rds.aws.upbound.io/v1beta3",
+		"kind":       "Instance",
+		"metadata":   map[string]interface{}{"name": "orders"},
+		"spec":       map[string]interface{}{"forProvider": map[string]interface{}{"region": "eu-central-1"}},
+		"status":     map[string]interface{}{"atProvider": map[string]interface{}{"storageEncrypted": false}},
+	}}
+	c := fake.NewClientBuilder().WithObjects(obj).Build()
+	rules, err := xscan.LoadRules(xscan.DefaultRules())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, checkStatus := range []bool{false, true} {
+		var got []xscan.Violation
+		r := &Reconciler{
+			Client:      c,
+			GVK:         gvk,
+			Rules:       rules,
+			CheckStatus: checkStatus,
+			OnResult:    func(_ types.NamespacedName, v []xscan.Violation) { got = v },
+		}
+		if _, err := r.Reconcile(context.Background(), ctrl.Request{NamespacedName: types.NamespacedName{Name: "orders"}}); err != nil {
+			t.Fatal(err)
+		}
+		var encryption []xscan.Violation
+		for _, v := range got {
+			if v.RuleID == "aws/rds/Instance/encryption-at-rest-required" {
+				encryption = append(encryption, v)
+			}
+		}
+		if want := map[bool]int{false: 0, true: 1}[checkStatus]; len(encryption) != want {
+			t.Errorf("CheckStatus=%v: got %d encryption findings, want %d: %+v", checkStatus, len(encryption), want, got)
+		}
 	}
 }

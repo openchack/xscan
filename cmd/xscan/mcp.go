@@ -286,7 +286,7 @@ func scanForMCP(rules []*xscan.Rule, exceptions []xscan.Exception, resources []x
 	var all []xscan.Violation
 	for _, resource := range resources {
 		ref := xscan.ResourceRefOf(resource)
-		violations := evaluateResource(rules, resource, exceptions, now)
+		violations := evaluateResource(rules, resource, exceptions, now, xscan.EvalOptions{})
 		all = append(all, violations...)
 		for _, v := range violations {
 			f := finding{

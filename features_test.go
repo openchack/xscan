@@ -30,9 +30,10 @@ func TestFeatures(t *testing.T) {
 // InitializeScenario fresh for each scenario, so a new state is created
 // per run and scenarios never share data.
 type scenarioState struct {
-	rules      []*Rule
-	manifest   string
-	violations []Violation
+	rules       []*Rule
+	manifest    string
+	checkStatus bool
+	violations  []Violation
 
 	// exceptions-related state (features/core/exceptions.feature).
 	exceptionsYAML    string
@@ -50,7 +51,9 @@ func InitializeScenario(ctx *godog.ScenarioContext) {
 
 	ctx.Given(`^the rule "([^"]*)" is loaded$`, s.theRuleIsLoaded)
 	ctx.Given(`^the following Kubernetes manifests?:$`, s.theFollowingKubernetesManifest)
+	ctx.Given(`^status checks are enabled$`, func() { s.checkStatus = true })
 	ctx.When(`^I scan the manifests?$`, s.iScanTheManifest)
+	ctx.Then(`^the violation should come from "([^"]*)"$`, s.theViolationShouldComeFrom)
 	ctx.Then(`^the scan should report (\d+) violations?$`, s.theScanShouldReportViolations)
 	ctx.Then(`^the violation should reference rule "([^"]*)"$`, s.theViolationShouldReferenceRule)
 	ctx.Then(`^the violation message should contain "([^"]*)"$`, s.theViolationMessageShouldContain)
@@ -106,8 +109,18 @@ func (s *scenarioState) iScanTheManifest() error {
 	s.violations = nil
 	for _, resource := range resources {
 		for _, rule := range s.rules {
-			s.violations = append(s.violations, Evaluate(rule, resource)...)
+			s.violations = append(s.violations, EvaluateWith(rule, resource, EvalOptions{CheckStatus: s.checkStatus})...)
 		}
+	}
+	return nil
+}
+
+func (s *scenarioState) theViolationShouldComeFrom(sources string) error {
+	if len(s.violations) != 1 {
+		return fmt.Errorf("want exactly 1 violation, got %d: %+v", len(s.violations), s.violations)
+	}
+	if got := strings.Join(s.violations[0].Sources, ","); got != sources {
+		return fmt.Errorf("violation sources = %q, want %q", got, sources)
 	}
 	return nil
 }
