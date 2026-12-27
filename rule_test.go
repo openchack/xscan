@@ -43,7 +43,7 @@ func TestDefaultRulesLoad(t *testing.T) {
 		"helm/Release/no-kube-system-namespace",
 		"aws/rds/Instance/encryption-at-rest-required",
 		"aws/rds/Instance/no-public-access",
-		"aws/ec2/Volume/encryption-required",
+		"aws/ec2/EBSVolume/encryption-required",
 		"aws/kms/Key/key-rotation-required",
 		"aws/ec2/SecurityGroupIngressRule/no-public-ssh-ingress",
 		"aws/ec2/SecurityGroupIngressRule/no-public-rdp-ingress",

@@ -53,6 +53,8 @@ type scanClusterInput struct {
 type ruleTarget struct {
 	APIGroup string `json:"apiGroup"`
 	Kind     string `json:"kind"`
+	// Path is the field checked on this kind when it isn't check.path.
+	Path string `json:"path,omitempty"`
 }
 
 type ruleSummary struct {
@@ -303,7 +305,7 @@ func ruleTargets(r *xscan.Rule) []ruleTarget {
 	targets := []ruleTarget{}
 	seen := map[ruleTarget]bool{}
 	for _, sel := range r.ResourceSelectors {
-		t := ruleTarget{APIGroup: sel.ApiGroup, Kind: sel.Kind}
+		t := ruleTarget{APIGroup: sel.ApiGroup, Kind: sel.Kind, Path: sel.CheckPath}
 		if !seen[t] {
 			seen[t] = true
 			targets = append(targets, t)

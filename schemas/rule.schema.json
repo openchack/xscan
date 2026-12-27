@@ -130,6 +130,10 @@
           "type": "array",
           "description": "Guard conditions (ANDed), relative to basePath, evaluated before check runs.",
           "items": { "$ref": "#/$defs/condition" }
+        },
+        "checkPath": {
+          "type": "string",
+          "description": "Optional. The field to check for resources this selector matches, in place of check.path, e.g. for a field renamed between API versions."
         }
       }
     }

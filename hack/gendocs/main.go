@@ -671,6 +671,9 @@ func rulePage(r *xscan.Rule, examples []featureExample) string {
 		if sel.BasePath != "" {
 			where = fmt.Sprintf(", the manifest inside `%s`", sel.BasePath)
 		}
+		if sel.CheckPath != "" {
+			where += fmt.Sprintf(", checking `%s`", sel.CheckPath)
+		}
 		fmt.Fprintf(&b, "| Applies to | `%s` (`%s`)%s |\n", sel.Kind, group, tableCell(where))
 		for _, w := range sel.When {
 			fmt.Fprintf(&b, "| Only when | `%s` %s |\n", w.Path, tableCell(describeCondition(w.Operator, w.Value)))

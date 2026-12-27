@@ -36,3 +36,20 @@ Feature: Scan GCP GKE Cluster resources for private nodes
       """
     When I scan the manifest
     Then the scan should report 0 violations
+
+  Scenario: Detect public nodes in v1beta2, where privateClusterConfig is an object
+    Given the following Kubernetes manifest:
+      """
+      apiVersion: container.gcp.upbound.io/v1beta2
+      kind: Cluster
+      metadata:
+        name: my-cluster
+      spec:
+        forProvider:
+          location: us-central1
+          privateClusterConfig:
+            enablePrivateNodes: false
+      """
+    When I scan the manifest
+    Then the scan should report 1 violation
+    And the violation should reference rule "gcp/container/Cluster/private-cluster-required"

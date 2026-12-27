@@ -40,3 +40,20 @@ Feature: Scan AWS EKS Cluster resources for public API endpoint access
       """
     When I scan the manifest
     Then the scan should report 0 violations
+
+  Scenario: Detect a public API endpoint in v1beta2, where vpcConfig is an object
+    Given the following Kubernetes manifest:
+      """
+      apiVersion: eks.aws.upbound.io/v1beta2
+      kind: Cluster
+      metadata:
+        name: my-cluster
+      spec:
+        forProvider:
+          region: us-east-1
+          vpcConfig:
+            endpointPublicAccess: true
+      """
+    When I scan the manifest
+    Then the scan should report 1 violation
+    And the violation should reference rule "aws/eks/Cluster/no-public-endpoint"

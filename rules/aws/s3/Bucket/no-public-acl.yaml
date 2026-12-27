@@ -1,7 +1,9 @@
 title: S3 Bucket must not use a public-read ACL
 description: >
   A publicly readable bucket ACL exposes objects to anyone on the internet
-  unless overridden by an explicit bucket policy.
+  unless overridden by an explicit bucket policy. The Upbound AWS
+  provider sets a bucket's ACL with a separate BucketACL resource, so
+  this rule checks BucketACL as well as Bucket.
 severity: high
 likelihood: high
 category: access-control
@@ -11,6 +13,10 @@ resourceSelectors:
     apiGroup: s3.aws.upbound.io
     version: "*"
     kind: Bucket
+  - provider: { family: aws, name: s3 }
+    apiGroup: s3.aws.upbound.io
+    version: "*"
+    kind: BucketACL
 
 check:
   path: spec.forProvider.acl
@@ -18,6 +24,6 @@ check:
   value: ["public-read", "public-read-write"]
 
 remediation:
-  message: 'Bucket "{{ .resource.metadata.name }}" has ACL "{{ .value }}", which allows public access.'
+  message: '{{ .resource.kind }} "{{ .resource.metadata.name }}" has ACL "{{ .value }}", which allows public access.'
   links:
     - https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html
