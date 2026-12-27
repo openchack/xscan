@@ -62,7 +62,12 @@ func (f *resourceFilter) Set(value string) error {
 	return nil
 }
 
+// matchesSelector reports whether sel checks a wanted kind. A wildcard
+// selector checks every kind, so it always does.
 func (f resourceFilter) matchesSelector(sel xscan.ResourceSelector) bool {
+	if sel.IsWildcard() {
+		return true
+	}
 	for _, k := range f {
 		if k.matches(sel.Kind, sel.ApiGroup) {
 			return true
@@ -115,10 +120,14 @@ func (f resourceFilter) validate(rules []*xscan.Rule) error {
 	return nil
 }
 
+// matchesAnyRule reports whether a rule names a wanted kind. Wildcard
+// selectors don't count, or every typo would pass.
 func (f resourceFilter) matchesAnyRule(rules []*xscan.Rule) bool {
 	for _, r := range rules {
-		if f.matchesRule(r) {
-			return true
+		for _, sel := range r.ResourceSelectors {
+			if !sel.IsWildcard() && f.matchesSelector(sel) {
+				return true
+			}
 		}
 	}
 	return false

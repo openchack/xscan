@@ -73,6 +73,9 @@ Same fields as [Condition](#condition) (`path`, `operator`, `value`) — a rule 
 | `notIn` | the value at `path` is not a member of the list in `value` |
 | `exists` | `path` resolves to at least one value |
 | `notExists` | `path` resolves to no value at all (missing field) |
+| `looksLikeSecret` | a string field anywhere under `path` (`""` is the whole resource) holds what looks like a literal secret: a value shaped like a known credential (an AWS access key ID, a private key, a GitHub, Slack, Google or Stripe token, a password in a URL), or a value of 12 or more random-looking characters under a secret-like name such as `password`, `token` or `apiKey`, including an env var's `name`. Paths, `${VAR}` placeholders and names like `secretName` or `tokenFile` don't count, and `status`, `managedFields` and the last-applied-configuration annotation are skipped. One violation per field; the message's template gets `.path` and `.reason`, never the value. Check only, not a `when` guard. |
+
+**Every kind**: a selector with `apiGroup: "*"` and `kind: "*"` matches every resource that is scanned; use a `when` guard to leave kinds out. It checks what xscan already reads, but names no kind to list, so `xscan cluster` and the Controller don't list every kind in the cluster because of it. Such a rule lives at `<provider>/<name>`, for example `rules/kubernetes/no-embedded-secret.yaml`.
 
 For `check.path` values that resolve to multiple elements (via `[*]`), one violation is produced per matching element — e.g. a Pod with three containers, two of which use `:latest`, produces two violations.
 

@@ -298,7 +298,7 @@ func ruleKinds(sources *ruleSources) []candidate {
 	}
 	for _, r := range loadRulesQuietly(sources) {
 		for _, sel := range r.ResourceSelectors {
-			if sel.Kind == "" {
+			if sel.Kind == "" || sel.IsWildcard() {
 				continue
 			}
 			add(sel.Kind)

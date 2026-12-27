@@ -60,6 +60,13 @@ func ParseRule(id string, data []byte) (*Rule, error) {
 // engine treats a pattern that doesn't compile as never matching, which
 // would make a typo'd rule silently pass everything.
 func checkRegexes(rule *Rule) error {
+	for i, sel := range rule.ResourceSelectors {
+		for j, cond := range sel.When {
+			if cond.Operator == operatorLooksLikeSecret {
+				return fmt.Errorf("resourceSelectors[%d].when[%d]: %s is a check operator, not a guard", i, j, operatorLooksLikeSecret)
+			}
+		}
+	}
 	check := func(where, operator string, value interface{}) error {
 		if operator != "matches" && operator != "notMatches" {
 			return nil

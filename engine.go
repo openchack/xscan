@@ -139,6 +139,23 @@ func Evaluate(rule *Rule, resource Resource) []Violation {
 		if sel.CheckPath != "" {
 			path = sel.CheckPath
 		}
+		if rule.Check.Operator == operatorLooksLikeSecret {
+			for _, base := range resolvePath(root, path) {
+				for _, f := range findSecrets(base, path) {
+					violations = append(violations, Violation{
+						RuleID:     rule.ID,
+						Severity:   rule.Severity,
+						Likelihood: rule.Likelihood,
+						// The value is never shown: it's the secret.
+						Message: renderMessageWith(rule.Remediation.Message, map[string]interface{}{
+							"value": f.path, "path": f.path, "reason": f.reason, "resource": resource,
+						}),
+						Links: rule.Remediation.Links,
+					})
+				}
+			}
+			continue
+		}
 		matches := resolvePath(root, path)
 		for _, v := range matchOperator(matches, rule.Check.Operator, rule.Check.Value) {
 			violations = append(violations, Violation{
@@ -180,7 +197,17 @@ func Skips(resource map[string]interface{}, ruleID string) bool {
 	return false
 }
 
+// IsWildcard reports whether sel matches every kind ("*"). Such a selector
+// checks whatever is scanned, but names no kind to list or watch, so
+// cluster mode and the Controller don't list every kind because of it.
+func (sel ResourceSelector) IsWildcard() bool {
+	return sel.Kind == "*"
+}
+
 func selectorMatches(sel ResourceSelector, group, version, kind string) bool {
+	if sel.IsWildcard() {
+		return sel.ApiGroup == "*" || sel.ApiGroup == group
+	}
 	if sel.ApiGroup != group {
 		return false
 	}
@@ -219,12 +246,16 @@ func splitAPIVersion(apiVersion string) (group, version string) {
 }
 
 func renderMessage(tmpl string, value interface{}, resource Resource) string {
+	return renderMessageWith(tmpl, map[string]interface{}{"value": value, "resource": resource})
+}
+
+// renderMessageWith renders tmpl with ctx as its data.
+func renderMessageWith(tmpl string, ctx map[string]interface{}) string {
 	t, err := template.New("remediation").Parse(tmpl)
 	if err != nil {
 		return sanitizeMessage(tmpl)
 	}
 	var buf bytes.Buffer
-	ctx := map[string]interface{}{"value": value, "resource": resource}
 	if err := t.Execute(&buf, ctx); err != nil {
 		return sanitizeMessage(tmpl)
 	}
