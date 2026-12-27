@@ -72,9 +72,16 @@ disableKinds = ["taxonomy", "term"]
     storageKey = "xscan-doc-theme"
     issueLabels = "documentation"
     articleType = "TechArticle"
-    # Top bar: the GitHub icon links to BookRepo; this adds "part of
-    # openchack" next to it.
-    partOf = { name = "openchack", url = "https://openchack.com/" }
+  # Top bar: the GitHub icon links to BookRepo; this adds "part of
+  # openchack" next to it, in openchack's own brand: the sack mark (shipped
+  # by the theme) and "open" + "chack" in Jute, as on openchack.com.
+  [params.DocsTheme.partOf]
+    name = "openchack"
+    url = "https://openchack.com/"
+    logo = "openchack/mark.svg"
+    wordmark = ["open", "chack"]
+    accent = "#8A5C2E"
+    accentDark = "#D8A866"
   # xscan's accent is Teal, from its mark: Teal-deep on light and Teal on
   # dark (5.2:1 and 9.1:1). It colours links. Everything else uses the
   # theme's shared openchack neutrals.
