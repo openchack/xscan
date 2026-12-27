@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 226 64" width="452" height="128" role="img" aria-label="xscan">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 204 64" width="408" height="128" role="img" aria-label="xscan">
   <title>xscan</title>
   <defs>
     <mask id="ldgap" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
@@ -14,7 +14,7 @@
   </g>
   <line x1="21" y1="43" x2="43" y2="21" stroke="#FFCD3C" stroke-width="7" stroke-linecap="round" mask="url(#ldgap)"/>
   <line x1="21" y1="21" x2="43" y2="43" stroke="#35D0BA" stroke-width="7" stroke-linecap="round"/>
-  <g transform="translate(82 0)" fill="none" stroke="#E6EEF6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(73.6 32) scale(0.914) translate(0 -32)" fill="none" stroke="#E6EEF6" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
     <path d="M2.5 20.5L19.5 43.5M2.5 43.5L19.5 20.5"/>
     <path d="M45.5 24.5C43.5 21.8 41.3 20.5 38.0 20.5C34.0 20.5 31.0 22.8 31.0 26.4C31.0 30 34.1 31 38.5 32C42.9 33 46.0 34.2 46.0 37.7C46.0 41.3 42.7 43.5 38.5 43.5C35.1 43.5 32.3 42.2 30.5 39.5"/>
     <path d="M76.39 23.19A11.5 11.5 0 1 0 76.39 40.81"/>
