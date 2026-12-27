@@ -1,12 +1,13 @@
 # CLI reference
 
-<!-- description: xscan CLI reference: the files, cluster, mcp and rules modes, their flags, exit codes and text or JSON output for CI. -->
+<!-- description: xscan CLI reference: the files, cluster, mcp and rules modes, their flags, shell completion, exit codes and text, JSON or SARIF output for CI. -->
 
 ```
 xscan files   [flags] <path|->...   scan manifests on disk, or from stdin with -
 xscan cluster [flags]               scan live objects in a cluster
 xscan mcp     [flags]               serve the checks to AI assistants over MCP
 xscan rules   [flags] [id]          list the rules, or explain one
+xscan completion bash|zsh|fish      print a shell completion script
 xscan version                       print the version
 ```
 
@@ -74,6 +75,18 @@ xscan rules aws/s3/Bucket/no-public-acl --format json
 With no arguments, `xscan rules` lists every loaded rule with its severity and title. `--resource` narrows the list to the rules that check those kinds. With a rule ID, it explains that rule: why it matters, the kinds it applies to, the exact field and condition it checks, how to fix a finding, and a link to its documentation page. These are the same answers as the MCP server's `list_rules` and `explain_rule` tools. `--format json` prints them as JSON, in the same shape as those tools' results.
 
 The rule sources apply here too, so `xscan rules --rules-dir my-rules/` shows your own rules alongside the built-in ones.
+
+## Shell completion
+
+`xscan completion <shell>` prints a script that completes, on Tab, the modes, each mode's flags, the values of `--format`, `--fail-on-severity`, `--resource` and `--context` (the contexts in your kubeconfig), and rule IDs after `xscan rules`. Paths, `--exceptions` and `--rules-dir` complete as file and directory names. Rule IDs and kinds include those from any `--rules-dir` already on the line.
+
+The Homebrew cask and the .deb and .rpm packages install it for bash, zsh and fish, so it works in a new shell with nothing to set up. Otherwise, load it yourself:
+
+| Shell | Add this |
+|---|---|
+| bash | `eval "$(xscan completion bash)"` in `~/.bashrc` |
+| zsh | `source <(xscan completion zsh)` in `~/.zshrc`, after `compinit` |
+| fish | run `xscan completion fish > ~/.config/fish/completions/xscan.fish` once |
 
 ## Scan flags
 

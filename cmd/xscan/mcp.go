@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -102,14 +103,24 @@ type explainRuleOutput struct {
 }
 
 // runMCP serves the MCP tools over stdio until the client disconnects.
-func runMCP(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+// mcpOptions are mcp mode's flags.
+type mcpOptions struct {
+	sources        *ruleSources
+	exceptionsFile string
+}
+
+func mcpFlags() (*flag.FlagSet, *mcpOptions) {
 	fs := newModeFlagSet("xscan mcp", modeUsage{
 		synopsis:    "xscan mcp [flags]",
 		description: "Serves xscan's tools to an AI assistant over the Model Context Protocol (stdio).",
 	})
-	sources := addRuleSourceFlags(fs)
-	var exceptionsFile string
-	addExceptionsFlag(fs, &exceptionsFile)
+	o := &mcpOptions{sources: addRuleSourceFlags(fs)}
+	addExceptionsFlag(fs, &o.exceptionsFile)
+	return fs, o
+}
+
+func runMCP(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	fs, opts := mcpFlags()
 	positional, code, ok := parseModeFlags(fs, args, stdout, stderr)
 	if !ok {
 		return code
@@ -119,12 +130,12 @@ func runMCP(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return 2
 	}
 
-	rules, err := sources.load()
+	rules, err := opts.sources.load()
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "xscan:", err)
 		return 2
 	}
-	exceptions, err := loadExceptions(exceptionsFile)
+	exceptions, err := loadExceptions(opts.exceptionsFile)
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "xscan:", err)
 		return 2

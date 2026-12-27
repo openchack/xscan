@@ -67,6 +67,7 @@ func InitializeScenario(ctx *godog.ScenarioContext) {
 	registerClusterSteps(ctx, s)
 	registerRulesSteps(ctx, s)
 	registerSARIFSteps(ctx, s)
+	registerCompletionSteps(ctx, s)
 	ctx.When(`^I run xscan with args "([^"]*)"$`, s.iRunXscanWithArgs)
 	ctx.Then(`^the exit code should be (\d+)$`, s.theExitCodeShouldBe)
 	ctx.Then(`^stdout should contain "([^"]*)"$`, s.stdoutShouldContain)
