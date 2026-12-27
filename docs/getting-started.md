@@ -14,6 +14,17 @@ brew install openchack/tap/xscan
 
 **.deb / .rpm** (Debian/Ubuntu or Fedora/RHEL): download the package for your architecture from the [releases page](https://github.com/openchack/xscan/releases) and install it with `sudo dpkg -i xscan_*.deb` or `sudo rpm -i xscan_*.rpm`.
 
+**Windows**: download the zip for your architecture (`windows_amd64` or `windows_arm64`) from the [releases page](https://github.com/openchack/xscan/releases), unzip it and put `xscan.exe` in a folder on your `PATH`. To upgrade, download the new zip.
+
+After the next release, xscan will be in [Scoop](https://scoop.sh) too:
+
+```powershell
+scoop bucket add openchack https://github.com/openchack/scoop-bucket
+scoop install xscan
+```
+
+Upgrade with `scoop update xscan`.
+
 **Container image** (nothing to install):
 
 ```sh

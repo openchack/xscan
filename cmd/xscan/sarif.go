@@ -243,8 +243,13 @@ func sarifResultFor(v xscan.Violation, ruleIndex int) sarifResult {
 
 // sarifURI is path as a URI reference: relative paths stay relative (GitHub
 // resolves them against the checkout), absolute ones become file:// URIs.
+// A Windows path such as C:\repo\x.yaml becomes file:///C:/repo/x.yaml.
 func sarifURI(path string) string {
+	abs := filepath.IsAbs(path)
 	path = filepath.ToSlash(filepath.Clean(path))
+	if abs && !strings.HasPrefix(path, "/") {
+		path = "/" + path
+	}
 	if strings.HasPrefix(path, "/") {
 		return (&url.URL{Scheme: "file", Path: path}).String()
 	}

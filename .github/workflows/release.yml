@@ -145,15 +145,16 @@ jobs:
 
   # Cross-compiled xscan CLI binaries (not xscan-controller — that's only
   # ever run as the container image above, never installed directly) as
-  # real GitHub Release assets, plus the Homebrew cask in
-  # openchack/homebrew-tap (see .goreleaser.yaml). Needs its own
+  # real GitHub Release assets (zips for Windows), plus the Homebrew cask
+  # in openchack/homebrew-tap and the Scoop manifest in
+  # openchack/scoop-bucket (see .goreleaser.yaml). Needs its own
   # contents: write (the job-level permissions above are read-only) to
-  # create the release and upload assets; pushing the cask to the
-  # separate tap repo needs its own token (see
-  # .goreleaser.yaml's homebrew_casks.repository.token) since GITHUB_TOKEN
-  # is scoped to this repo only.
+  # create the release and upload assets; pushing to the tap and the
+  # bucket needs their own tokens (see .goreleaser.yaml's
+  # homebrew_casks and scoops) since GITHUB_TOKEN is scoped to this repo
+  # only. Without SCOOP_BUCKET_GITHUB_TOKEN the Scoop manifest is skipped.
   cli-release:
-    name: release CLI binaries + Homebrew cask
+    name: release CLI binaries + Homebrew cask + Scoop manifest
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -180,6 +181,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           HOMEBREW_TAP_GITHUB_TOKEN: ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN }}
+          SCOOP_BUCKET_GITHUB_TOKEN: ${{ secrets.SCOOP_BUCKET_GITHUB_TOKEN }}
 
       # The SLSA provenance job below attests to exactly the files in the
       # checksums file, so hand it that file, base64-encoded.
