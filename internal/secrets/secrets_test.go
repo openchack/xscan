@@ -1,4 +1,4 @@
-package engine
+package secrets
 
 import (
 	"strings"
@@ -44,7 +44,7 @@ func TestSecretReason(t *testing.T) {
 	}
 }
 
-func TestFindSecretsPaths(t *testing.T) {
+func TestFindPaths(t *testing.T) {
 	key := "AKIA" + strings.Repeat("Z", 16)
 	resource := map[string]interface{}{
 		"metadata": map[string]interface{}{
@@ -65,10 +65,10 @@ func TestFindSecretsPaths(t *testing.T) {
 		},
 		"status": map[string]interface{}{"k": key},
 	}
-	got := findSecrets(resource, "")
+	got := Find(resource, "")
 	var paths []string
 	for _, f := range got {
-		paths = append(paths, f.path)
+		paths = append(paths, f.Path)
 	}
 	want := []string{
 		`metadata.annotations."example.com/owner"`,
@@ -85,26 +85,5 @@ func TestShannonEntropy(t *testing.T) {
 	}
 	if h := shannonEntropy("abcd"); h != 2 {
 		t.Errorf("entropy of abcd = %v, want 2", h)
-	}
-}
-
-func TestLooksLikeSecretIsNotAGuard(t *testing.T) {
-	_, err := ParseRule("test/x/y", []byte(`title: t
-severity: low
-resourceSelectors:
-  - apiGroup: ""
-    version: v1
-    kind: Pod
-    when:
-      - path: spec
-        operator: looksLikeSecret
-check:
-  path: spec
-  operator: exists
-remediation:
-  message: m
-`))
-	if err == nil || !strings.Contains(err.Error(), "not a guard") {
-		t.Errorf("err = %v, want a not-a-guard error", err)
 	}
 }

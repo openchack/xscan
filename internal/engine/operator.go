@@ -5,6 +5,11 @@ import (
 	"regexp"
 )
 
+// operatorLooksLikeSecret reports every string field under the check's
+// path that secrets.Find says looks like a literal credential. It's a
+// check only, never a guard.
+const operatorLooksLikeSecret = "looksLikeSecret"
+
 // matchOperator returns the subset of values that satisfy operator against
 // want. exists/notExists are evaluated on presence (len(values)) rather than
 // per-value, since they describe the path itself, not its resolved contents.

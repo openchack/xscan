@@ -1,16 +1,6 @@
-package engine
-
-import (
-	"math"
-	"regexp"
-	"sort"
-	"strconv"
-	"strings"
-)
-
-// The looksLikeSecret operator: it walks every string field under the
-// check's path and reports the ones holding what looks like a literal
-// credential. Two signals, from the common secret scanners:
+// Package secrets finds string fields that look like they hold a literal
+// credential, for xscan's looksLikeSecret operator. Two signals, from the
+// common secret scanners:
 //
 //   - a value shaped like a known credential (an AWS access key ID, a
 //     private key, a password in a URL, ...), whatever field it's in;
@@ -21,12 +11,20 @@ import (
 // secretKeyRef) aren't secrets, and neither is what's under status (set by
 // the controller, not written by people), managedFields or the
 // last-applied-configuration annotation (a copy of the rest).
-const operatorLooksLikeSecret = "looksLikeSecret"
+package secrets
 
-// secretFinding is one field that looks like it holds a secret.
-type secretFinding struct {
-	path   string // e.g. data.AWS_ACCESS_KEY_ID or spec.containers[0].env[1]
-	reason string // e.g. "an AWS access key ID"
+import (
+	"math"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+)
+
+// Finding is one field that looks like it holds a secret.
+type Finding struct {
+	Path   string // e.g. data.AWS_ACCESS_KEY_ID or spec.containers[0].env[1]
+	Reason string // e.g. "an AWS access key ID"
 }
 
 var secretPatterns = []struct {
@@ -59,16 +57,16 @@ const (
 	minSecretEntropy = 3.0 // bits per character
 )
 
-// findSecrets returns the fields under root that look like secrets, sorted
+// Find returns the fields under root that look like secrets, sorted
 // by path. root is the resource itself when prefix is "".
-func findSecrets(root interface{}, prefix string) []secretFinding {
-	var out []secretFinding
+func Find(root interface{}, prefix string) []Finding {
+	var out []Finding
 	walkSecrets(root, prefix, "", prefix == "", &out)
-	sort.Slice(out, func(i, j int) bool { return out[i].path < out[j].path })
+	sort.Slice(out, func(i, j int) bool { return out[i].Path < out[j].Path })
 	return out
 }
 
-func walkSecrets(v interface{}, path, name string, atRoot bool, out *[]secretFinding) {
+func walkSecrets(v interface{}, path, name string, atRoot bool, out *[]Finding) {
 	switch val := v.(type) {
 	case map[string]interface{}:
 		// An env var or similar {name, value} pair: the value's name is
@@ -76,7 +74,7 @@ func walkSecrets(v interface{}, path, name string, atRoot bool, out *[]secretFin
 		if n, ok := val["name"].(string); ok {
 			if s, ok := val["value"].(string); ok {
 				if reason := secretReason(n, s); reason != "" {
-					*out = append(*out, secretFinding{path: path + " (" + n + ")", reason: reason})
+					*out = append(*out, Finding{Path: path + " (" + n + ")", Reason: reason})
 				}
 			}
 		}
@@ -98,7 +96,7 @@ func walkSecrets(v interface{}, path, name string, atRoot bool, out *[]secretFin
 		}
 	case string:
 		if reason := secretReason(name, val); reason != "" {
-			*out = append(*out, secretFinding{path: path, reason: reason})
+			*out = append(*out, Finding{Path: path, Reason: reason})
 		}
 	}
 }

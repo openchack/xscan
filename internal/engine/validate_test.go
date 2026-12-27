@@ -77,3 +77,24 @@ func TestParseRuleAcceptsEveryBuiltinRule(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestLooksLikeSecretIsNotAGuard(t *testing.T) {
+	_, err := ParseRule("test/x/y", []byte(`title: t
+severity: low
+resourceSelectors:
+  - apiGroup: ""
+    version: v1
+    kind: Pod
+    when:
+      - path: spec
+        operator: looksLikeSecret
+check:
+  path: spec
+  operator: exists
+remediation:
+  message: m
+`))
+	if err == nil || !strings.Contains(err.Error(), "not a guard") {
+		t.Errorf("err = %v, want a not-a-guard error", err)
+	}
+}
