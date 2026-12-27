@@ -14,6 +14,7 @@ xscan/
   web/                      # the report viewer (static HTML/JS), go:embed'd into xscan-controller
   internal/engine/          # package `engine` — the shared engine (see below)
   internal/fieldpath/       # resolves a rule's dot paths, e.g. spec.containers[*].image
+  internal/secrets/         # finds values that look like credentials, for looksLikeSecret
   internal/discover/        # maps the rules' kinds to a cluster's served resources
   cmd/xscan/                # the CLI, one-shot and light
   cmd/xscan-controller/     # the Controller, in-cluster and continuous
@@ -32,6 +33,7 @@ xscan/
 It uses leaf packages that know nothing about rules:
 
 - **`internal/fieldpath`** — `Resolve`: dot-path resolution with `[*]`/`[N]` array support.
+- **`internal/secrets`** — `Find`: the fields that look like literal credentials, for the `looksLikeSecret` operator.
 
 The data it works from is embedded in the root package, `embed.go`, because `go:embed` can't reach parent directories:
 

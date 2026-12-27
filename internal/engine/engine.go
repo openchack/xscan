@@ -7,6 +7,7 @@ import (
 	"text/template"
 
 	"github.com/openchack/xscan/internal/fieldpath"
+	"github.com/openchack/xscan/internal/secrets"
 )
 
 type Violation struct {
@@ -171,14 +172,14 @@ func EvaluateWith(rule *Rule, resource Resource, opts EvalOptions) []Violation {
 		}
 		if rule.Check.Operator == operatorLooksLikeSecret {
 			for _, base := range fieldpath.Resolve(root, path) {
-				for _, f := range findSecrets(base, path) {
+				for _, f := range secrets.Find(base, path) {
 					violations = append(violations, Violation{
 						RuleID:     rule.ID,
 						Severity:   rule.Severity,
 						Likelihood: rule.Likelihood,
 						// The value is never shown: it's the secret.
 						Message: renderMessageWith(rule.Remediation.Message, map[string]interface{}{
-							"value": f.path, "path": f.path, "reason": f.reason, "resource": resource,
+							"value": f.Path, "path": f.Path, "reason": f.Reason, "resource": resource,
 						}),
 						Links: rule.Remediation.Links,
 					})
