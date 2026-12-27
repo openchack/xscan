@@ -2,6 +2,13 @@
   <!-- Social preview card (og:image), rendered to xscan-social-card.png
        at 1200x630 with headless Chrome: make docs-social-card -->
   <defs>
+    <!-- Inter, openchack's brand font (https://openchack.com/brand/#fonts),
+         fetched from its official site only while the card is rendered;
+         the PNG is what's served. -->
+    <style>
+      @font-face { font-family: "Inter"; font-weight: 400; src: url("https://rsms.me/inter/font-files/Inter-Regular.woff2") format("woff2"); }
+      @font-face { font-family: "Inter"; font-weight: 700; src: url("https://rsms.me/inter/font-files/Inter-Bold.woff2") format("woff2"); }
+    </style>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#0b1a2e"/>
       <stop offset="1" stop-color="#13263f"/>
@@ -35,7 +42,7 @@
     </g>
   </g>
 
-  <g font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" fill="#E6EEF6">
+  <g font-family="Inter, sans-serif" fill="#E6EEF6">
     <text x="100" y="400" font-size="64" font-weight="700">Security scanner for Crossplane</text>
     <text x="100" y="480" font-size="34" fill="#9fb4cc">Find misconfigurations in CI, rendered compositions</text>
     <text x="100" y="528" font-size="34" fill="#9fb4cc">and live clusters.</text>
