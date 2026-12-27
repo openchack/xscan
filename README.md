@@ -1,4 +1,4 @@
-<h1><a href="https://xscan.openchack.com/"><img src="docs/images/xscan-logo.svg#gh-light-mode-only" height="48" alt="xscan"><img src="docs/images/xscan-logo-dark.svg#gh-dark-mode-only" height="48" alt="xscan"></a></h1>
+<h1><a href="https://xscan.openchack.com/"><img src="docs/images/xscan-logo-auto.svg" height="48" alt="xscan"></a></h1>
 
 <!-- description: Security scanner for Crossplane. Find misconfigurations in CI, rendered compositions and live clusters, with the exact field to fix. -->
 
