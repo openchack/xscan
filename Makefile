@@ -243,11 +243,12 @@ docs-demos:
 	go run ./hack/demos
 
 # Re-render the social preview card (og:image) after editing its SVG.
-# Uses headless Chrome so the text renders with real system fonts.
+# Uses headless Chrome, which fetches Inter (the brand font) for the text;
+# the virtual time budget lets the font load before the screenshot.
 CHROME ?= /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
 .PHONY: docs-social-card
 docs-social-card:
-	"$(CHROME)" --headless --disable-gpu --hide-scrollbars --window-size=1200,630 \
+	"$(CHROME)" --headless --disable-gpu --hide-scrollbars --window-size=1200,630 --virtual-time-budget=5000 \
 		--screenshot=docs/images/xscan-social-card.png "file://$(CURDIR)/docs/images/xscan-social-card.svg"
 
 # Square avatar for GitHub (organization or app avatar), 512x512.
