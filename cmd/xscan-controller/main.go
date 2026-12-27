@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"regexp"
@@ -387,16 +388,29 @@ func listObjects(ctx context.Context, c client.Client, gvk schema.GroupVersionKi
 // serveReport runs the /violations + web UI HTTP server for the lifetime
 // of ctx, shutting down gracefully when the manager cancels it.
 func serveReport(ctx context.Context, addr string, store *Store, exceptions *ExceptionStore, affectScore bool, rules *RuleStatus) error {
+	if addr == "" {
+		addr = ":http" // what http.Server.ListenAndServe uses for an empty Addr
+	}
+	ln, err := net.Listen("tcp", addr)
+	if err != nil {
+		return err
+	}
+	return serveReportOn(ctx, ln, store, exceptions, affectScore, rules)
+}
+
+// serveReportOn is serveReport on a listener that's already open, so tests
+// can serve on a free port and know which one it is.
+func serveReportOn(ctx context.Context, ln net.Listener, store *Store, exceptions *ExceptionStore, affectScore bool, rules *RuleStatus) error {
 	mux := http.NewServeMux()
 	mux.Handle("/violations", violationsHandler(store, exceptions, affectScore, rules))
 	mux.Handle("/", webUIHandler())
 	// ReadHeaderTimeout guards against a Slowloris-style attack: without it,
 	// a client that trickles request headers in slowly can tie up a
 	// connection indefinitely.
-	srv := &http.Server{Addr: addr, Handler: mux, ReadHeaderTimeout: 10 * time.Second}
+	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 
 	errCh := make(chan error, 1)
-	go func() { errCh <- srv.ListenAndServe() }()
+	go func() { errCh <- srv.Serve(ln) }()
 
 	select {
 	case <-ctx.Done():
