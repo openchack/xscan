@@ -39,7 +39,7 @@ Reviewers miss lines like this, and most existing tools don't check them either:
 
 ## Three ways to use it
 
-All use **the same rules**, so you get the same answer before you deploy and after.
+All use **the same rules**, so you get the same answer before you deploy and after. The provider rules check both forms Crossplane v2 providers serve: cluster-scoped managed resources and namespaced ones (the `.m.` API groups, such as `s3.aws.m.upbound.io`).
 
 ### In your pipeline: the `xscan` CLI
 

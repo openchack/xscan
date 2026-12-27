@@ -75,6 +75,14 @@ dogfood:
 .PHONY: check
 check: fmt vet build test lint vulncheck sast dogfood
 
+# Checks every provider rule against the providers' real CRDs (downloaded
+# from their GitHub repos): the kinds exist, and the checked fields are in
+# the storage version's schema. Needs network access, so it isn't part of
+# check; run it after changing a provider rule.
+.PHONY: check-crds
+check-crds:
+	go run ./hack/crdcheck
+
 .PHONY: image-cli
 image-cli:
 	podman build -f build/xscan/Dockerfile -t xscan:dev .

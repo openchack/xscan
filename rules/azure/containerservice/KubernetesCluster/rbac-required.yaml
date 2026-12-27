@@ -12,6 +12,10 @@ resourceSelectors:
     apiGroup: containerservice.azure.upbound.io
     version: "*"
     kind: KubernetesCluster
+  - provider: { family: azure, name: containerservice }
+    apiGroup: containerservice.azure.m.upbound.io
+    version: "*"
+    kind: KubernetesCluster
 
 check:
   path: spec.forProvider.roleBasedAccessControlEnabled

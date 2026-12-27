@@ -14,7 +14,16 @@ resourceSelectors:
     version: "*"
     kind: Account
   - provider: { family: azure, name: storage }
+    apiGroup: storage.azure.m.upbound.io
+    version: "*"
+    kind: Account
+  - provider: { family: azure, name: storage }
     apiGroup: storage.azure.upbound.io
+    version: "*"
+    kind: Account
+    checkPath: spec.forProvider.httpsTrafficOnlyEnabled
+  - provider: { family: azure, name: storage }
+    apiGroup: storage.azure.m.upbound.io
     version: "*"
     kind: Account
     checkPath: spec.forProvider.httpsTrafficOnlyEnabled

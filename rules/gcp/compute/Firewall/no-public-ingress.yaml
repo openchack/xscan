@@ -12,6 +12,10 @@ resourceSelectors:
     apiGroup: compute.gcp.upbound.io
     version: "*"
     kind: Firewall
+  - provider: { family: gcp, name: compute }
+    apiGroup: compute.gcp.m.upbound.io
+    version: "*"
+    kind: Firewall
 
 check:
   path: spec.forProvider.sourceRanges[*]

@@ -12,6 +12,10 @@ resourceSelectors:
     apiGroup: sns.aws.upbound.io
     version: "*"
     kind: Topic
+  - provider: { family: aws, name: sns }
+    apiGroup: sns.aws.m.upbound.io
+    version: "*"
+    kind: Topic
 
 check:
   path: spec.forProvider.kmsMasterKeyId

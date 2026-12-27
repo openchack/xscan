@@ -16,6 +16,10 @@ resourceSelectors:
     apiGroup: iam.aws.upbound.io
     version: "*"
     kind: Policy
+  - provider: { family: aws, name: iam }
+    apiGroup: iam.aws.m.upbound.io
+    version: "*"
+    kind: Policy
 
 check:
   path: spec.forProvider.policy

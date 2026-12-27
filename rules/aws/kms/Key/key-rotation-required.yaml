@@ -12,6 +12,10 @@ resourceSelectors:
     apiGroup: kms.aws.upbound.io
     version: "*"
     kind: Key
+  - provider: { family: aws, name: kms }
+    apiGroup: kms.aws.m.upbound.io
+    version: "*"
+    kind: Key
 
 check:
   path: spec.forProvider.enableKeyRotation

@@ -12,6 +12,10 @@ resourceSelectors:
     apiGroup: compute.gcp.upbound.io
     version: "*"
     kind: Instance
+  - provider: { family: gcp, name: compute }
+    apiGroup: compute.gcp.m.upbound.io
+    version: "*"
+    kind: Instance
 
 check:
   path: spec.forProvider.networkInterface[*].accessConfig[*]

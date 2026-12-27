@@ -14,7 +14,15 @@ resourceSelectors:
     version: "*"
     kind: Bucket
   - provider: { family: aws, name: s3 }
+    apiGroup: s3.aws.m.upbound.io
+    version: "*"
+    kind: Bucket
+  - provider: { family: aws, name: s3 }
     apiGroup: s3.aws.upbound.io
+    version: "*"
+    kind: BucketACL
+  - provider: { family: aws, name: s3 }
+    apiGroup: s3.aws.m.upbound.io
     version: "*"
     kind: BucketACL
 

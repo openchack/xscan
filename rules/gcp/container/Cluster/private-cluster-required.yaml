@@ -12,6 +12,10 @@ resourceSelectors:
     apiGroup: container.gcp.upbound.io
     version: "*"
     kind: Cluster
+  - provider: { family: gcp, name: container }
+    apiGroup: container.gcp.m.upbound.io
+    version: "*"
+    kind: Cluster
 
 check:
   path: spec.forProvider.privateClusterConfig[*].enablePrivateNodes

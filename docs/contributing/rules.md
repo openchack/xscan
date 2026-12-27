@@ -58,6 +58,10 @@ remediation:
 
 **Multiple selectors**: a rule can list more than one `resourceSelector` if the same check applies to more than one shape of resource — e.g. a native `Pod` and the same Pod wrapped by provider-kubernetes' `Object` (see `rules/kubernetes/Pod/no-latest-tag.yaml`). A selector can set `basePath` (re-root path evaluation into a nested field, e.g. `spec.forProvider.manifest`) and `when` (guard conditions, same operators as `check`, that must all hold before the check runs).
 
+**Cluster-scoped and namespaced managed resources**: Crossplane v2 providers serve most managed resources twice, cluster-scoped in the classic API group (`s3.aws.upbound.io`) and namespaced in the same group with `.m.` added (`s3.aws.m.upbound.io`). A rule on an Upbound provider's kind lists a selector for each, and a ProviderConfig rule also selects `ClusterProviderConfig` in the `.m.` group. `TestUpboundRulesCoverBothScopes` fails if one is missing. The Controller's ClusterRole (`charts/xscan-controller/templates/clusterrole.yaml`) must grant every kind a built-in rule selects; `TestClusterRoleCoversBuiltinRules` fails until it does.
+
+**Check the real CRDs**: run `make check-crds` after adding or changing a provider rule. It downloads the providers' CRDs and fails if a selected kind doesn't exist, or if the checked field isn't in the schema of the CRD's storage version. Such a rule could never match, so it would pass silently. When a provider renames a field between versions, give each name its own selector with `checkPath`.
+
 See [rule schema reference](../reference/rule-schema.md) for the full field-by-field reference — every operator, every field, exact defaults.
 
 ## Testing a new rule

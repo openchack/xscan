@@ -12,6 +12,10 @@ resourceSelectors:
     apiGroup: sql.gcp.upbound.io
     version: "*"
     kind: DatabaseInstance
+  - provider: { family: gcp, name: sql }
+    apiGroup: sql.gcp.m.upbound.io
+    version: "*"
+    kind: DatabaseInstance
 
 check:
   path: spec.forProvider.settings[*].ipConfiguration[*].ipv4Enabled

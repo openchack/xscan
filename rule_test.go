@@ -134,3 +134,35 @@ func TestMergeRules(t *testing.T) {
 		t.Errorf("MergeRules() = %v, %v; want empty, nil", merged, err)
 	}
 }
+
+// TestUpboundRulesCoverBothScopes checks every built-in rule on an Upbound
+// provider's managed resource selects both API groups the provider serves
+// it in: cluster-scoped (s3.aws.upbound.io) and namespaced
+// (s3.aws.m.upbound.io). Crossplane v2 providers serve both, and missing
+// one means a scan of it passes silently.
+func TestUpboundRulesCoverBothScopes(t *testing.T) {
+	rules, err := LoadRules(DefaultRules())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range rules {
+		type target struct{ group, kind, checkPath string }
+		have := map[target]bool{}
+		for _, sel := range r.ResourceSelectors {
+			have[target{sel.ApiGroup, sel.Kind, sel.CheckPath}] = true
+		}
+		for tg := range have {
+			// ClusterProviderConfig is new in v2 and only served in the .m. group.
+			if !strings.HasSuffix(tg.group, ".upbound.io") || tg.kind == "ClusterProviderConfig" {
+				continue
+			}
+			other := strings.TrimSuffix(tg.group, ".upbound.io") + ".m.upbound.io"
+			if strings.HasSuffix(tg.group, ".m.upbound.io") {
+				other = strings.TrimSuffix(tg.group, ".m.upbound.io") + ".upbound.io"
+			}
+			if !have[target{other, tg.kind, tg.checkPath}] {
+				t.Errorf("%s selects %s in %s but not in %s", r.ID, tg.kind, tg.group, other)
+			}
+		}
+	}
+}

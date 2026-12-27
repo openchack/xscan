@@ -12,6 +12,10 @@ resourceSelectors:
     apiGroup: ec2.aws.upbound.io
     version: "*"
     kind: SecurityGroupIngressRule
+  - provider: { family: aws, name: ec2 }
+    apiGroup: ec2.aws.m.upbound.io
+    version: "*"
+    kind: SecurityGroupIngressRule
 
 check:
   path: spec.forProvider.cidrIpv4
