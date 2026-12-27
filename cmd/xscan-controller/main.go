@@ -2,10 +2,13 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
+	"os"
 	"regexp"
 	"strings"
 	"time"
@@ -32,30 +35,45 @@ import (
 
 func main() {
 	ctrl.SetLogger(zap.New())
+	newManager := func(opts ctrl.Options) (manager.Manager, error) {
+		return ctrl.NewManager(ctrl.GetConfigOrDie(), opts)
+	}
+	if err := run(ctrl.SetupSignalHandler(), flag.CommandLine, os.Args[1:], os.Stdout, newManager); err != nil {
+		log.Fatalf("xscan-controller: %v", err)
+	}
+}
+
+// run is the controller: it parses args with flags, builds the manager with
+// newManager, and runs it until ctx is canceled. Each violation found is
+// also printed to stdout. main passes flag.CommandLine, which already holds
+// controller-runtime's -kubeconfig flag.
+func run(ctx context.Context, flags *flag.FlagSet, args []string, stdout io.Writer, newManager func(ctrl.Options) (manager.Manager, error)) error {
 	entryLog := ctrl.Log.WithName("setup")
 
-	namespaceRegex := flag.String("namespace-regex", "", "only watch namespaces whose name matches this regex; empty means watch all namespaces (cluster-scoped resources are always watched)")
-	namespaceLabelSelector := flag.String("namespace-label-selector", "", "only watch namespaces whose Namespace object matches this label selector (e.g. \"team=platform,env!=prod\"); empty means no label filtering")
-	apiGroupRegex := flag.String("apigroup-regex", "", "only watch resource kinds whose apiGroup matches this regex, narrowing what the loaded rules would otherwise watch; empty means watch every kind any loaded rule targets")
-	exceptionsConfigMapSelector := flag.String("exceptions-configmap-selector", "", "label selector (e.g. \"xscan.openchack.com/exceptions=true\") for ConfigMaps, within -exceptions-namespace, to treat as exception/risk-acceptance sources; empty disables the exceptions feature entirely (no ConfigMap watch, no extra RBAC exercised)")
-	exceptionsNamespace := flag.String("exceptions-namespace", "", "namespace to watch for exception ConfigMaps (required if -exceptions-configmap-selector is set; the Helm chart always sets this to its own release namespace, so exception ConfigMaps must live there, not in an arbitrary workload namespace)")
-	rulesConfigMapSelector := flag.String("rules-configmap-selector", "", "label selector (e.g. \"xscan.openchack.com/rules=true\") for ConfigMaps, within -rules-namespace, holding custom rules to run in addition to the built-in ones; each data key is one rule file named after its rule ID with \".\" for \"/\" plus \".yaml\" (acme.Pod.require-team-label.yaml holds acme/Pod/require-team-label); empty disables custom rules (no ConfigMap watch)")
-	rulesNamespace := flag.String("rules-namespace", "", "namespace to watch for rules ConfigMaps (required if -rules-configmap-selector is set; the Helm chart sets this to its own release namespace)")
-	noBuiltinRules := flag.Bool("no-builtin-rules", false, "don't run the rules built into the binary, only custom rules from -rules-configmap-selector ConfigMaps")
-	exceptionsAffectScore := flag.Bool("exceptions-affect-score", false, "if set, an acknowledged (exception-matched) violation still counts toward the /violations score; by default it's excluded from the score but still shown in the result list")
-	checkStatus := flag.Bool("check-status", false, "also check status.atProvider, the state the provider observed, for settings a managed resource's spec leaves to a cloud default")
-	reportAddr := flag.String("report-addr", ":8082", "address to serve the /violations report API on")
-	healthAddr := flag.String("health-addr", ":8081", "address to serve /healthz and /readyz on")
-	otelEndpoint := flag.String("otel-endpoint", "", "OTLP/HTTP Collector endpoint (host:port, no scheme) to export metrics to, e.g. \"otel-collector:4318\"; empty disables metrics entirely — no exporter is constructed, no network activity ever occurs, and xscan never has a default endpoint of its own. Point this at a Collector you run, never a project-run endpoint.")
-	otelExportInterval := flag.Duration("otel-export-interval", 30*time.Second, "how often to collect and export metrics to -otel-endpoint; has no effect if -otel-endpoint is empty")
-	flag.Parse()
+	namespaceRegex := flags.String("namespace-regex", "", "only watch namespaces whose name matches this regex; empty means watch all namespaces (cluster-scoped resources are always watched)")
+	namespaceLabelSelector := flags.String("namespace-label-selector", "", "only watch namespaces whose Namespace object matches this label selector (e.g. \"team=platform,env!=prod\"); empty means no label filtering")
+	apiGroupRegex := flags.String("apigroup-regex", "", "only watch resource kinds whose apiGroup matches this regex, narrowing what the loaded rules would otherwise watch; empty means watch every kind any loaded rule targets")
+	exceptionsConfigMapSelector := flags.String("exceptions-configmap-selector", "", "label selector (e.g. \"xscan.openchack.com/exceptions=true\") for ConfigMaps, within -exceptions-namespace, to treat as exception/risk-acceptance sources; empty disables the exceptions feature entirely (no ConfigMap watch, no extra RBAC exercised)")
+	exceptionsNamespace := flags.String("exceptions-namespace", "", "namespace to watch for exception ConfigMaps (required if -exceptions-configmap-selector is set; the Helm chart always sets this to its own release namespace, so exception ConfigMaps must live there, not in an arbitrary workload namespace)")
+	rulesConfigMapSelector := flags.String("rules-configmap-selector", "", "label selector (e.g. \"xscan.openchack.com/rules=true\") for ConfigMaps, within -rules-namespace, holding custom rules to run in addition to the built-in ones; each data key is one rule file named after its rule ID with \".\" for \"/\" plus \".yaml\" (acme.Pod.require-team-label.yaml holds acme/Pod/require-team-label); empty disables custom rules (no ConfigMap watch)")
+	rulesNamespace := flags.String("rules-namespace", "", "namespace to watch for rules ConfigMaps (required if -rules-configmap-selector is set; the Helm chart sets this to its own release namespace)")
+	noBuiltinRules := flags.Bool("no-builtin-rules", false, "don't run the rules built into the binary, only custom rules from -rules-configmap-selector ConfigMaps")
+	exceptionsAffectScore := flags.Bool("exceptions-affect-score", false, "if set, an acknowledged (exception-matched) violation still counts toward the /violations score; by default it's excluded from the score but still shown in the result list")
+	checkStatus := flags.Bool("check-status", false, "also check status.atProvider, the state the provider observed, for settings a managed resource's spec leaves to a cloud default")
+	reportAddr := flags.String("report-addr", ":8082", "address to serve the /violations report API on")
+	healthAddr := flags.String("health-addr", ":8081", "address to serve /healthz and /readyz on")
+	otelEndpoint := flags.String("otel-endpoint", "", "OTLP/HTTP Collector endpoint (host:port, no scheme) to export metrics to, e.g. \"otel-collector:4318\"; empty disables metrics entirely — no exporter is constructed, no network activity ever occurs, and xscan never has a default endpoint of its own. Point this at a Collector you run, never a project-run endpoint.")
+	otelExportInterval := flags.Duration("otel-export-interval", 30*time.Second, "how often to collect and export metrics to -otel-endpoint; has no effect if -otel-endpoint is empty")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
 
 	var nsRegex *regexp.Regexp
 	if *namespaceRegex != "" {
 		var err error
 		nsRegex, err = regexp.Compile(*namespaceRegex)
 		if err != nil {
-			log.Fatalf("xscan-controller: invalid -namespace-regex: %v", err)
+			return fmt.Errorf("invalid -namespace-regex: %w", err)
 		}
 	}
 
@@ -64,7 +82,7 @@ func main() {
 		var err error
 		nsLabelSelector, err = labels.Parse(*namespaceLabelSelector)
 		if err != nil {
-			log.Fatalf("xscan-controller: invalid -namespace-label-selector: %v", err)
+			return fmt.Errorf("invalid -namespace-label-selector: %w", err)
 		}
 	}
 
@@ -73,31 +91,31 @@ func main() {
 		var err error
 		groupRegex, err = regexp.Compile(*apiGroupRegex)
 		if err != nil {
-			log.Fatalf("xscan-controller: invalid -apigroup-regex: %v", err)
+			return fmt.Errorf("invalid -apigroup-regex: %w", err)
 		}
 	}
 
 	var exceptionsSelector labels.Selector
 	if *exceptionsConfigMapSelector != "" {
 		if *exceptionsNamespace == "" {
-			log.Fatalf("xscan-controller: -exceptions-configmap-selector is set but -exceptions-namespace is empty; exception ConfigMaps must be scoped to a single namespace, not watched cluster-wide")
+			return errors.New("-exceptions-configmap-selector is set but -exceptions-namespace is empty; exception ConfigMaps must be scoped to a single namespace, not watched cluster-wide")
 		}
 		var err error
 		exceptionsSelector, err = labels.Parse(*exceptionsConfigMapSelector)
 		if err != nil {
-			log.Fatalf("xscan-controller: invalid -exceptions-configmap-selector: %v", err)
+			return fmt.Errorf("invalid -exceptions-configmap-selector: %w", err)
 		}
 	}
 
 	var rulesSelector labels.Selector
 	if *rulesConfigMapSelector != "" {
 		if *rulesNamespace == "" {
-			log.Fatalf("xscan-controller: -rules-configmap-selector is set but -rules-namespace is empty; rules ConfigMaps must be scoped to a single namespace, not watched cluster-wide")
+			return errors.New("-rules-configmap-selector is set but -rules-namespace is empty; rules ConfigMaps must be scoped to a single namespace, not watched cluster-wide")
 		}
 		var err error
 		rulesSelector, err = labels.Parse(*rulesConfigMapSelector)
 		if err != nil {
-			log.Fatalf("xscan-controller: invalid -rules-configmap-selector: %v", err)
+			return fmt.Errorf("invalid -rules-configmap-selector: %w", err)
 		}
 	}
 
@@ -106,18 +124,16 @@ func main() {
 		var err error
 		builtin, err = xscan.LoadRules(xscan.DefaultRules())
 		if err != nil {
-			log.Fatalf("xscan-controller: loading rules: %v", err)
+			return fmt.Errorf("loading rules: %w", err)
 		}
 	}
 	if builtin == nil && rulesSelector == nil {
 		entryLog.Info("WARNING: the built-in rules are off (-no-builtin-rules) and custom rules are off (no -rules-configmap-selector), so there is nothing to check; the controller will run but report nothing")
 	}
 
-	ctx := ctrl.SetupSignalHandler()
-
 	meterProvider, shutdownMeterProvider, err := newMeterProvider(ctx, *otelEndpoint, *otelExportInterval)
 	if err != nil {
-		log.Fatalf("xscan-controller: setting up OTel metrics: %v", err)
+		return fmt.Errorf("setting up OTel metrics: %w", err)
 	}
 	// Flush/close on the way out, whether that's SetupSignalHandler's ctx
 	// being canceled (normal shutdown) or mgr.Start returning early on a
@@ -157,15 +173,15 @@ func main() {
 		mgrOpts.Cache = configMapCacheOptions(configMapSources...)
 	}
 
-	mgr, err := ctrl.NewManager(ctrl.GetConfigOrDie(), mgrOpts)
+	mgr, err := newManager(mgrOpts)
 	if err != nil {
-		log.Fatalf("xscan-controller: creating manager: %v", err)
+		return fmt.Errorf("creating manager: %w", err)
 	}
 	if err := mgr.AddHealthzCheck("healthz", healthz.Ping); err != nil {
-		log.Fatalf("xscan-controller: adding healthz check: %v", err)
+		return fmt.Errorf("adding healthz check: %w", err)
 	}
 	if err := mgr.AddReadyzCheck("readyz", healthz.Ping); err != nil {
-		log.Fatalf("xscan-controller: adding readyz check: %v", err)
+		return fmt.Errorf("adding readyz check: %w", err)
 	}
 
 	store := NewStore()
@@ -173,7 +189,7 @@ func main() {
 	onResult := func(name types.NamespacedName, violations []xscan.Violation) {
 		store.Set(name, violations)
 		for _, v := range violations {
-			fmt.Printf("[%s] %s: %s: %s\n", v.Severity, name, v.RuleID, v.Message)
+			_, _ = fmt.Fprintf(stdout, "[%s] %s: %s: %s\n", v.Severity, name, v.RuleID, v.Message)
 		}
 	}
 
@@ -188,7 +204,7 @@ func main() {
 			},
 		}
 		if err := ctrl.NewControllerManagedBy(mgr).Named("exceptions-configmap").For(&corev1.ConfigMap{}).WithEventFilter(labelsMatchPredicate(exceptionsSelector)).Complete(exceptionsReconciler); err != nil {
-			log.Fatalf("xscan-controller: setting up exceptions-configmap controller: %v", err)
+			return fmt.Errorf("setting up exceptions-configmap controller: %w", err)
 		}
 		entryLog.Info("watching exception ConfigMaps", "namespace", *exceptionsNamespace, "selector", exceptionsSelector.String())
 	}
@@ -199,7 +215,7 @@ func main() {
 	// special-case "metrics disabled" here.
 	meter := meterProvider.Meter("github.com/openchack/xscan/cmd/xscan-controller")
 	if err := registerViolationMetrics(meter, store, exceptionStore, *exceptionsAffectScore); err != nil {
-		log.Fatalf("xscan-controller: registering OTel metrics: %v", err)
+		return fmt.Errorf("registering OTel metrics: %w", err)
 	}
 
 	watcher := newWatcher(mgr, groupRegex, &Reconciler{
@@ -223,7 +239,7 @@ func main() {
 	if len(watcher.Watched()) == 0 {
 		switch {
 		case builtin != nil && rulesSelector == nil:
-			log.Fatal("xscan-controller: no watchable kind found in this cluster for the loaded rules (check -apigroup-regex, and that any relevant CRDs are installed)")
+			return errors.New("no watchable kind found in this cluster for the loaded rules (check -apigroup-regex, and that any relevant CRDs are installed)")
 		case rulesSelector != nil:
 			// Not fatal: custom rules may add watchable kinds once their
 			// ConfigMaps are read.
@@ -239,24 +255,22 @@ func main() {
 			OnChange: planner.Refresh,
 		}
 		if err := ctrl.NewControllerManagedBy(mgr).Named("rules-configmap").For(&corev1.ConfigMap{}).WithEventFilter(labelsMatchPredicate(rulesSelector)).Complete(rulesReconciler); err != nil {
-			log.Fatalf("xscan-controller: setting up rules-configmap controller: %v", err)
+			return fmt.Errorf("setting up rules-configmap controller: %w", err)
 		}
 		entryLog.Info("watching rules ConfigMaps", "namespace", *rulesNamespace, "selector", rulesSelector.String())
 	}
 
 	if err := registerRuleMetrics(meter, ruleStatus); err != nil {
-		log.Fatalf("xscan-controller: registering OTel metrics: %v", err)
+		return fmt.Errorf("registering OTel metrics: %w", err)
 	}
 
 	if err := mgr.Add(manager.RunnableFunc(func(ctx context.Context) error {
 		return serveReport(ctx, *reportAddr, store, exceptionStore, *exceptionsAffectScore, ruleStatus)
 	})); err != nil {
-		log.Fatalf("xscan-controller: adding report server: %v", err)
+		return fmt.Errorf("adding report server: %w", err)
 	}
 
-	if err := mgr.Start(ctx); err != nil {
-		log.Fatalf("xscan-controller: %v", err)
-	}
+	return mgr.Start(ctx)
 }
 
 // newWatcher returns a Watcher whose watches run on mgr: each watched kind
