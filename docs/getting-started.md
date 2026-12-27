@@ -67,6 +67,16 @@ score: 92/100 (1 violation(s))
 
 To fix it, switch the provider to Azure Workload Identity (`source: OIDCTokenFile`), as shown in [Azure ProviderConfig: Workload identity](recommendations/azure/providerconfig.md#workload-identity).
 
+### Or scan what a Composition generates
+
+A Composition's resources never appear in Git. [`crossplane render`](https://docs.crossplane.io/latest/cmd/crossplane_render/) produces them locally, and `-` tells xscan to read them from standard input:
+
+```sh
+crossplane render xr.yaml composition.yaml functions.yaml | xscan files -
+```
+
+See [Crossplane: scan a Composition's rendered output](guides/ci-pipelines.md#crossplane-scan-a-compositions-rendered-output).
+
 ### Or scan what's running in your cluster
 
 `xscan cluster` checks the objects already in a cluster instead of files. It uses your kubeconfig, like `kubectl`, and only reads:

@@ -1,6 +1,6 @@
 # xscan
 
-<!-- description: xscan finds security misconfigurations in Crossplane and Kubernetes resources, in CI, in Compositions and in live clusters, and tells you exactly what to fix. -->
+<!-- description: Security scanner for Crossplane. Find misconfigurations in CI, rendered compositions and live clusters, with the exact field to fix. -->
 
 [![CI](https://github.com/openchack/xscan/actions/workflows/ci.yml/badge.svg)](https://github.com/openchack/xscan/actions/workflows/ci.yml)
 [![Release](https://github.com/openchack/xscan/actions/workflows/release.yml/badge.svg)](https://github.com/openchack/xscan/actions/workflows/release.yml)
@@ -11,7 +11,7 @@
 [![Latest release](https://img.shields.io/github/v/release/openchack/xscan?include_prereleases&sort=semver)](https://github.com/openchack/xscan/releases)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-**xscan finds misconfigurations in the cloud infrastructure you deploy with [Crossplane](https://www.crossplane.io/), before it ships and while it runs, and tells you exactly what to change to make it secure.**
+**Security scanner for [Crossplane](https://www.crossplane.io/).** Find misconfigurations in CI, in rendered compositions and in live clusters, and see exactly which field to change to make it secure.
 
 ## What is xscan?
 
@@ -37,50 +37,62 @@ Reviewers miss lines like this, and most existing tools don't check them either:
 - **Infrastructure-as-code scanners** know Terraform, not Kubernetes-style cloud resources.
 - **Checking Git is not enough.** Compositions generate resources that never appear in Git, and people still run `kubectl edit`. What's running can differ from what was reviewed.
 
-## Three ways to use it
+## Where it runs
 
-All use **the same rules**, so you get the same answer before you deploy and after. The provider rules check both forms Crossplane v2 providers serve: cluster-scoped managed resources and namespaced ones (the `.m.` API groups, such as `s3.aws.m.upbound.io`).
+All three use **the same rules**, so you get the same answer before you deploy and after. The provider rules check both forms Crossplane v2 providers serve: cluster-scoped managed resources and namespaced ones (the `.m.` API groups, such as `s3.aws.m.upbound.io`). Each finding links to a [best-practice page](docs/recommendations/aws/rds-instance.md#no-public-access) that explains the risk and how to fix it. The examples show one common, critical mistake: a production database left open to the internet.
 
-### In your pipeline: the `xscan` CLI
+### In CI
 
-Add xscan to CI to catch misconfigurations before they are deployed:
+Scan the manifests in a pull request before they are deployed:
+
+```sh
+xscan files --fail-on-severity high manifests/
+```
+
+![xscan files finds a public, unencrypted RDS instance in database.yaml and links each finding to its fix](docs/images/demo-files.svg)
 
 - **Reject the merge.** xscan exits non-zero when a finding crosses your threshold: any finding, anything at or above a severity (`--fail-on-severity high`), or a score below a minimum (`--min-score 80`).
 - **Send a report.** `--format json` gives a machine-readable report to keep as a build artifact, post on the pull request or feed into your own tooling. `--format sarif` shows findings in GitHub code scanning.
-- **Run it anywhere.** GitHub Actions, GitLab CI, Jenkins, an Argo CD pre-sync hook or your laptop. `xscan files` scans manifests on disk or piped in, `xscan cluster` audits what's already running in a kubectl context, and `xscan rules` lists and explains every check. Add your own rules with `--rules-dir`, alongside the built-in ones.
+- **Run it anywhere.** GitHub Actions, GitLab CI, Jenkins, an Argo CD pre-sync hook or your laptop. Add your own rules with `--rules-dir`, alongside the built-in ones.
 
-### In your AI assistant: `xscan mcp`
+See [Scan in CI](docs/guides/ci-pipelines.md).
 
-`xscan mcp` connects xscan to Claude Code, Cursor, VS Code and other assistants over the [Model Context Protocol](https://modelcontextprotocol.io). The assistant can then scan the YAML it writes, explain each finding and fix it. See [Use xscan with AI assistants](docs/guides/ai-assistants.md).
+### On rendered compositions
 
-### In your cluster: the xscan operator
+A Composition's resources never appear in Git. Render them and pipe them in, so you scan what the Composition will actually create:
 
-Install `xscan-controller` with Helm for **a single view of your infrastructure's security issues**:
+```sh
+crossplane render xr.yaml composition.yaml functions.yaml | xscan files -
+```
+
+![crossplane render piped into xscan files finds the public database the Composition generates](docs/images/demo-render.svg)
+
+See [Crossplane: scan a Composition's rendered output](docs/guides/ci-pipelines.md#crossplane-scan-a-compositions-rendered-output).
+
+### In live clusters
+
+What's running can differ from what was reviewed: people still run `kubectl edit`. `xscan cluster` audits a kubectl context once, read-only:
+
+```sh
+xscan cluster --context production
+```
+
+![xscan cluster finds the one public RDS instance among those running in the cluster](docs/images/demo-cluster.svg)
+
+For continuous monitoring, install `xscan-controller` with Helm. It gives **a single view of your infrastructure's security issues**:
 
 - It watches the live resources in your cluster, including the ones Crossplane Compositions generate and changes made outside Git.
 - It keeps one continuously updated report, browsable in a **web dashboard** and available as a **JSON API**.
 - It can export **metrics** for alerting and tracking over time.
 - It only needs read access, never changes anything, and sends no data anywhere unless you point it at your own metrics collector.
 
-## See it in action
-
-One common, critical mistake, a production database left open to the internet, caught four ways. Each finding links to the [best-practice page](docs/recommendations/aws/rds-instance.md#no-public-access) that explains the risk and how to fix it.
-
-**A manifest in Git**, before it is deployed:
-
-![xscan files finds a public, unencrypted RDS instance in database.yaml and links each finding to its fix](docs/images/demo-files.svg)
-
-**What a Composition generates**, piped from `crossplane render`:
-
-![crossplane render piped into xscan files finds the public database the Composition generates](docs/images/demo-render.svg)
-
-**What is running in a cluster**, including changes made outside Git:
-
-![xscan cluster finds the one public RDS instance among those running in the cluster](docs/images/demo-cluster.svg)
-
-**The xscan-controller dashboard**, which keeps watching the cluster. The Fix link opens the best-practice page:
-
 ![The xscan-controller dashboard lists the critical finding; its Fix link opens the RDS best-practice page](docs/images/demo-dashboard.svg)
+
+See [Deploy to Cluster](docs/guides/deploy-to-cluster.md).
+
+### Also in your AI assistant
+
+`xscan mcp` connects xscan to Claude Code, Cursor, VS Code and other assistants over the [Model Context Protocol](https://modelcontextprotocol.io). The assistant can then scan the YAML it writes, explain each finding and fix it. See [Use xscan with AI assistants](docs/guides/ai-assistants.md).
 
 ## What every finding gives you
 

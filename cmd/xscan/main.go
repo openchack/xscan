@@ -27,7 +27,8 @@ func main() {
 }
 
 // modesHelp is what "xscan help" prints.
-const modesHelp = `xscan finds security misconfigurations in Crossplane and Kubernetes resources.
+const modesHelp = `xscan is a security scanner for Crossplane. It finds misconfigurations in
+Crossplane and Kubernetes resources: in CI, rendered compositions and live clusters.
 
 Usage:
   xscan files   [flags] <path|->...   scan manifests on disk, or from stdin with -
