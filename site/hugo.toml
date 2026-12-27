@@ -45,7 +45,7 @@ disableKinds = ["taxonomy", "term"]
 
 [params]
   # The home page's <title>; used by the docs theme's html-head-title.html.
-  HomeTitle = "xscan: security scanner for Crossplane and Kubernetes"
+  HomeTitle = "xscan: security scanner for Crossplane"
   # Default social preview image (og:image, twitter:image) for every page.
   # Source: docs/images/xscan-social-card.svg; re-render with
   # `make docs-social-card`.

@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.openchack/xscan",
   "title": "xscan",
-  "description": "Find security misconfigurations in Crossplane and Kubernetes YAML and live clusters.",
+  "description": "Security scanner for Crossplane: find misconfigurations in YAML and live clusters.",
   "version": "0.0.0-set-by-release-workflow",
   "websiteUrl": "https://xscan.openchack.com/guides/ai-assistants/",
   "repository": {

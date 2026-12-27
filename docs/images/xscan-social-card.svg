@@ -36,8 +36,8 @@
   </g>
 
   <g font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" fill="#E6EEF6">
-    <text x="100" y="380" font-size="56" font-weight="700">Security scanner for Crossplane</text>
-    <text x="100" y="448" font-size="56" font-weight="700">and Kubernetes</text>
-    <text x="100" y="520" font-size="30" fill="#9fb4cc">Find misconfigurations in CI, Compositions and live clusters.</text>
+    <text x="100" y="400" font-size="64" font-weight="700">Security scanner for Crossplane</text>
+    <text x="100" y="480" font-size="34" fill="#9fb4cc">Find misconfigurations in CI, rendered compositions</text>
+    <text x="100" y="528" font-size="34" fill="#9fb4cc">and live clusters.</text>
   </g>
 </svg>

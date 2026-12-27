@@ -64,7 +64,7 @@ nfpms:
     vendor: openchack
     homepage: "https://xscan.openchack.com/"
     maintainer: "xscan maintainers <219648030+xscan-bot@users.noreply.github.com>"
-    description: "Security scanner for Kubernetes and Crossplane resources"
+    description: "Security scanner for Crossplane"
     license: "Apache-2.0"
     bindir: /usr/bin
     formats:
@@ -107,7 +107,7 @@ homebrew_casks:
       name: xscan-bot
       email: 219648030+xscan-bot@users.noreply.github.com
     homepage: "https://xscan.openchack.com/"
-    description: "Security scanner for Kubernetes and Crossplane resources"
+    description: "Security scanner for Crossplane"
     license: "Apache-2.0"
     hooks:
       post:
