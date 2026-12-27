@@ -75,3 +75,27 @@ The controller picks it up within seconds. No restart or Helm change is needed.
 ## Counting acknowledged findings anyway
 
 If you want accepted findings to stay visible **and** still count toward the score and the pass/fail result, for example in a strict audit pipeline, use `--exceptions-affect-score` on the CLI or the Helm value `exceptions.affectScore=true` on the controller.
+
+## When a rule doesn't apply: the skip annotation
+
+An exception records an accepted risk. Sometimes a check simply doesn't apply to a resource, for example the `latest` tag on a scratch Pod that is rebuilt on purpose all the time. For that, annotate the resource itself:
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: scratch
+  annotations:
+    xscan.openchack.com/skip: kubernetes/Pod/no-latest-tag
+```
+
+The value is a comma-separated list. Each entry is a rule ID, or a pattern such as `kubernetes/Pod/*`; `*` alone skips every rule. On a provider-kubernetes `Object`, the annotation can go on the `Object` or on the manifest it wraps.
+
+| | Exception | Skip annotation |
+|---|---|---|
+| Lives in | An exceptions file or ConfigMap | The resource's own manifest |
+| The finding | Still reported, marked `acknowledged` | Never evaluated, so never reported |
+| Reason and expiry | Recorded | None; use a YAML comment beside it |
+| Applies in | Wherever you pass the file or ConfigMap | Everywhere: CLI, MCP server and controller |
+
+Because a skipped rule leaves no trace in the report, review new skip annotations in code review. When you want an audit trail, use an exception instead.
