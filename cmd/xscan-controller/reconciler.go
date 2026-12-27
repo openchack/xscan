@@ -4,7 +4,7 @@ import (
 	"context"
 	"regexp"
 
-	xscan "github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
@@ -40,16 +40,16 @@ type Reconciler struct {
 	// Rules is a fixed rule set. RuleSet, if set, takes its place and is
 	// read on every reconcile, so the rules can change while the
 	// controller runs (see Watcher).
-	Rules   []*xscan.Rule
+	Rules   []*engine.Rule
 	RuleSet *RuleSet
 	// CheckStatus also checks status.atProvider, the state the provider
-	// observed (see xscan.EvalOptions).
+	// observed (see engine.EvalOptions).
 	CheckStatus bool
 	// OnResult is called on every reconcile, even when there are zero
 	// violations (object is clean, or was deleted). That's deliberate: a
 	// Store keyed by NamespacedName relies on the unconditional call to
 	// clear a stale entry once an object stops violating anything.
-	OnResult func(name types.NamespacedName, violations []xscan.Violation)
+	OnResult func(name types.NamespacedName, violations []engine.Violation)
 }
 
 func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
@@ -76,7 +76,7 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 	var obj unstructured.Unstructured
 	obj.SetGroupVersionKind(r.GVK)
 
-	var violations []xscan.Violation
+	var violations []engine.Violation
 	if err := r.Get(ctx, req.NamespacedName, &obj); err != nil {
 		if !apierrors.IsNotFound(err) {
 			return ctrl.Result{}, err
@@ -89,7 +89,7 @@ func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Resu
 			rules = r.RuleSet.Load()
 		}
 		for _, rule := range rules {
-			violations = append(violations, xscan.EvaluateWith(rule, obj.Object, xscan.EvalOptions{CheckStatus: r.CheckStatus})...)
+			violations = append(violations, engine.EvaluateWith(rule, obj.Object, engine.EvalOptions{CheckStatus: r.CheckStatus})...)
 		}
 	}
 

@@ -29,6 +29,6 @@ There's no automated test suite for `web/index.html` itself today — it's plain
 2. Point it at a live controller (`make dev-up-controller` or `make tilt-up`, per the Controller guide) — or use the standalone connect flow against one already running
 3. Create a noncompliant resource (see the Controller guide's smoke-test snippet) and confirm it shows up, filters correctly by namespace/rule/severity, and the page still auto-refreshes as expected
 
-If your change affects `xscan-controller`'s embedding of the page (`webui.go`, at the repo root) rather than the page's own content, that has real Go test coverage (`webui_test.go`) — run `go test ./...`.
+If your change affects `xscan-controller`'s embedding of the page (`embed.go`, at the repo root) rather than the page's own content, that has real Go test coverage (`embed_test.go`) — run `go test ./...`.
 
 Keeping the page dependency-free and buildless is deliberate (see `web/README.md`'s "Why no framework/build step") — don't introduce a bundler or framework without raising that tradeoff first.

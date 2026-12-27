@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	xscan "github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 )
 
 // SARIF 2.1.0 (https://docs.oasis-open.org/sarif/sarif/v2.1.0/), the subset
@@ -132,8 +132,8 @@ var securitySeverity = map[string]string{
 
 // writeSARIF writes report as a SARIF 2.1.0 log. rules, when given, fill in
 // each fired rule's title, description and remediation.
-func writeSARIF(w io.Writer, report xscan.Report, rules []*xscan.Rule) error {
-	byID := map[string]*xscan.Rule{}
+func writeSARIF(w io.Writer, report engine.Report, rules []*engine.Rule) error {
+	byID := map[string]*engine.Rule{}
 	for _, r := range rules {
 		byID[r.ID] = r
 	}
@@ -142,7 +142,7 @@ func writeSARIF(w io.Writer, report xscan.Report, rules []*xscan.Rule) error {
 		Tool: sarifTool{Driver: sarifDriver{
 			Name:           "xscan",
 			Version:        version,
-			InformationURI: xscan.DocsSiteURL,
+			InformationURI: engine.DocsSiteURL,
 			Rules:          []sarifRule{},
 		}},
 		Results: []sarifResult{},
@@ -164,7 +164,7 @@ func writeSARIF(w io.Writer, report xscan.Report, rules []*xscan.Rule) error {
 	return enc.Encode(sarifLog{Schema: sarifSchemaURL, Version: "2.1.0", Runs: []sarifRun{run}})
 }
 
-func sarifRuleFor(v xscan.Violation, rule *xscan.Rule) sarifRule {
+func sarifRuleFor(v engine.Violation, rule *engine.Rule) sarifRule {
 	r := sarifRule{
 		ID:                   v.RuleID,
 		DefaultConfiguration: sarifConfiguration{Level: sarifLevel(v.Severity)},
@@ -204,7 +204,7 @@ func sarifRuleFor(v xscan.Violation, rule *xscan.Rule) sarifRule {
 	return r
 }
 
-func sarifResultFor(v xscan.Violation, ruleIndex int) sarifResult {
+func sarifResultFor(v engine.Violation, ruleIndex int) sarifResult {
 	text := v.Message
 	var loc sarifLocation
 	if v.Resource != nil {

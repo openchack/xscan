@@ -6,7 +6,7 @@ import (
 	"sync"
 
 	"github.com/go-logr/logr"
-	xscan "github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 )
 
 // rulePlanner turns the RuleStore into the running rule set: Refresh runs
@@ -15,7 +15,7 @@ type rulePlanner struct {
 	Store   *RuleStore
 	Watcher *Watcher
 	Status  *RuleStatus
-	Builtin []*xscan.Rule
+	Builtin []*engine.Rule
 	Log     logr.Logger
 
 	mu sync.Mutex
@@ -35,7 +35,7 @@ func (p *rulePlanner) Refresh(ctx context.Context) {
 	for _, r := range p.Builtin {
 		builtin[r.ID] = true
 	}
-	var custom []*xscan.Rule
+	var custom []*engine.Rule
 	for _, r := range rules {
 		if !builtin[r.ID] {
 			custom = append(custom, r)

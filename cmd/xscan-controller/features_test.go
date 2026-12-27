@@ -12,6 +12,7 @@ import (
 
 	"github.com/cucumber/godog"
 	xscan "github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/metric/metricdata"
 	corev1 "k8s.io/api/core/v1"
@@ -51,7 +52,7 @@ type scenarioState struct {
 	resp violationsResponse
 
 	pendingConfigMaps map[types.NamespacedName]*corev1.ConfigMap
-	reconciled        []xscan.Exception
+	reconciled        []engine.Exception
 
 	builtinRules  bool
 	rulesSelector labels.Selector
@@ -115,19 +116,19 @@ func InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Then(`^metric "([^"]*)" with severity "([^"]*)" should not be reported$`, s.metricWithSeverityShouldNotBeReported)
 }
 
-// exceptionFieldsFromTable builds one xscan.Exception per data row, reading
+// exceptionFieldsFromTable builds one engine.Exception per data row, reading
 // column values by header name (ruleId/namespace/name/reason/link/expires)
 // so the same helper works whether a scenario's table lists every field or
 // just the ones it cares about.
-func exceptionFieldsFromTable(table *godog.Table) []xscan.Exception {
+func exceptionFieldsFromTable(table *godog.Table) []engine.Exception {
 	col := map[string]int{}
 	for i, c := range table.Rows[0].Cells {
 		col[c.Value] = i
 	}
 
-	var exceptions []xscan.Exception
+	var exceptions []engine.Exception
 	for _, row := range table.Rows[1:] {
-		var e xscan.Exception
+		var e engine.Exception
 		for field, idx := range col {
 			val := row.Cells[idx].Value
 			switch field {
@@ -156,9 +157,9 @@ func (s *scenarioState) theStoreHasTheseViolations(namespace, name string, table
 		col[c.Value] = i
 	}
 
-	var violations []xscan.Violation
+	var violations []engine.Violation
 	for _, row := range table.Rows[1:] {
-		var v xscan.Violation
+		var v engine.Violation
 		for field, idx := range col {
 			val := row.Cells[idx].Value
 			switch field {
@@ -196,7 +197,7 @@ func (s *scenarioState) exceptionsConfigMapIsRemoved(name, namespace string) err
 func (s *scenarioState) theExceptionStoreShouldHaveTheseExceptions(table *godog.Table) error {
 	want := exceptionFieldsFromTable(table)
 
-	var got []xscan.Exception
+	var got []engine.Exception
 	if s.excStore != nil {
 		got = s.excStore.All()
 	}
@@ -271,7 +272,7 @@ func (s *scenarioState) resultShouldBeForNamespaceNamed(index int, namespace, na
 // violationAt looks up a violation by 1-based index within the response's
 // first result — every scenario in this suite seeds exactly one watched
 // object, so there's never a second result to disambiguate against.
-func (s *scenarioState) violationAt(index int) (*xscan.Violation, error) {
+func (s *scenarioState) violationAt(index int) (*engine.Violation, error) {
 	if len(s.resp.Results) == 0 {
 		return nil, fmt.Errorf("no results to find violation %d in", index)
 	}
@@ -369,12 +370,12 @@ func (s *scenarioState) fakeClientWithPendingConfigMaps() client.Client {
 func (s *scenarioState) iReconcileTheConfigMap(name, namespace string) error {
 	c := s.fakeClientWithPendingConfigMaps()
 
-	var captured []xscan.Exception
+	var captured []engine.Exception
 	seen := false
 	reconciler := &ExceptionsReconciler{
 		Client:   c,
 		Selector: s.excSelector,
-		OnResult: func(_ types.NamespacedName, exceptions []xscan.Exception) {
+		OnResult: func(_ types.NamespacedName, exceptions []engine.Exception) {
 			seen = true
 			captured = exceptions
 		},
@@ -530,10 +531,10 @@ func (s *scenarioState) iReconcileTheRulesConfigMap(name, namespace string) erro
 		s.rulesClient = s.fakeClientWithPendingConfigMaps()
 	}
 	if s.ruleStore == nil {
-		var builtin []*xscan.Rule
+		var builtin []*engine.Rule
 		if s.builtinRules {
 			var err error
-			if builtin, err = xscan.LoadRules(xscan.DefaultRules()); err != nil {
+			if builtin, err = engine.LoadRules(xscan.DefaultRules()); err != nil {
 				return err
 			}
 		}
@@ -556,14 +557,14 @@ func (s *scenarioState) theConfigMapIsDeleted(name, namespace string) error {
 	return s.rulesClient.Delete(context.Background(), cm)
 }
 
-func (s *scenarioState) activeRules() ([]*xscan.Rule, []RuleProblem) {
+func (s *scenarioState) activeRules() ([]*engine.Rule, []RuleProblem) {
 	if s.ruleStore == nil {
 		return nil, nil
 	}
 	return s.ruleStore.Effective()
 }
 
-func (s *scenarioState) activeRule(id string) *xscan.Rule {
+func (s *scenarioState) activeRule(id string) *engine.Rule {
 	rules, _ := s.activeRules()
 	for _, r := range rules {
 		if r.ID == id {

@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	xscan "github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 )
@@ -32,10 +32,10 @@ func clusterMapper() meta.RESTMapper {
 	return mapper
 }
 
-func selects(gvks ...schema.GroupVersionKind) *xscan.Rule {
-	rule := &xscan.Rule{}
+func selects(gvks ...schema.GroupVersionKind) *engine.Rule {
+	rule := &engine.Rule{}
 	for _, gvk := range gvks {
-		rule.ResourceSelectors = append(rule.ResourceSelectors, xscan.ResourceSelector{ApiGroup: gvk.Group, Version: gvk.Version, Kind: gvk.Kind})
+		rule.ResourceSelectors = append(rule.ResourceSelectors, engine.ResourceSelector{ApiGroup: gvk.Group, Version: gvk.Version, Kind: gvk.Kind})
 	}
 	return rule
 }
@@ -44,11 +44,11 @@ func TestTargets(t *testing.T) {
 	table := schema.GroupVersionKind{Group: "dynamodb.aws.upbound.io", Version: "v1beta1", Kind: "Table"}
 	graphRule := selects(deployment)
 	graphRule.Check.Operator = "refersTo"
-	wildcard := &xscan.Rule{ResourceSelectors: []xscan.ResourceSelector{{ApiGroup: "*", Kind: "*"}}}
+	wildcard := &engine.Rule{ResourceSelectors: []engine.ResourceSelector{{ApiGroup: "*", Kind: "*"}}}
 
 	tests := []struct {
 		name        string
-		rules       []*xscan.Rule
+		rules       []*engine.Rule
 		groupRegex  *regexp.Regexp
 		want        []schema.GroupVersionKind
 		wantMissing []schema.GroupKind
@@ -56,45 +56,45 @@ func TestTargets(t *testing.T) {
 		{name: "no rules"},
 		{
 			name:  "every kind the rules select, in first-seen order",
-			rules: []*xscan.Rule{selects(bucket, pod), selects(deployment)},
+			rules: []*engine.Rule{selects(bucket, pod), selects(deployment)},
 			want:  []schema.GroupVersionKind{bucket, pod, deployment},
 		},
 		{
 			name:  "a kind two rules select, once",
-			rules: []*xscan.Rule{selects(pod), selects(pod, deployment)},
+			rules: []*engine.Rule{selects(pod), selects(pod, deployment)},
 			want:  []schema.GroupVersionKind{pod, deployment},
 		},
 		{
 			name:  "the served version, not the rule's",
-			rules: []*xscan.Rule{selects(schema.GroupVersionKind{Group: "apps", Version: "*", Kind: "Deployment"})},
+			rules: []*engine.Rule{selects(schema.GroupVersionKind{Group: "apps", Version: "*", Kind: "Deployment"})},
 			want:  []schema.GroupVersionKind{deployment},
 		},
 		{
 			name:        "a kind the cluster doesn't serve is missing",
-			rules:       []*xscan.Rule{selects(table, pod)},
+			rules:       []*engine.Rule{selects(table, pod)},
 			want:        []schema.GroupVersionKind{pod},
 			wantMissing: []schema.GroupKind{table.GroupKind()},
 		},
 		{
 			name:  "graph rules are skipped",
-			rules: []*xscan.Rule{graphRule, selects(pod)},
+			rules: []*engine.Rule{graphRule, selects(pod)},
 			want:  []schema.GroupVersionKind{pod},
 		},
 		{
 			name:  "wildcard selectors are skipped",
-			rules: []*xscan.Rule{wildcard, selects(pod)},
+			rules: []*engine.Rule{wildcard, selects(pod)},
 			want:  []schema.GroupVersionKind{pod},
 		},
 		{
 			name:       "apiGroup regex narrows the kinds",
-			rules:      []*xscan.Rule{selects(pod, deployment, bucket, table)},
+			rules:      []*engine.Rule{selects(pod, deployment, bucket, table)},
 			groupRegex: regexp.MustCompile(`^s3\.aws\.upbound\.io$`),
 			// table is filtered out before it's looked up, so it isn't missing.
 			want: []schema.GroupVersionKind{bucket},
 		},
 		{
 			name:       "apiGroup regex for the core group",
-			rules:      []*xscan.Rule{selects(pod, deployment)},
+			rules:      []*engine.Rule{selects(pod, deployment)},
 			groupRegex: regexp.MustCompile(`^$`),
 			want:       []schema.GroupVersionKind{pod},
 		},
@@ -144,7 +144,7 @@ func (f failingMapper) RESTMapping(schema.GroupKind, ...string) (*meta.RESTMappi
 // error) from a failure that should stop them.
 func TestTargetsKeepsTheMapperError(t *testing.T) {
 	unreachable := errors.New("the server is unreachable")
-	mappings, missing := Targets(failingMapper{err: unreachable}, []*xscan.Rule{selects(pod, deployment)}, nil)
+	mappings, missing := Targets(failingMapper{err: unreachable}, []*engine.Rule{selects(pod, deployment)}, nil)
 	if len(mappings) != 0 {
 		t.Errorf("mappings = %v, want none", mappings)
 	}

@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	xscan "github.com/openchack/xscan"
 	"github.com/openchack/xscan/internal/discover"
+	"github.com/openchack/xscan/internal/engine"
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/discovery"
@@ -59,7 +59,7 @@ var newClusterClient = func(kubeContext string) (meta.RESTMapper, dynamic.Interf
 // Any other failure, a refused or failed list or a discovery error, fails
 // the whole scan: a partial result would read as "clean" for the kinds
 // that weren't checked.
-func listClusterResources(ctx context.Context, mapper meta.RESTMapper, client dynamic.Interface, rules []*xscan.Rule, namespace string) ([]xscan.Resource, error) {
+func listClusterResources(ctx context.Context, mapper meta.RESTMapper, client dynamic.Interface, rules []*engine.Rule, namespace string) ([]engine.Resource, error) {
 	mappings, missing := discover.Targets(mapper, rules, nil)
 	for _, m := range missing {
 		if !meta.IsNoMatchError(m.Err) {
@@ -67,7 +67,7 @@ func listClusterResources(ctx context.Context, mapper meta.RESTMapper, client dy
 		}
 	}
 
-	var resources []xscan.Resource
+	var resources []engine.Resource
 	for _, mapping := range mappings {
 		var lister dynamic.ResourceInterface = client.Resource(mapping.Resource)
 		if mapping.Scope.Name() == meta.RESTScopeNameNamespace {

@@ -1,9 +1,11 @@
-package xscan
+package engine
 
 import (
 	"io/fs"
 	"strings"
 	"testing"
+
+	xscan "github.com/openchack/xscan"
 )
 
 const validRuleYAML = `
@@ -58,11 +60,11 @@ func TestParseRuleRejectsSchemaViolations(t *testing.T) {
 // with the built-in rules: if it rejected one, it'd be stricter than the
 // schema the built-ins are tested against.
 func TestParseRuleAcceptsEveryBuiltinRule(t *testing.T) {
-	err := fs.WalkDir(DefaultRules(), ".", func(path string, d fs.DirEntry, err error) error {
+	err := fs.WalkDir(xscan.DefaultRules(), ".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".yaml") {
 			return err
 		}
-		data, err := fs.ReadFile(DefaultRules(), path)
+		data, err := fs.ReadFile(xscan.DefaultRules(), path)
 		if err != nil {
 			return err
 		}

@@ -27,4 +27,4 @@ Since it's now on a different origin than the controller, its default same-origi
 
 ## Why no framework/build step
 
-The controller's `/violations` endpoint already returns exactly the shape this page needs — there's no client-side state complex enough to justify a framework, and keeping it a single dependency-free file means it can be embedded directly into the Go binary (`webui.go` at the repo root) with zero build tooling.
+The controller's `/violations` endpoint already returns exactly the shape this page needs — there's no client-side state complex enough to justify a framework, and keeping it a single dependency-free file means it can be embedded directly into the Go binary (`embed.go` at the repo root) with zero build tooling.

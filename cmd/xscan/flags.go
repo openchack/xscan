@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	xscan "github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 )
 
 // modeUsage is the help text a mode prints above its flags.
@@ -74,13 +75,13 @@ func addRuleSourceFlags(fs *flag.FlagSet) *ruleSources {
 // load returns the built-in rules and those in each directory, in that
 // order. Two rules with one ID are an error, so a custom rule can't
 // silently replace a built-in one.
-func (r *ruleSources) load() ([]*xscan.Rule, error) {
+func (r *ruleSources) load() ([]*engine.Rule, error) {
 	if r.noBuiltin && len(r.dirs) == 0 {
 		return nil, errors.New("--no-builtin-rules needs at least one --rules-dir, or there are no rules to run")
 	}
-	var sets [][]*xscan.Rule
+	var sets [][]*engine.Rule
 	if !r.noBuiltin {
-		builtin, err := xscan.LoadRules(xscan.DefaultRules())
+		builtin, err := engine.LoadRules(xscan.DefaultRules())
 		if err != nil {
 			return nil, err
 		}
@@ -92,13 +93,13 @@ func (r *ruleSources) load() ([]*xscan.Rule, error) {
 		} else if !info.IsDir() {
 			return nil, fmt.Errorf("--rules-dir %s: not a directory", dir)
 		}
-		rules, err := xscan.LoadRules(os.DirFS(dir))
+		rules, err := engine.LoadRules(os.DirFS(dir))
 		if err != nil {
 			return nil, fmt.Errorf("--rules-dir %s: %w", dir, err)
 		}
 		sets = append(sets, rules)
 	}
-	return xscan.MergeRules(sets...)
+	return engine.MergeRules(sets...)
 }
 
 // stringList is a flag that may be repeated, collecting every value.
@@ -116,7 +117,7 @@ func addExceptionsFlag(fs *flag.FlagSet, path *string) {
 }
 
 // loadExceptions reads the exceptions in path, or none if it's empty.
-func loadExceptions(path string) ([]xscan.Exception, error) {
+func loadExceptions(path string) ([]engine.Exception, error) {
 	if path == "" {
 		return nil, nil
 	}
@@ -124,7 +125,7 @@ func loadExceptions(path string) ([]xscan.Exception, error) {
 	if err != nil {
 		return nil, err
 	}
-	return xscan.ParseExceptions(string(data))
+	return engine.ParseExceptions(string(data))
 }
 
 // scanOptions are the flags files and cluster share, registered by one
@@ -161,7 +162,7 @@ func (o *scanOptions) validate() error {
 	if err := checkFormat(o.format, scanFormats...); err != nil {
 		return err
 	}
-	if o.failOnSeverity != "" && !xscan.IsKnownSeverity(o.failOnSeverity) {
+	if o.failOnSeverity != "" && !engine.IsKnownSeverity(o.failOnSeverity) {
 		return fmt.Errorf("unknown severity %q for --fail-on-severity", o.failOnSeverity)
 	}
 	return nil

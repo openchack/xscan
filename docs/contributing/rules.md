@@ -54,7 +54,7 @@ remediation:
     - https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html
 ```
 
-`severity` × `likelihood` produce the score deduction (`engine.go`'s `impactWeight`/`likelihoodWeight`) — pick both deliberately, not just severity. `check.path` supports `[*]` (every array element) and `[N]` (a specific index), e.g. `spec.containers[*].image`.
+`severity` × `likelihood` produce the score deduction (`internal/engine/engine.go`'s `impactWeight`/`likelihoodWeight`) — pick both deliberately, not just severity. `check.path` supports `[*]` (every array element) and `[N]` (a specific index), e.g. `spec.containers[*].image`.
 
 **Multiple selectors**: a rule can list more than one `resourceSelector` if the same check applies to more than one shape of resource — e.g. a native `Pod` and the same Pod wrapped by provider-kubernetes' `Object` (see `rules/kubernetes/Pod/no-latest-tag.yaml`). A selector can set `basePath` (re-root path evaluation into a nested field, e.g. `spec.forProvider.manifest`) and `when` (guard conditions, same operators as `check`, that must all hold before the check runs).
 

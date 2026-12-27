@@ -1,18 +1,20 @@
-package xscan
+package engine
 
 import (
 	"strings"
 	"testing"
+
+	xscan "github.com/openchack/xscan"
 )
 
 // TestDefaultRulesLoad guards the go:embed wiring in embed.go: it's easy for
 // a rename or a broken embed pattern to silently ship a binary with an empty
-// or wrong rule set, since embed.go's DefaultRules() was previously only
+// or wrong rule set, since embed.go's xscan.DefaultRules() was previously only
 // ever exercised by manually running the built container image.
 func TestDefaultRulesLoad(t *testing.T) {
-	rules, err := LoadRules(DefaultRules())
+	rules, err := LoadRules(xscan.DefaultRules())
 	if err != nil {
-		t.Fatalf("LoadRules(DefaultRules()): %v", err)
+		t.Fatalf("LoadRules(xscan.DefaultRules()): %v", err)
 	}
 
 	want := []string{
@@ -99,7 +101,7 @@ func TestDefaultRulesLoad(t *testing.T) {
 }
 
 func TestLoadRuleFSMissingFile(t *testing.T) {
-	_, err := LoadRuleFS(DefaultRules(), "does/not/exist")
+	_, err := LoadRuleFS(xscan.DefaultRules(), "does/not/exist")
 	if err == nil {
 		t.Error("expected an error loading a nonexistent rule, got nil")
 	}
@@ -145,7 +147,7 @@ func TestMergeRules(t *testing.T) {
 // (s3.aws.m.upbound.io). Crossplane v2 providers serve both, and missing
 // one means a scan of it passes silently.
 func TestUpboundRulesCoverBothScopes(t *testing.T) {
-	rules, err := LoadRules(DefaultRules())
+	rules, err := LoadRules(xscan.DefaultRules())
 	if err != nil {
 		t.Fatal(err)
 	}

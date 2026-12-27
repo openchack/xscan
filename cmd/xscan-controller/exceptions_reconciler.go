@@ -3,7 +3,7 @@ package main
 import (
 	"context"
 
-	xscan "github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/labels"
@@ -28,14 +28,14 @@ type ExceptionsReconciler struct {
 	// exceptions (ConfigMap has no parseable keys, or was deleted) — same
 	// unconditional-call convention as Reconciler.OnResult, so an
 	// ExceptionStore keyed by NamespacedName can clear a stale entry.
-	OnResult func(name types.NamespacedName, exceptions []xscan.Exception)
+	OnResult func(name types.NamespacedName, exceptions []engine.Exception)
 }
 
 func (r *ExceptionsReconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
 	log := ctrl.LoggerFrom(ctx)
 
 	var cm corev1.ConfigMap
-	var exceptions []xscan.Exception
+	var exceptions []engine.Exception
 	if err := r.Get(ctx, req.NamespacedName, &cm); err != nil {
 		if !apierrors.IsNotFound(err) {
 			return ctrl.Result{}, err
@@ -44,7 +44,7 @@ func (r *ExceptionsReconciler) Reconcile(ctx context.Context, req ctrl.Request) 
 		// early, so OnResult still fires and clears any stored entry.
 	} else if r.Selector == nil || r.Selector.Matches(labels.Set(cm.Labels)) {
 		for key, value := range cm.Data {
-			parsed, err := xscan.ParseExceptions(value)
+			parsed, err := engine.ParseExceptions(value)
 			if err != nil {
 				// A ConfigMap matching the selector might hold unrelated
 				// data in some keys alongside its exceptions — skip just

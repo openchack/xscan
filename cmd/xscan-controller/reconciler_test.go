@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	xscan "github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
@@ -26,18 +27,18 @@ func TestReconcilerReadsTheCurrentRuleSet(t *testing.T) {
 	}
 	c := fake.NewClientBuilder().WithScheme(scheme.Scheme).WithObjects(pod).Build()
 
-	teamLabel, err := xscan.ParseRule("acme/Pod/require-team-label", []byte(minimalRule))
+	teamLabel, err := engine.ParseRule("acme/Pod/require-team-label", []byte(minimalRule))
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	rules := &RuleSet{}
-	var got []xscan.Violation
+	var got []engine.Violation
 	r := &Reconciler{
 		Client:   c,
 		GVK:      PodGVK,
 		RuleSet:  rules,
-		OnResult: func(_ types.NamespacedName, v []xscan.Violation) { got = v },
+		OnResult: func(_ types.NamespacedName, v []engine.Violation) { got = v },
 	}
 	req := ctrl.Request{NamespacedName: types.NamespacedName{Namespace: "default", Name: "web"}}
 
@@ -48,7 +49,7 @@ func TestReconcilerReadsTheCurrentRuleSet(t *testing.T) {
 		t.Fatalf("with no rules, got violations %+v", got)
 	}
 
-	rules.Store([]*xscan.Rule{teamLabel})
+	rules.Store([]*engine.Rule{teamLabel})
 	if _, err := r.Reconcile(context.Background(), req); err != nil {
 		t.Fatal(err)
 	}
@@ -70,24 +71,24 @@ func TestReconcilerChecksStatusWhenAsked(t *testing.T) {
 		"status":     map[string]interface{}{"atProvider": map[string]interface{}{"storageEncrypted": false}},
 	}}
 	c := fake.NewClientBuilder().WithObjects(obj).Build()
-	rules, err := xscan.LoadRules(xscan.DefaultRules())
+	rules, err := engine.LoadRules(xscan.DefaultRules())
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	for _, checkStatus := range []bool{false, true} {
-		var got []xscan.Violation
+		var got []engine.Violation
 		r := &Reconciler{
 			Client:      c,
 			GVK:         gvk,
 			Rules:       rules,
 			CheckStatus: checkStatus,
-			OnResult:    func(_ types.NamespacedName, v []xscan.Violation) { got = v },
+			OnResult:    func(_ types.NamespacedName, v []engine.Violation) { got = v },
 		}
 		if _, err := r.Reconcile(context.Background(), ctrl.Request{NamespacedName: types.NamespacedName{Name: "orders"}}); err != nil {
 			t.Fatal(err)
 		}
-		var encryption []xscan.Violation
+		var encryption []engine.Violation
 		for _, v := range got {
 			if v.RuleID == "aws/rds/Instance/encryption-at-rest-required" {
 				encryption = append(encryption, v)

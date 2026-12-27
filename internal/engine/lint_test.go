@@ -1,6 +1,10 @@
-package xscan
+package engine
 
-import "testing"
+import (
+	"testing"
+
+	xscan "github.com/openchack/xscan"
+)
 
 func TestLintRulePath(t *testing.T) {
 	tests := []struct {
@@ -96,9 +100,9 @@ func TestLintRulePath(t *testing.T) {
 // rule in CI. Only the canonical (first) selector is checked; see
 // docs/reference/rule-schema.md on multi-selector rules.
 func TestAllEmbeddedRulesPassLint(t *testing.T) {
-	rules, err := LoadRules(DefaultRules())
+	rules, err := LoadRules(xscan.DefaultRules())
 	if err != nil {
-		t.Fatalf("LoadRules(DefaultRules()): %v", err)
+		t.Fatalf("LoadRules(xscan.DefaultRules()): %v", err)
 	}
 
 	for _, rule := range rules {

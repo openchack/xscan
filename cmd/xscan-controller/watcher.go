@@ -9,8 +9,8 @@ import (
 	"sync/atomic"
 
 	"github.com/go-logr/logr"
-	xscan "github.com/openchack/xscan"
 	"github.com/openchack/xscan/internal/discover"
+	"github.com/openchack/xscan/internal/engine"
 	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -21,17 +21,17 @@ import (
 // reconcile time so a rules change takes effect without rebuilding the
 // reconcilers.
 type RuleSet struct {
-	p atomic.Pointer[[]*xscan.Rule]
+	p atomic.Pointer[[]*engine.Rule]
 }
 
-func (s *RuleSet) Load() []*xscan.Rule {
+func (s *RuleSet) Load() []*engine.Rule {
 	if p := s.p.Load(); p != nil {
 		return *p
 	}
 	return nil
 }
 
-func (s *RuleSet) Store(rules []*xscan.Rule) { s.p.Store(&rules) }
+func (s *RuleSet) Store(rules []*engine.Rule) { s.p.Store(&rules) }
 
 // rescanBuffer is the size of each watch's rescan event channel. Sends
 // happen on a background goroutine, so this only smooths bursts.
@@ -76,7 +76,7 @@ type Watcher struct {
 // kind it needed but couldn't watch (no permission, or the watch failed to
 // start), and the kinds the cluster doesn't serve. Neither stops the other
 // kinds from being watched; Apply tries them again next time.
-func (w *Watcher) Apply(ctx context.Context, rules []*xscan.Rule) (problems []RuleProblem, missing []discover.Missing) {
+func (w *Watcher) Apply(ctx context.Context, rules []*engine.Rule) (problems []RuleProblem, missing []discover.Missing) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if w.watched == nil {
@@ -158,7 +158,7 @@ func (w *Watcher) rescan(ctx context.Context, gvk schema.GroupVersionKind, event
 }
 
 // kindProblems is one RuleProblem per rule that selects gk.
-func kindProblems(rules []*xscan.Rule, gk schema.GroupKind, msg string) []RuleProblem {
+func kindProblems(rules []*engine.Rule, gk schema.GroupKind, msg string) []RuleProblem {
 	var problems []RuleProblem
 	for _, rule := range rules {
 		for _, sel := range rule.ResourceSelectors {

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	xscan "github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 )
 
 // violationsResponse is the /violations response body: the current score
@@ -62,12 +63,12 @@ func violationsHandler(store *Store, exceptions *ExceptionStore, affectScore boo
 func buildReport(store *Store, exceptions *ExceptionStore, affectScore bool, now time.Time) (score int, results []Result) {
 	results = store.All()
 
-	var excList []xscan.Exception
+	var excList []engine.Exception
 	if exceptions != nil {
 		excList = exceptions.All()
 	}
 
-	var allViolations []xscan.Violation
+	var allViolations []engine.Violation
 	for ri := range results {
 		// Copy the violations slice before mutating: results[ri].Violations
 		// shares its backing array with Store's own internal map entry
@@ -77,15 +78,15 @@ func buildReport(store *Store, exceptions *ExceptionStore, affectScore bool, now
 		// data — including a stale "acknowledged" bit that never clears
 		// if the matching exception is later removed, since nothing
 		// would reset it back to false on a future request.
-		violations := make([]xscan.Violation, len(results[ri].Violations))
+		violations := make([]engine.Violation, len(results[ri].Violations))
 		copy(violations, results[ri].Violations)
 		results[ri].Violations = violations
 
-		xscan.AcknowledgeViolations(violations, excList, results[ri].Namespace, results[ri].Name, now)
+		engine.AcknowledgeViolations(violations, excList, results[ri].Namespace, results[ri].Name, now)
 		allViolations = append(allViolations, violations...)
 	}
 
-	score = xscan.NewReport(xscan.ScoringViolations(allViolations, affectScore)).Score
+	score = engine.NewReport(engine.ScoringViolations(allViolations, affectScore)).Score
 	return score, results
 }
 
