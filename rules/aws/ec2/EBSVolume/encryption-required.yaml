@@ -12,6 +12,10 @@ resourceSelectors:
     apiGroup: ec2.aws.upbound.io
     version: "*"
     kind: EBSVolume
+  - provider: { family: aws, name: ec2 }
+    apiGroup: ec2.aws.m.upbound.io
+    version: "*"
+    kind: EBSVolume
 
 check:
   path: spec.forProvider.encrypted

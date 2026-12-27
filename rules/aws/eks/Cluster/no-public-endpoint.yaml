@@ -12,6 +12,10 @@ resourceSelectors:
     apiGroup: eks.aws.upbound.io
     version: "*"
     kind: Cluster
+  - provider: { family: aws, name: eks }
+    apiGroup: eks.aws.m.upbound.io
+    version: "*"
+    kind: Cluster
 
 check:
   path: spec.forProvider.vpcConfig[*].endpointPublicAccess

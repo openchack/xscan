@@ -12,6 +12,10 @@ resourceSelectors:
     apiGroup: storage.gcp.upbound.io
     version: "*"
     kind: Bucket
+  - provider: { family: gcp, name: storage }
+    apiGroup: storage.gcp.m.upbound.io
+    version: "*"
+    kind: Bucket
 
 check:
   path: spec.forProvider.uniformBucketLevelAccess

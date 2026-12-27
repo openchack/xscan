@@ -16,6 +16,14 @@ resourceSelectors:
       - path: spec.forProvider.fromPort
         operator: equals
         value: 22
+  - provider: { family: aws, name: ec2 }
+    apiGroup: ec2.aws.m.upbound.io
+    version: "*"
+    kind: SecurityGroupIngressRule
+    when:
+      - path: spec.forProvider.fromPort
+        operator: equals
+        value: 22
 
 check:
   path: spec.forProvider.cidrIpv4

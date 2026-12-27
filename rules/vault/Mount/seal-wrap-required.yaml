@@ -13,6 +13,10 @@ resourceSelectors:
     apiGroup: vault.vault.m.upbound.io
     version: v1alpha1
     kind: Mount
+  - provider: { name: vault }
+    apiGroup: vault.vault.upbound.io
+    version: v1alpha1
+    kind: Mount
 
 check:
   path: spec.forProvider.sealWrap

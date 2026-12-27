@@ -12,6 +12,10 @@ resourceSelectors:
     apiGroup: rds.aws.upbound.io
     version: "*"
     kind: Instance
+  - provider: { family: aws, name: rds }
+    apiGroup: rds.aws.m.upbound.io
+    version: "*"
+    kind: Instance
 
 check:
   path: spec.forProvider.storageEncrypted
