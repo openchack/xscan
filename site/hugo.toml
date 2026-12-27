@@ -88,29 +88,9 @@ disableKinds = ["taxonomy", "term"]
       operatingSystem = "Linux, macOS, Kubernetes"
       license = "https://www.apache.org/licenses/LICENSE-2.0"
 
-# Top tab bar (drawn by the docs theme),
-# rendered above the theme's own sidebar+content+ToC layout. Entries map to
-# content/'s top-level sections.
-[[menu.main]]
-  name = "Overview"
-  url = "/"
-  weight = 1
-[[menu.main]]
-  name = "Guides"
-  url = "/guides/"
-  weight = 2
-[[menu.main]]
-  name = "Reference"
-  url = "/reference/"
-  weight = 3
-[[menu.main]]
-  name = "Recommendations"
-  url = "/recommendations/"
-  weight = 4
-[[menu.main]]
-  name = "Contributing"
-  url = "/contributing/"
-  weight = 5
+# No top tab bar: every section is already in the sidebar, and the logo
+# links to the overview, so the top bar keeps only the brand, "part of
+# openchack", GitHub and the light/dark toggle (#47).
 
 # The MARKDOWN and LLMS output formats come from the theme. llms-full.txt
 # (every page in one file, layouts/home.llmsfull.txt) is xscan's own.
