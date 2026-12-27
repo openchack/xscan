@@ -1,11 +1,11 @@
-package engine
+package fieldpath
 
 import (
 	"reflect"
 	"testing"
 )
 
-func TestResolvePath(t *testing.T) {
+func TestResolve(t *testing.T) {
 	root := map[string]interface{}{
 		"kind": "Pod",
 		"spec": map[string]interface{}{
@@ -98,9 +98,9 @@ func TestResolvePath(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := resolvePath(tt.root, tt.path)
+			got := Resolve(tt.root, tt.path)
 			if !reflect.DeepEqual(got, tt.want) {
-				t.Errorf("resolvePath(%q) = %#v, want %#v", tt.path, got, tt.want)
+				t.Errorf("Resolve(%q) = %#v, want %#v", tt.path, got, tt.want)
 			}
 		})
 	}

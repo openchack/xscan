@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+
+	"github.com/openchack/xscan/internal/fieldpath"
 )
 
 // The graph operators check a relationship between resources: refersTo
@@ -101,7 +103,7 @@ type graphFinding struct {
 // since manifests often leave it to kubectl's current namespace.
 func (g *Graph) missing(operator string, targets []graphTarget, root interface{}, path, namespace string) []graphFinding {
 	var findings []graphFinding
-	for _, v := range resolvePath(root, path) {
+	for _, v := range fieldpath.Resolve(root, path) {
 		switch operator {
 		case operatorRefersTo:
 			name := toString(v)
@@ -146,7 +148,7 @@ func (g *Graph) anyTarget(targets []graphTarget, namespace string, ok func(graph
 // hasLabels reports whether r's labels at labelsPath include every
 // key=value in selector.
 func hasLabels(r Resource, labelsPath string, selector map[string]interface{}) bool {
-	found := resolvePath(r, labelsPath)
+	found := fieldpath.Resolve(r, labelsPath)
 	if len(found) == 0 {
 		return false
 	}

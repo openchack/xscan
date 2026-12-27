@@ -6,22 +6,23 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/openchack/xscan/internal/fieldpath"
 	"gopkg.in/yaml.v3"
 )
 
 // Resource is a parsed Kubernetes/Crossplane object. Defined as an alias
 // (not a distinct type) so it interchanges freely with map[string]interface{}
-// values produced while walking a resource in path.go/operator.go.
+// values produced while walking a resource in internal/fieldpath and operator.go.
 type Resource = map[string]interface{}
 
 // ResourceNamespaceName returns resource's metadata.namespace and
 // metadata.name (either may be "" if absent — e.g. a cluster-scoped kind
 // has no namespace).
 func ResourceNamespaceName(resource Resource) (namespace, name string) {
-	if vals := resolvePath(resource, "metadata.namespace"); len(vals) > 0 {
+	if vals := fieldpath.Resolve(resource, "metadata.namespace"); len(vals) > 0 {
 		namespace, _ = vals[0].(string)
 	}
-	if vals := resolvePath(resource, "metadata.name"); len(vals) > 0 {
+	if vals := fieldpath.Resolve(resource, "metadata.name"); len(vals) > 0 {
 		name, _ = vals[0].(string)
 	}
 	return namespace, name
