@@ -11,7 +11,7 @@ resourceSelectors:
   - provider: { family: aws, name: ec2 }
     apiGroup: ec2.aws.upbound.io
     version: "*"
-    kind: Volume
+    kind: EBSVolume
 
 check:
   path: spec.forProvider.encrypted
@@ -19,6 +19,6 @@ check:
   value: false
 
 remediation:
-  message: 'Volume "{{ .resource.metadata.name }}" has encrypted set to false.'
+  message: 'EBSVolume "{{ .resource.metadata.name }}" has encrypted set to false.'
   links:
     - https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/EBSEncryption.html

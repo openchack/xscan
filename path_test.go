@@ -53,6 +53,24 @@ func TestResolvePath(t *testing.T) {
 			want: nil,
 		},
 		{
+			name: "wildcard on an object yields the object",
+			root: map[string]interface{}{"vpcConfig": map[string]interface{}{"public": true}},
+			path: "vpcConfig[*].public",
+			want: []interface{}{true},
+		},
+		{
+			name: "an index on an object yields nothing",
+			root: map[string]interface{}{"vpcConfig": map[string]interface{}{"public": true}},
+			path: "vpcConfig[0].public",
+			want: nil,
+		},
+		{
+			name: "wildcard on a scalar yields nothing",
+			root: map[string]interface{}{"tags": "a"},
+			path: "tags[*]",
+			want: nil,
+		},
+		{
 			name: "missing key yields nothing",
 			root: root,
 			path: "spec.missing",

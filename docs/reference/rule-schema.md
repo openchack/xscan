@@ -43,6 +43,7 @@ A report starts at 100 and subtracts `severity weight × likelihood weight` per 
 | `kind` | string | The resource `kind` (e.g. `Pod`, `Bucket`). |
 | `basePath` | string | Optional. Re-roots path evaluation (for both `when` and `check`) into a nested field — e.g. `spec.forProvider.manifest` for provider-kubernetes' `Object`, which wraps an arbitrary embedded manifest. |
 | `when` | list of [Condition](#condition) | Optional. Guard conditions (ANDed) evaluated, relative to `basePath`, before `check` runs. All must hold for this selector to apply. |
+| `checkPath` | string | Optional. The field to check for resources this selector matches, in place of `check.path`. Use it when a provider renamed a field between API versions: give each name its own selector, and a resource is checked at whichever field it has. See `rules/azure/storage/Account/https-traffic-only-required.yaml`. |
 
 **Multiple selectors**: when a rule lists more than one, each is tried independently against a resource; the shared `check` runs against whichever selector matched (using that selector's `basePath`). This is how a single rule can cover both a native resource and a wrapped/embedded form of it — see `rules/kubernetes/Pod/no-latest-tag.yaml` for a rule that matches both a native `Pod` and a `Pod` manifest embedded in provider-kubernetes' `Object`.
 

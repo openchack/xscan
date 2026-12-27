@@ -41,6 +41,10 @@ type ResourceSelector struct {
 	Kind     string      `yaml:"kind"`
 	BasePath string      `yaml:"basePath"`
 	When     []Condition `yaml:"when"`
+	// CheckPath, when set, is the field checked for resources this selector
+	// matches, in place of check.path: for a field a provider renamed
+	// between API versions.
+	CheckPath string `yaml:"checkPath"`
 }
 
 // Condition is a guard evaluated before a selector's check runs.

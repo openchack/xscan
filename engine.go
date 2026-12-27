@@ -135,7 +135,11 @@ func Evaluate(rule *Rule, resource Resource) []Violation {
 			continue
 		}
 
-		matches := resolvePath(root, rule.Check.Path)
+		path := rule.Check.Path
+		if sel.CheckPath != "" {
+			path = sel.CheckPath
+		}
+		matches := resolvePath(root, path)
 		for _, v := range matchOperator(matches, rule.Check.Operator, rule.Check.Value) {
 			violations = append(violations, Violation{
 				RuleID:     rule.ID,
