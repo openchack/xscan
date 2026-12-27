@@ -74,7 +74,7 @@
     },
     "operator": {
       "type": "string",
-      "enum": ["equals", "notEquals", "matches", "notMatches", "in", "notIn", "exists", "notExists", "looksLikeSecret"]
+      "enum": ["equals", "notEquals", "matches", "notMatches", "in", "notIn", "exists", "notExists", "looksLikeSecret", "refersTo", "selects"]
     },
     "condition": {
       "type": "object",
@@ -87,7 +87,7 @@
         },
         "operator": { "$ref": "#/$defs/operator" },
         "value": {
-          "description": "Scalar for equals/notEquals/matches/notMatches; a list for in/notIn; omitted for exists/notExists and looksLikeSecret."
+          "description": "Scalar for equals/notEquals/matches/notMatches; a list for in/notIn; omitted for exists/notExists and looksLikeSecret; for refersTo/selects, {targets: [{apiGroup, kind, labelsPath}]}, the kinds to look for among the resources scanned together."
         }
       }
     },

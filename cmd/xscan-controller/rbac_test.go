@@ -53,6 +53,9 @@ func TestClusterRoleCoversBuiltinRules(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, r := range rules {
+		if r.IsGraph() {
+			continue // only xscan files --graph runs it; nothing watches its kinds
+		}
 		for _, sel := range r.ResourceSelectors {
 			if sel.IsWildcard() {
 				continue // checks what other rules watch; watches nothing itself

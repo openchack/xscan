@@ -66,6 +66,9 @@ func TestDefaultRulesLoad(t *testing.T) {
 		"azure/ProviderConfig/no-static-credentials",
 		"gcp/ProviderConfig/no-static-credentials",
 		"kubernetes/no-embedded-secret",
+		"kubernetes/Service/selector-must-match-a-pod",
+		"kubernetes/Pod/service-account-must-exist",
+		"kubernetes/Ingress/backend-service-must-exist",
 	}
 
 	got := make(map[string]*Rule, len(rules))

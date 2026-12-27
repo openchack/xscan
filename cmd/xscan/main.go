@@ -125,7 +125,9 @@ func filesFlags() (*flag.FlagSet, *scanOptions) {
 		synopsis:    "xscan files [flags] <path|->...",
 		description: "Scans manifest files and directories (recursively, .yaml and .yml). Use - to read\nmanifests from stdin, e.g. crossplane render ... | xscan files -",
 	})
-	return fs, addScanFlags(fs)
+	o := addScanFlags(fs)
+	fs.BoolVar(&o.graph, "graph", false, "also check references between the resources scanned together, such as a Pod's ServiceAccount or an Ingress's Service")
+	return fs, o
 }
 
 func runFiles(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
@@ -209,12 +211,17 @@ func (o *scanOptions) scan(stdout, stderr io.Writer, resourcesFor func([]*xscan.
 	}
 
 	now := time.Now()
+	opts := xscan.EvalOptions{CheckStatus: o.checkStatus}
+	if o.graph {
+		// Every resource read is in the graph, whatever --resource keeps.
+		opts.Graph = xscan.NewGraph(resources)
+	}
 	var violations []xscan.Violation
 	for i, resource := range resources {
 		if !o.resources.keeps(resource) {
 			continue
 		}
-		found := evaluateResource(rules, resource, exceptions, now, xscan.EvalOptions{CheckStatus: o.checkStatus})
+		found := evaluateResource(rules, resource, exceptions, now, opts)
 		if locations != nil {
 			for j := range found {
 				found[j].Location = locations[i]

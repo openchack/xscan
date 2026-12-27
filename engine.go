@@ -123,6 +123,10 @@ type EvalOptions struct {
 	// using exists or notExists stay on the spec: a field missing from
 	// status only means the provider hasn't reported it.
 	CheckStatus bool
+	// Graph is the set of resources scanned together, for rules that check
+	// a relationship between resources (refersTo, selects). Without it
+	// those rules report nothing.
+	Graph *Graph
 }
 
 // Evaluate matches rule's resourceSelectors against resource and returns one
@@ -159,6 +163,10 @@ func EvaluateWith(rule *Rule, resource Resource, opts EvalOptions) []Violation {
 		if sel.CheckPath != "" {
 			path = sel.CheckPath
 		}
+		if IsGraphOperator(rule.Check.Operator) {
+			violations = append(violations, graphViolations(rule, resource, root, path, opts.Graph)...)
+			continue
+		}
 		if rule.Check.Operator == operatorLooksLikeSecret {
 			for _, base := range resolvePath(root, path) {
 				for _, f := range findSecrets(base, path) {
@@ -183,6 +191,31 @@ func EvaluateWith(rule *Rule, resource Resource, opts EvalOptions) []Violation {
 			continue
 		}
 		violations = append(violations, withStatus(found, checkAt(rule, resource, root, statusPath))...)
+	}
+	return violations
+}
+
+// graphViolations runs a graph check: one violation per reference or
+// selector at path that nothing in graph satisfies.
+func graphViolations(rule *Rule, resource Resource, root interface{}, path string, graph *Graph) []Violation {
+	if graph == nil {
+		return nil
+	}
+	targets, err := graphTargets(rule.Check.Value)
+	if err != nil {
+		return nil // ParseRule rejects such a rule.
+	}
+	subject, _ := root.(map[string]interface{})
+	namespace, _ := ResourceNamespaceName(subject)
+	var violations []Violation
+	for _, f := range graph.missing(rule.Check.Operator, targets, root, path, namespace) {
+		violations = append(violations, Violation{
+			RuleID:     rule.ID,
+			Severity:   rule.Severity,
+			Likelihood: rule.Likelihood,
+			Message:    renderMessage(rule.Remediation.Message, f.value, resource),
+			Links:      rule.Remediation.Links,
+		})
 	}
 	return violations
 }

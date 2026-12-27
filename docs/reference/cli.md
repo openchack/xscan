@@ -21,6 +21,7 @@ Which flags each mode takes:
 | [`--exceptions`](#scan-flags) | ✓ | ✓ | ✓ | |
 | [`--exceptions-affect-score`](#scan-flags) | ✓ | ✓ | | |
 | [`--check-status`](#checking-the-observed-state) | ✓ | ✓ | | |
+| [`--graph`](#checking-references-between-resources) | ✓ | | | |
 | [`--rules-dir`, `--no-builtin-rules`](#rule-sources) | ✓ | ✓ | ✓ | ✓ |
 | [`--resource`](#choosing-kinds-with---resource) | ✓ | ✓ | | ✓ (filters the list) |
 | [`--namespace`, `--context`](#scanning-a-live-cluster) | | ✓ | | |
@@ -46,6 +47,21 @@ The build runs inside xscan, with kustomize's defaults: no plugins and no Helm c
 ### Standard input
 
 `-` reads manifests from standard input. It can be mixed with paths, but given only once. Errors about it, such as invalid YAML, name the source `<stdin>`. xscan never reads standard input unless you pass `-`: `xscan files` with no paths fails with exit `2` and `no paths given; use - to read from stdin`, so a CI job with a forgotten path can't scan nothing and pass. `-` with nothing on standard input is also exit `2`, because it almost always means the command piping into xscan failed.
+
+### Checking references between resources
+
+```sh
+xscan files --graph manifests/
+helm template ./chart | xscan files --graph -
+```
+
+With `--graph`, everything one run reads is scanned together, so rules can check that what a manifest refers to is there:
+
+- a Pod's (or a workload's Pod template's) `serviceAccountName` is a ServiceAccount;
+- an Ingress backend is a Service;
+- a Service's selector matches a Pod or a workload's Pod template.
+
+The other resource must be in the same namespace, or either may leave `metadata.namespace` out. It can come from any file, directory, Kustomize build or standard input in the run. `--resource` narrows what is reported, not what can be referred to. Only what was scanned counts: a namespace's implicit `default` ServiceAccount is missing unless its manifest is given too. Rules are listed with `xscan rules`; see [Graph checks](rule-schema.md#operators) to write your own.
 
 ## Scanning a live cluster
 

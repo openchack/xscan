@@ -75,6 +75,23 @@ Same fields as [Condition](#condition) (`path`, `operator`, `value`) — a rule 
 | `notExists` | `path` resolves to no value at all (missing field) |
 | `looksLikeSecret` | a string field anywhere under `path` (`""` is the whole resource) holds what looks like a literal secret: a value shaped like a known credential (an AWS access key ID, a private key, a GitHub, Slack, Google or Stripe token, a password in a URL), or a value of 12 or more random-looking characters under a secret-like name such as `password`, `token` or `apiKey`, including an env var's `name`. Paths, `${VAR}` placeholders and names like `secretName` or `tokenFile` don't count, and `status`, `managedFields` and the last-applied-configuration annotation are skipped. One violation per field; the message's template gets `.path` and `.reason`, never the value. Check only, not a `when` guard. |
 
+| `refersTo` | the name at `path` is not the `metadata.name` of any resource of a kind in `value.targets` among the resources scanned with it, in the same namespace. A graph check (see below). |
+| `selects` | the label map at `path` matches no resource of a kind in `value.targets` among the resources scanned with it, in the same namespace: none has all of its labels at the target's `labelsPath` (default `metadata.labels`). A graph check (see below). |
+
+**Graph checks**: `refersTo` and `selects` check a relationship between resources, so they only run when xscan has the other resources: with `xscan files --graph`, which scans every file, directory, Kustomize build and stdin given in one run together. `xscan cluster` and the controller skip them. `value` lists the kinds to look for:
+
+```yaml
+check:
+  path: spec.selector
+  operator: selects
+  value:
+    targets:
+      - { apiGroup: "", kind: Pod }
+      - { apiGroup: apps, kind: Deployment, labelsPath: spec.template.metadata.labels }
+```
+
+A resource with no `metadata.namespace` matches any namespace, since manifests often leave it to `kubectl`. Only resources that were scanned count: a namespace's implicit `default` ServiceAccount isn't there unless its manifest is. The message's `.value` is the name, or the selector as `key=value` pairs. Check only, not a `when` guard.
+
 **Every kind**: a selector with `apiGroup: "*"` and `kind: "*"` matches every resource that is scanned; use a `when` guard to leave kinds out. It checks what xscan already reads, but names no kind to list, so `xscan cluster` and the Controller don't list every kind in the cluster because of it. Such a rule lives at `<provider>/<name>`, for example `rules/kubernetes/no-embedded-secret.yaml`.
 
 For `check.path` values that resolve to multiple elements (via `[*]`), one violation is produced per matching element — e.g. a Pod with three containers, two of which use `:latest`, produces two violations.

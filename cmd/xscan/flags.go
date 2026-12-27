@@ -136,8 +136,10 @@ type scanOptions struct {
 	exceptionsFile        string
 	exceptionsAffectScore bool
 	checkStatus           bool
-	rules                 *ruleSources
-	resources             resourceFilter
+	// graph is set by files mode's --graph only.
+	graph     bool
+	rules     *ruleSources
+	resources resourceFilter
 }
 
 func addScanFlags(fs *flag.FlagSet) *scanOptions {
