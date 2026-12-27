@@ -72,10 +72,11 @@ disableKinds = ["taxonomy", "term"]
     storageKey = "xscan-doc-theme"
     issueLabels = "documentation"
     articleType = "TechArticle"
-  # Top bar: the GitHub icon links to BookRepo; this adds "part of
-  # openchack" next to it, in openchack's own brand: the sack mark (shipped
-  # by the theme) and "open" + "chack" in Jute, as on openchack.com.
+  # Top bar: "xscan by openchack" beside the logo, in openchack's own
+  # brand: the sack mark (shipped by the theme) and "open" + "chack" in
+  # Jute, as on openchack.com. The GitHub icon links to BookRepo.
   [params.DocsTheme.partOf]
+    label = "by"
     name = "openchack"
     url = "https://openchack.com/"
     logo = "openchack/mark.svg"
