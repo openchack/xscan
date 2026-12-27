@@ -147,7 +147,7 @@ You can combine both. The run fails if either threshold is crossed. A common way
 
 ## 5. Handle findings you have accepted
 
-Sometimes a finding is expected. For example, a built-in system role really does need wildcard permissions. Rather than lowering your threshold for everyone, record an exception for that one resource, with a reason and an expiry date. See [Accepting risk with exceptions](guides/exceptions.md).
+Sometimes a finding is expected. For example, a built-in system role really does need wildcard permissions. Rather than lowering your threshold for everyone, record an exception for that one resource, with a reason and an expiry date. See [Accepting risk with exceptions](guides/exceptions.md). If a rule simply doesn't apply to a resource, annotate it with `xscan.openchack.com/skip: <rule-id>` instead; see [the skip annotation](guides/exceptions.md#when-a-rule-doesnt-apply-the-skip-annotation).
 
 ## Where to go next
 

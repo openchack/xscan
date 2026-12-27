@@ -2,6 +2,7 @@ package xscan
 
 import (
 	"bytes"
+	"path"
 	"strings"
 	"text/template"
 )
@@ -114,6 +115,9 @@ func NewReport(violations []Violation) Report {
 func Evaluate(rule *Rule, resource Resource) []Violation {
 	group, version := splitAPIVersion(toString(resource["apiVersion"]))
 	kind := toString(resource["kind"])
+	if Skips(resource, rule.ID) {
+		return nil
+	}
 
 	var violations []Violation
 	for _, sel := range rule.ResourceSelectors {
@@ -123,6 +127,11 @@ func Evaluate(rule *Rule, resource Resource) []Violation {
 
 		root := resolveBase(resource, sel.BasePath)
 		if root == nil || !guardPasses(root, sel.When) {
+			continue
+		}
+		// A wrapped manifest, such as a provider-kubernetes Object's, can
+		// carry its own skip annotation.
+		if wrapped, ok := root.(map[string]interface{}); ok && sel.BasePath != "" && Skips(wrapped, rule.ID) {
 			continue
 		}
 
@@ -138,6 +147,33 @@ func Evaluate(rule *Rule, resource Resource) []Violation {
 		}
 	}
 	return violations
+}
+
+// SkipAnnotation names the rules a resource opts out of, as a
+// comma-separated list of rule IDs or path.Match patterns, such as
+// "kubernetes/Pod/no-latest-tag" or "kubernetes/Pod/*"; "*" alone skips
+// every rule. A skipped rule is not evaluated, so it yields no violation at
+// all, unlike an exception, which reports the finding as acknowledged.
+const SkipAnnotation = "xscan.openchack.com/skip"
+
+// Skips reports whether resource's skip annotation names ruleID.
+func Skips(resource map[string]interface{}, ruleID string) bool {
+	metadata, _ := resource["metadata"].(map[string]interface{})
+	annotations, _ := metadata["annotations"].(map[string]interface{})
+	value, _ := annotations[SkipAnnotation].(string)
+	for _, entry := range strings.Split(value, ",") {
+		entry = strings.TrimSpace(entry)
+		if entry == "" {
+			continue
+		}
+		if entry == "*" || entry == ruleID {
+			return true
+		}
+		if ok, err := path.Match(entry, ruleID); err == nil && ok {
+			return true
+		}
+	}
+	return false
 }
 
 func selectorMatches(sel ResourceSelector, group, version, kind string) bool {

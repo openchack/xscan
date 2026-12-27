@@ -48,8 +48,8 @@ func InitializeScenario(ctx *godog.ScenarioContext) {
 	s := &scenarioState{}
 
 	ctx.Given(`^the rule "([^"]*)" is loaded$`, s.theRuleIsLoaded)
-	ctx.Given(`^the following Kubernetes manifest:$`, s.theFollowingKubernetesManifest)
-	ctx.When(`^I scan the manifest$`, s.iScanTheManifest)
+	ctx.Given(`^the following Kubernetes manifests?:$`, s.theFollowingKubernetesManifest)
+	ctx.When(`^I scan the manifests?$`, s.iScanTheManifest)
 	ctx.Then(`^the scan should report (\d+) violations?$`, s.theScanShouldReportViolations)
 	ctx.Then(`^the violation should reference rule "([^"]*)"$`, s.theViolationShouldReferenceRule)
 	ctx.Then(`^the violation severity should be "([^"]*)"$`, s.theViolationSeverityShouldBe)
