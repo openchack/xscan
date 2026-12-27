@@ -54,6 +54,11 @@ func InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Given(`^status checks are enabled$`, func() { s.checkStatus = true })
 	ctx.When(`^I scan the manifests?$`, s.iScanTheManifest)
 	ctx.Then(`^the violation should come from "([^"]*)"$`, s.theViolationShouldComeFrom)
+	ctx.Given(`^graph checks are enabled$`, func() {})
+	ctx.When(`^I scan the manifests? as a connected graph$`, s.iScanTheManifestsAsAGraph)
+	ctx.Then(`^the violation should explain that no Pod matches the Service's selector$`, func() error {
+		return s.theViolationMessageShouldContain("selects no Pod")
+	})
 	ctx.Then(`^the scan should report (\d+) violations?$`, s.theScanShouldReportViolations)
 	ctx.Then(`^the violation should reference rule "([^"]*)"$`, s.theViolationShouldReferenceRule)
 	ctx.Then(`^the violation message should contain "([^"]*)"$`, s.theViolationMessageShouldContain)
@@ -121,6 +126,23 @@ func (s *scenarioState) theViolationShouldComeFrom(sources string) error {
 	}
 	if got := strings.Join(s.violations[0].Sources, ","); got != sources {
 		return fmt.Errorf("violation sources = %q, want %q", got, sources)
+	}
+	return nil
+}
+
+// iScanTheManifestsAsAGraph scans every resource with the others in view,
+// as xscan files --graph does.
+func (s *scenarioState) iScanTheManifestsAsAGraph() error {
+	resources, err := ParseResources([]byte(s.manifest))
+	if err != nil {
+		return err
+	}
+	graph := NewGraph(resources)
+	s.violations = nil
+	for _, resource := range resources {
+		for _, rule := range s.rules {
+			s.violations = append(s.violations, EvaluateWith(rule, resource, EvalOptions{Graph: graph})...)
+		}
 	}
 	return nil
 }

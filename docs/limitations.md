@@ -4,7 +4,7 @@ xscan is in early alpha. Read this page before relying on it: these are the thin
 
 ## What xscan can check
 
-- **Each rule checks one resource on its own.** A rule can't relate two resources to each other, such as "this load balancer logs to a bucket that exists".
+- **Relationships between resources are checked only in files mode.** With `xscan files --graph`, rules can check that what a manifest refers to is among the resources scanned with it: a Pod's ServiceAccount, an Ingress's Service, a Service's Pods. Only what was scanned counts, so a namespace's implicit `default` ServiceAccount is missing unless its manifest is there. `xscan cluster` and the controller don't run these rules yet, and Crossplane references (such as `bucketRef`) aren't checked yet.
 - **Each rule checks one condition.** A rule can't say "this field is missing *or* set to the wrong value". Where a provider has an insecure default when a field is omitted, the rule may catch only one of the two cases.
 - **No numeric comparisons.** Rules like "at least 3 replicas" or "TLS 1.2 or newer, as a number" can't be expressed directly.
 - **Pod rules don't look inside workload templates yet.** Pod rules check standalone `Pod` manifests and Pods wrapped in a provider-kubernetes `Object`. They don't yet check the Pod template inside a `Deployment`, `StatefulSet`, `DaemonSet`, `Job` or `CronJob`, which is how most Pods are actually created. In a cluster, the controller sees the Pods those workloads create, so this mainly affects CLI scans.

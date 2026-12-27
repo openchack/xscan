@@ -31,6 +31,11 @@ type Missing struct {
 func Targets(mapper meta.RESTMapper, rules []*xscan.Rule, apiGroupRegex *regexp.Regexp) (mappings []*meta.RESTMapping, missing []Missing) {
 	seen := make(map[schema.GroupKind]bool)
 	for _, rule := range rules {
+		// A graph rule needs the resources scanned together, which only
+		// xscan files --graph has; listing its kinds would find nothing.
+		if rule.IsGraph() {
+			continue
+		}
 		for _, sel := range rule.ResourceSelectors {
 			// A wildcard selector checks what the other rules list; it
 			// doesn't make the caller list every kind.

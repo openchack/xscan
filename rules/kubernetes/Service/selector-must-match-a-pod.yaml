@@ -1,0 +1,34 @@
+title: Service selector must match a Pod
+description: >
+  A Service whose selector matches no Pod has no endpoints, so traffic to it
+  goes nowhere; it is often a typo in a label. Pods are looked for among the
+  resources scanned with it, Pod templates of Deployments, StatefulSets,
+  DaemonSets, ReplicaSets, Jobs and CronJobs included. A graph check: it
+  runs only with xscan files --graph.
+severity: low
+likelihood: medium
+category: configuration
+
+resourceSelectors:
+  - provider: { name: kubernetes }
+    apiGroup: ""
+    version: v1
+    kind: Service
+
+check:
+  path: spec.selector
+  operator: selects
+  value:
+    targets:
+      - { apiGroup: "", kind: Pod }
+      - { apiGroup: apps, kind: Deployment, labelsPath: spec.template.metadata.labels }
+      - { apiGroup: apps, kind: StatefulSet, labelsPath: spec.template.metadata.labels }
+      - { apiGroup: apps, kind: DaemonSet, labelsPath: spec.template.metadata.labels }
+      - { apiGroup: apps, kind: ReplicaSet, labelsPath: spec.template.metadata.labels }
+      - { apiGroup: batch, kind: Job, labelsPath: spec.template.metadata.labels }
+      - { apiGroup: batch, kind: CronJob, labelsPath: spec.jobTemplate.spec.template.metadata.labels }
+
+remediation:
+  message: 'Service "{{ .resource.metadata.name }}" selects no Pod in the scanned manifests: nothing has the labels {{ .value }}.'
+  links:
+    - https://kubernetes.io/docs/concepts/services-networking/service/#defining-a-service

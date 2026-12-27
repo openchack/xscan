@@ -1,0 +1,27 @@
+title: Ingress backend Service must exist
+description: >
+  An Ingress rule whose backend names a Service that doesn't exist sends its
+  traffic nowhere, and whoever later creates a Service of that name gets
+  it. The Service is looked for among the resources scanned with it, in the
+  same namespace. A graph check: it runs only with xscan files --graph.
+severity: low
+likelihood: medium
+category: networking
+
+resourceSelectors:
+  - provider: { name: kubernetes }
+    apiGroup: networking.k8s.io
+    version: v1
+    kind: Ingress
+
+check:
+  path: spec.rules[*].http.paths[*].backend.service.name
+  operator: refersTo
+  value:
+    targets:
+      - { apiGroup: "", kind: Service }
+
+remediation:
+  message: 'Ingress "{{ .resource.metadata.name }}" sends traffic to Service "{{ .value }}", which is not in the scanned manifests.'
+  links:
+    - https://kubernetes.io/docs/concepts/services-networking/ingress/#the-ingress-resource

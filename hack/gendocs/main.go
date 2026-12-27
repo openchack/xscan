@@ -610,10 +610,32 @@ func describeCondition(operator string, value interface{}) string {
 		return "matches the pattern " + codeValue(value)
 	case "notMatches":
 		return "doesn't match the pattern " + codeValue(value)
+	case "refersTo":
+		return "names " + targetKinds(value) + " that is not among the resources scanned with it, in the same namespace (checked only with `xscan files --graph`)"
+	case "selects":
+		return "selects labels that nothing scanned with it in the same namespace has, looking at " + strings.TrimPrefix(targetKinds(value), "a ") + " (checked only with `xscan files --graph`)"
 	case "looksLikeSecret":
 		return "holds what looks like a literal secret: a value shaped like a known credential, or a long, random-looking value under a secret-like name"
 	}
 	return operator + " " + codeValue(value)
+}
+
+// targetKinds lists a graph check's target kinds: "a `Pod` or `Deployment`".
+func targetKinds(value interface{}) string {
+	m, _ := value.(map[string]interface{})
+	list, _ := m["targets"].([]interface{})
+	kinds := make([]string, 0, len(list))
+	for _, item := range list {
+		t, _ := item.(map[string]interface{})
+		kinds = append(kinds, "`"+fmt.Sprint(t["kind"])+"`")
+	}
+	switch len(kinds) {
+	case 0:
+		return "a resource"
+	case 1:
+		return "a " + kinds[0]
+	}
+	return "a " + strings.Join(kinds[:len(kinds)-1], ", ") + " or " + kinds[len(kinds)-1]
 }
 
 // codeValue renders a check value as inline code: one value, or a

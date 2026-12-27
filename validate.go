@@ -62,9 +62,14 @@ func ParseRule(id string, data []byte) (*Rule, error) {
 func checkRegexes(rule *Rule) error {
 	for i, sel := range rule.ResourceSelectors {
 		for j, cond := range sel.When {
-			if cond.Operator == operatorLooksLikeSecret {
-				return fmt.Errorf("resourceSelectors[%d].when[%d]: %s is a check operator, not a guard", i, j, operatorLooksLikeSecret)
+			if cond.Operator == operatorLooksLikeSecret || IsGraphOperator(cond.Operator) {
+				return fmt.Errorf("resourceSelectors[%d].when[%d]: %s is a check operator, not a guard", i, j, cond.Operator)
 			}
+		}
+	}
+	if IsGraphOperator(rule.Check.Operator) {
+		if _, err := graphTargets(rule.Check.Value); err != nil {
+			return fmt.Errorf("check: %s: %w", rule.Check.Operator, err)
 		}
 	}
 	check := func(where, operator string, value interface{}) error {
