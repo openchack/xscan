@@ -89,11 +89,20 @@ func InitializeScenario(ctx *godog.ScenarioContext) {
 // dir, and remembers it so iRunXscanWithArgs can resolve the same name to
 // its real path.
 func (s *scenarioState) aFileNamed(name, content string) error {
-	path := filepath.Join(s.dir, name)
+	path := filepath.Join(s.dir, filepath.FromSlash(name))
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
 	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
 		return err
 	}
 	s.files[name] = path
+	// A file in a directory registers the directory too ("base" for
+	// "base/pod.yaml"), and "." is the scenario's directory.
+	if dir, _, nested := strings.Cut(name, "/"); nested {
+		s.files[dir] = filepath.Join(s.dir, dir)
+	}
+	s.files["."] = s.dir
 	return nil
 }
 

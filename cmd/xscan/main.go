@@ -268,6 +268,22 @@ func fileResources(paths []string, stdin io.Reader) ([]xscan.Resource, []*xscan.
 	var resources []xscan.Resource
 	var locations []*xscan.Location
 	for _, path := range files {
+		if path != stdinPath && isKustomizationFile(path) {
+			data, err := buildKustomization(filepath.Dir(path))
+			if err != nil {
+				return nil, nil, fmt.Errorf("%s: %w", filepath.Dir(path), err)
+			}
+			parsed, err := xscan.ParseResources(data)
+			if err != nil {
+				return nil, nil, fmt.Errorf("%s: %w", filepath.Dir(path), err)
+			}
+			resources = append(resources, parsed...)
+			// Rendered output has no lines of its own to point at.
+			for range parsed {
+				locations = append(locations, &xscan.Location{File: path})
+			}
+			continue
+		}
 		data, err := readManifest(path, stdin)
 		if err != nil {
 			return nil, nil, err
@@ -356,8 +372,10 @@ func readManifest(path string, stdin io.Reader) ([]byte, error) {
 }
 
 // collectManifestFiles expands paths into a flat list of files, walking any
-// directories and keeping only .yaml/.yml files found within them. stdinPath
-// is passed through as-is (at most once) for readManifest to handle.
+// directories and keeping only .yaml/.yml files found within them. A
+// directory with a kustomization file is listed as that file, and its
+// other files are left to the build. stdinPath is passed through as-is (at
+// most once) for readManifest to handle.
 func collectManifestFiles(paths []string) ([]string, error) {
 	var files []string
 	stdinSeen := false
@@ -386,6 +404,10 @@ func collectManifestFiles(paths []string) ([]string, error) {
 				return err
 			}
 			if d.IsDir() {
+				if k := kustomizationIn(path); k != "" {
+					files = append(files, k)
+					return filepath.SkipDir
+				}
 				return nil
 			}
 			switch strings.ToLower(filepath.Ext(path)) {

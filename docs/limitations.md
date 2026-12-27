@@ -13,7 +13,7 @@ xscan is in early alpha. Read this page before relying on it: these are the thin
 
 ## CLI
 
-- **Plain YAML only.** xscan doesn't render Helm charts, Kustomize overlays or Crossplane Compositions. Render them first and pipe the output in, for example `helm template ... | xscan files -` or `crossplane render ... | xscan files -`.
+- **Plain YAML and local Kustomize only.** xscan builds a directory's local kustomization itself, but doesn't render Helm charts, Crossplane Compositions or Kustomize overlays with remote bases. Render them first and pipe the output in, for example `helm template ... | xscan files -`, `crossplane render ... | xscan files -` or `kustomize build ... | xscan files -`.
 - **No URLs or OCI bundles.** The CLI reads files, directories, standard input, or (with `xscan cluster`) live objects. For continuous monitoring of a cluster, use the controller.
 - **`xscan cluster` scans one point in time.** It lists objects once and doesn't watch for changes. It also doesn't read exception ConfigMaps from the cluster; pass `--exceptions` with a local file.
 - **Files are scanned one at a time.** This is fine for a repository of manifests, but slower for very large trees.

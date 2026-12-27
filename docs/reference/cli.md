@@ -28,12 +28,21 @@ Which flags each mode takes:
 
 ```sh
 xscan files manifests/
+xscan files overlays/production/
 xscan files --fail-on-severity high providerconfig.yaml compositions/
 crossplane render xr.yaml composition.yaml functions.yaml | xscan files -
 helm template ./chart | xscan files - extra.yaml
 ```
 
 Scans one or more files or directories. Directories are searched recursively for `.yaml` and `.yml` files, and each file may contain several `---`-separated documents. `files` never connects to a cluster.
+
+### Kustomize
+
+A directory with a `kustomization.yaml` (or `kustomization.yml` or `Kustomization`) is scanned as what `kustomize build` produces from it, not as its own files: those are a base and patch fragments, while the build is what gets applied. The same goes for a path to the kustomization file itself. When xscan walks a tree, it builds each kustomization directory it finds once, and skips the files inside it, so `xscan files .` in a repository with `base/` and `overlays/*/` scans the base and every overlay. A finding's location is the kustomization file, with no line.
+
+The build runs inside xscan, with kustomize's defaults: no plugins and no Helm charts. It uses only local files. A remote base, such as a Git URL, fails with exit `2` instead of being fetched, so a scan never reaches the network. Build those with `kustomize build` and pipe the output in with `-`. A kustomization that doesn't build is also exit `2`.
+
+### Standard input
 
 `-` reads manifests from standard input. It can be mixed with paths, but given only once. Errors about it, such as invalid YAML, name the source `<stdin>`. xscan never reads standard input unless you pass `-`: `xscan files` with no paths fails with exit `2` and `no paths given; use - to read from stdin`, so a CI job with a forgotten path can't scan nothing and pass. `-` with nothing on standard input is also exit `2`, because it almost always means the command piping into xscan failed.
 
