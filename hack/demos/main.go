@@ -187,35 +187,21 @@ func (t *timeline) typing(start float64, text string) string {
 
 func pct(at, total float64) float64 { return at / total * 100 }
 
-// typingChunks splits text the way a person types it, so a demo shows it
-// as readable pieces rather than one even stream of letters: a short word
-// at a time, and a long one a sound at a time (in|stan|ces), breaking
-// before punctuation (data|base|.yaml). A space goes with the word after
-// it. The chunks join back to text.
+// typingChunks splits text the way a person types it, so the demo shows it
+// in readable pieces rather than one even stream of letters: a word at a
+// time, with a space going with the word after it, and a word longer than
+// eight characters in pieces, breaking before its punctuation
+// (cred|-share, cs1|.YWdl…). The chunks join back to text.
 func typingChunks(text string) []string {
 	var out []string
-	for i, word := range strings.SplitAfter(text, " ") {
+	for i, word := range strings.Split(text, " ") {
 		lead := ""
 		if i > 0 {
 			lead = " "
 		}
-		word = strings.TrimSuffix(word, " ")
-		if word == "" {
-			if lead != "" {
-				out = append(out, lead)
-			}
-			continue
-		}
 		pieces := []string{word}
-		if len(word) > 5 {
-			pieces = nil
-			for _, part := range splitBefore(word, "./=:") {
-				if len(part) <= 5 {
-					pieces = append(pieces, part)
-					continue
-				}
-				pieces = append(pieces, sounds(part)...)
-			}
+		if len(word) > 8 {
+			pieces = splitBefore(word, ".,/=:-")
 		}
 		pieces[0] = lead + pieces[0]
 		out = append(out, pieces...)
@@ -223,68 +209,19 @@ func typingChunks(text string) []string {
 	return out
 }
 
-// splitBefore splits s before each byte in seps, except at the start.
+// splitBefore splits s before each byte in seps, except at the start and
+// within a run of them (--flag stays whole), or for a last character
+// (a full stop stays with its word).
 func splitBefore(s, seps string) []string {
 	var out []string
 	start := 0
 	for i := 1; i < len(s); i++ {
-		if strings.IndexByte(seps, s[i]) >= 0 {
+		if strings.IndexByte(seps, s[i]) >= 0 && strings.IndexByte(seps, s[i-1]) < 0 && i+1 < len(s) {
 			out = append(out, s[start:i])
 			start = i
 		}
 	}
 	return append(out, s[start:])
-}
-
-func isVowel(c byte) bool { return strings.IndexByte("aeiouyAEIOUY", c) >= 0 }
-
-func isLetter(c byte) bool { return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' }
-
-// sounds splits a word into rough syllables: before a lone consonant
-// between vowels (da|ta), after the first of several (in|stan), then joins
-// neighbours while they stay within four letters (data|base).
-func sounds(w string) []string {
-	lead := len(w) - len(strings.TrimLeftFunc(w, func(r rune) bool { return !isLetter(byte(r)) }))
-	if lead > 0 {
-		out := sounds(w[lead:])
-		out[0] = w[:lead] + out[0]
-		return out
-	}
-	var cuts []int
-	for i := 1; i < len(w); i++ {
-		if !isLetter(w[i]) || isVowel(w[i]) || !isVowel(w[i-1]) {
-			continue
-		}
-		// w[i] starts a consonant run after a vowel.
-		j := i
-		for j < len(w) && isLetter(w[j]) && !isVowel(w[j]) {
-			j++
-		}
-		if j == len(w) || !isLetter(w[j]) {
-			continue
-		}
-		if j-i == 1 {
-			cuts = append(cuts, i)
-		} else {
-			cuts = append(cuts, i+1)
-		}
-	}
-	var syl []string
-	prev := 0
-	for _, c := range cuts {
-		syl = append(syl, w[prev:c])
-		prev = c
-	}
-	syl = append(syl, w[prev:])
-	var out []string
-	for _, s := range syl {
-		if n := len(out); n > 0 && len(out[n-1])+len(s) <= 4 {
-			out[n-1] += s
-			continue
-		}
-		out = append(out, s)
-	}
-	return out
 }
 
 // typingSchedule says when each of text's typingChunks appears, in seconds

@@ -37,14 +37,14 @@ func TestDemosHaveVisibleOutline(t *testing.T) {
 	}
 }
 
-// Commands are typed the way a person types: a short word at a time, long
-// words a sound at a time, never one even stream of letters (issue #64).
+// Commands are typed the way a person types: a word at a time, a long word
+// in pieces at its punctuation, never one even stream of letters (issue #64).
 func TestTypingChunks(t *testing.T) {
 	cases := map[string][]string{
-		"xscan files database.yaml": {"xscan", " files", " data", "base", ".yaml"},
-		"kubectl get instances":     {"ku", "bectl", " get", " in", "stan", "ces"},
-		"--format sarif":            {"--for", "mat", " sarif"},
-		"inputs/database.yaml":      {"in", "puts", "/data", "base", ".yaml"},
+		"xscan files database.yaml": {"xscan", " files", " database", ".yaml"},
+		"kubectl get instances":     {"kubectl", " get", " instances"},
+		"--format sarif":            {"--format", " sarif"},
+		"inputs/database.yaml":      {"inputs", "/database", ".yaml"},
 		"a":                         {"a"},
 	}
 	for in, want := range cases {
