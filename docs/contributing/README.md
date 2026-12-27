@@ -11,7 +11,7 @@ xscan has four parts you can change independently. Pick the guide for whichever 
 | The Controller (`xscan-controller`, `cmd/xscan-controller/`) | [Controller](controller.md) | Go, podman/Docker, kind, helm, kubectl |
 | The web UI (`web/`) | [Web UI](web.md) | Just a browser |
 
-If you're not sure which applies, or you're touching the shared engine itself (the root Go package — rule loading, evaluation, scoring) rather than one binary in particular, start with the rules guide and [Architecture](architecture.md); most cross-cutting changes are easiest to reason about from there.
+If you're not sure which applies, or you're touching the shared engine itself (`internal/engine` — rule loading, evaluation, scoring) rather than one binary in particular, start with the rules guide and [Architecture](architecture.md); most cross-cutting changes are easiest to reason about from there.
 
 ## What's being worked on
 
