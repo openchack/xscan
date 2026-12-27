@@ -8,7 +8,7 @@ Running xscan on every pull request catches insecure resources before anyone mer
 
 - **Choose a threshold.** By default, any finding fails the job. Most teams start with `--fail-on-severity high` (or `critical` on an existing codebase) and tighten it later. See [Decide what should fail](../getting-started.md#4-decide-what-should-fail).
 - **Pin a version.** Use an exact image tag (for example `0.1.0-alpha.7`) so a new release can't change your results unexpectedly. Available versions are on the [releases page](https://github.com/openchack/xscan/releases).
-- **Render templates first.** xscan reads plain YAML. If your manifests come from Helm, Kustomize, or a Crossplane Composition, render them first and pipe the output in with `-`, for example `helm template ... | xscan files -`, or write them to files in an earlier step.
+- **Render templates first.** xscan reads plain YAML, and builds local Kustomize overlays itself (see [Kustomize](../reference/cli.md#kustomize)). If your manifests come from Helm or a Crossplane Composition, render them first and pipe the output in with `-`, for example `helm template ... | xscan files -`, or write them to files in an earlier step.
 
 In the examples below, replace `manifests/` with the directory holding your YAML.
 
