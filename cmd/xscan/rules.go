@@ -8,7 +8,7 @@ import (
 	"strings"
 	"text/tabwriter"
 
-	xscan "github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 )
 
 // runRules is the CLI version of the MCP list_rules and explain_rule
@@ -60,7 +60,7 @@ func runRules(args []string, stdout, stderr io.Writer) int {
 			_, _ = fmt.Fprintln(stderr, "xscan:", err)
 			return 2
 		}
-		var wanted []*xscan.Rule
+		var wanted []*engine.Rule
 		for _, r := range rules {
 			if opts.filter.matchesRule(r) {
 				wanted = append(wanted, r)
@@ -87,7 +87,7 @@ func runRules(args []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
-func findRule(rules []*xscan.Rule, id string) *xscan.Rule {
+func findRule(rules []*engine.Rule, id string) *engine.Rule {
 	for _, r := range rules {
 		if r.ID == id {
 			return r

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	xscan "github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 )
 
 func TestVersionFlag(t *testing.T) {
@@ -26,12 +26,12 @@ func TestVersionFlag(t *testing.T) {
 }
 
 func TestGated(t *testing.T) {
-	var clean []xscan.Violation
-	oneHigh := []xscan.Violation{{Severity: "high"}}
+	var clean []engine.Violation
+	oneHigh := []engine.Violation{{Severity: "high"}}
 
 	tests := []struct {
 		name           string
-		countable      []xscan.Violation
+		countable      []engine.Violation
 		score          int
 		minScore       int
 		failOnSeverity string
@@ -95,7 +95,7 @@ func TestCollectManifestFilesMissingPath(t *testing.T) {
 }
 
 func TestPrintReportText(t *testing.T) {
-	report := xscan.NewReport([]xscan.Violation{
+	report := engine.NewReport([]engine.Violation{
 		{RuleID: "kubernetes/Pod/no-latest-tag", Severity: "medium", Message: "bad image"},
 	})
 
@@ -115,7 +115,7 @@ func TestPrintReportText(t *testing.T) {
 
 func TestPrintReportCleanText(t *testing.T) {
 	var buf bytes.Buffer
-	if err := printReport(&buf, xscan.NewReport(nil), nil, "text"); err != nil {
+	if err := printReport(&buf, engine.NewReport(nil), nil, "text"); err != nil {
 		t.Fatalf("printReport: %v", err)
 	}
 	if !strings.Contains(buf.String(), "no issues found") {
@@ -124,7 +124,7 @@ func TestPrintReportCleanText(t *testing.T) {
 }
 
 func TestPrintReportJSON(t *testing.T) {
-	report := xscan.NewReport([]xscan.Violation{
+	report := engine.NewReport([]engine.Violation{
 		{RuleID: "aws/s3/Bucket/no-public-acl", Severity: "high", Message: "public bucket"},
 	})
 
@@ -133,7 +133,7 @@ func TestPrintReportJSON(t *testing.T) {
 		t.Fatalf("printReport: %v", err)
 	}
 
-	var decoded xscan.Report
+	var decoded engine.Report
 	if err := json.Unmarshal(buf.Bytes(), &decoded); err != nil {
 		t.Fatalf("output isn't valid JSON: %v\n%s", err, buf.String())
 	}
@@ -144,7 +144,7 @@ func TestPrintReportJSON(t *testing.T) {
 
 func TestPrintReportUnknownFormat(t *testing.T) {
 	var buf bytes.Buffer
-	if err := printReport(&buf, xscan.NewReport(nil), nil, "xml"); err == nil {
+	if err := printReport(&buf, engine.NewReport(nil), nil, "xml"); err == nil {
 		t.Error("expected an error for an unknown format, got nil")
 	}
 }

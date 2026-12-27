@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	xscan "github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 	"gopkg.in/yaml.v3"
 )
 
@@ -48,7 +49,7 @@ func TestClusterRoleCoversBuiltinRules(t *testing.T) {
 		}
 	}
 
-	rules, err := xscan.LoadRules(xscan.DefaultRules())
+	rules, err := engine.LoadRules(xscan.DefaultRules())
 	if err != nil {
 		t.Fatal(err)
 	}

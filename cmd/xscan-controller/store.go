@@ -4,15 +4,15 @@ import (
 	"sort"
 	"sync"
 
-	xscan "github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 	"k8s.io/apimachinery/pkg/types"
 )
 
 // Result is the current scan result for a single watched object.
 type Result struct {
-	Namespace  string            `json:"namespace"`
-	Name       string            `json:"name"`
-	Violations []xscan.Violation `json:"violations"`
+	Namespace  string             `json:"namespace"`
+	Name       string             `json:"name"`
+	Violations []engine.Violation `json:"violations"`
 }
 
 // Store holds the latest scan result per watched object, keyed by
@@ -23,14 +23,14 @@ type Result struct {
 // object stops appearing without needing separate cleanup logic.
 type Store struct {
 	mu      sync.RWMutex
-	results map[types.NamespacedName][]xscan.Violation
+	results map[types.NamespacedName][]engine.Violation
 }
 
 func NewStore() *Store {
-	return &Store{results: make(map[types.NamespacedName][]xscan.Violation)}
+	return &Store{results: make(map[types.NamespacedName][]engine.Violation)}
 }
 
-func (s *Store) Set(name types.NamespacedName, violations []xscan.Violation) {
+func (s *Store) Set(name types.NamespacedName, violations []engine.Violation) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 

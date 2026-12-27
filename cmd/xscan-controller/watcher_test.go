@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	xscan "github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
@@ -26,8 +26,8 @@ var (
 	svcGVK    = schema.GroupVersionKind{Version: "v1", Kind: "Service"}
 )
 
-func ruleFor(id string, gk schema.GroupKind) *xscan.Rule {
-	return &xscan.Rule{ID: id, ResourceSelectors: []xscan.ResourceSelector{{ApiGroup: gk.Group, Kind: gk.Kind}}}
+func ruleFor(id string, gk schema.GroupKind) *engine.Rule {
+	return &engine.Rule{ID: id, ResourceSelectors: []engine.ResourceSelector{{ApiGroup: gk.Group, Kind: gk.Kind}}}
 }
 
 // fakeWatchTarget records what the Watcher asks of the manager.
@@ -90,7 +90,7 @@ func TestWatcherApplyStartsAWatchPerAvailableKind(t *testing.T) {
 	f := newFakeWatchTarget()
 	w := f.watcher()
 
-	rules := []*xscan.Rule{ruleFor("a", podGK), ruleFor("b", bucketGK), ruleFor("c", podGK)}
+	rules := []*engine.Rule{ruleFor("a", podGK), ruleFor("b", bucketGK), ruleFor("c", podGK)}
 	problems, missing := w.Apply(context.Background(), rules)
 
 	if len(problems) != 0 {
@@ -116,9 +116,9 @@ func TestWatcherApplyAddsOnlyNewKinds(t *testing.T) {
 	w := f.watcher()
 	ctx := context.Background()
 
-	w.Apply(ctx, []*xscan.Rule{ruleFor("a", podGK)})
-	w.Apply(ctx, []*xscan.Rule{ruleFor("a", podGK), ruleFor("s", serviceGK)})
-	w.Apply(ctx, []*xscan.Rule{ruleFor("s", serviceGK)})
+	w.Apply(ctx, []*engine.Rule{ruleFor("a", podGK)})
+	w.Apply(ctx, []*engine.Rule{ruleFor("a", podGK), ruleFor("s", serviceGK)})
+	w.Apply(ctx, []*engine.Rule{ruleFor("s", serviceGK)})
 
 	if got := f.startedKinds(); !slices.Equal(got, []schema.GroupVersionKind{podGVK, svcGVK}) {
 		t.Errorf("started = %v, want Pod then Service, once each", got)
@@ -144,8 +144,8 @@ func TestWatcherApplyRescansAlreadyWatchedKinds(t *testing.T) {
 	pod.SetName("web")
 	f.objects[podGVK] = []client.Object{pod}
 
-	w.Apply(ctx, []*xscan.Rule{ruleFor("a", podGK)})
-	w.Apply(ctx, []*xscan.Rule{ruleFor("a", podGK), ruleFor("b", podGK)})
+	w.Apply(ctx, []*engine.Rule{ruleFor("a", podGK)})
+	w.Apply(ctx, []*engine.Rule{ruleFor("a", podGK), ruleFor("b", podGK)})
 
 	select {
 	case ev := <-f.channels[podGVK]:
@@ -167,7 +167,7 @@ func TestWatcherApplyReportsKindsItMayNotWatch(t *testing.T) {
 	w := f.watcher()
 	ctx := context.Background()
 
-	problems, _ := w.Apply(ctx, []*xscan.Rule{ruleFor("a", podGK), ruleFor("acme/Service/x", serviceGK)})
+	problems, _ := w.Apply(ctx, []*engine.Rule{ruleFor("a", podGK), ruleFor("acme/Service/x", serviceGK)})
 
 	if got := f.startedKinds(); !slices.Equal(got, []schema.GroupVersionKind{podGVK}) {
 		t.Errorf("started = %v, want only Pod", got)
@@ -180,7 +180,7 @@ func TestWatcherApplyReportsKindsItMayNotWatch(t *testing.T) {
 	f.mu.Lock()
 	f.denied[serviceGK] = false
 	f.mu.Unlock()
-	if problems, _ := w.Apply(ctx, []*xscan.Rule{ruleFor("a", podGK), ruleFor("acme/Service/x", serviceGK)}); len(problems) != 0 {
+	if problems, _ := w.Apply(ctx, []*engine.Rule{ruleFor("a", podGK), ruleFor("acme/Service/x", serviceGK)}); len(problems) != 0 {
 		t.Errorf("unexpected problems once allowed: %+v", problems)
 	}
 	if got := f.startedKinds(); !slices.Equal(got, []schema.GroupVersionKind{podGVK, svcGVK}) {
@@ -194,11 +194,11 @@ func TestWatcherApplyReportsAndRetriesAFailedWatch(t *testing.T) {
 	w := f.watcher()
 	ctx := context.Background()
 
-	problems, _ := w.Apply(ctx, []*xscan.Rule{ruleFor("a", podGK)})
+	problems, _ := w.Apply(ctx, []*engine.Rule{ruleFor("a", podGK)})
 	if len(problems) != 1 || !strings.Contains(problems[0].Error, "boom") {
 		t.Fatalf("problems = %+v, want the watch error", problems)
 	}
-	if problems, _ := w.Apply(ctx, []*xscan.Rule{ruleFor("a", podGK)}); len(problems) != 0 {
+	if problems, _ := w.Apply(ctx, []*engine.Rule{ruleFor("a", podGK)}); len(problems) != 0 {
 		t.Errorf("unexpected problems on retry: %+v", problems)
 	}
 	if got := f.startedKinds(); !slices.Equal(got, []schema.GroupVersionKind{podGVK}) {

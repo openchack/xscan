@@ -15,6 +15,7 @@ import (
 	"time"
 
 	xscan "github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
@@ -120,10 +121,10 @@ func run(ctx context.Context, flags *flag.FlagSet, args []string, stdout io.Writ
 		}
 	}
 
-	var builtin []*xscan.Rule
+	var builtin []*engine.Rule
 	if !*noBuiltinRules {
 		var err error
-		builtin, err = xscan.LoadRules(xscan.DefaultRules())
+		builtin, err = engine.LoadRules(xscan.DefaultRules())
 		if err != nil {
 			return fmt.Errorf("loading rules: %w", err)
 		}
@@ -187,7 +188,7 @@ func run(ctx context.Context, flags *flag.FlagSet, args []string, stdout io.Writ
 
 	store := NewStore()
 
-	onResult := func(name types.NamespacedName, violations []xscan.Violation) {
+	onResult := func(name types.NamespacedName, violations []engine.Violation) {
 		store.Set(name, violations)
 		for _, v := range violations {
 			_, _ = fmt.Fprintf(stdout, "[%s] %s: %s: %s\n", v.Severity, name, v.RuleID, v.Message)
@@ -200,7 +201,7 @@ func run(ctx context.Context, flags *flag.FlagSet, args []string, stdout io.Writ
 		exceptionsReconciler := &ExceptionsReconciler{
 			Client:   mgr.GetClient(),
 			Selector: exceptionsSelector,
-			OnResult: func(name types.NamespacedName, exceptions []xscan.Exception) {
+			OnResult: func(name types.NamespacedName, exceptions []engine.Exception) {
 				exceptionStore.Set(name, exceptions)
 			},
 		}

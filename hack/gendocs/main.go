@@ -24,6 +24,7 @@ import (
 	"strings"
 
 	"github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 )
 
 const repoURL = "https://github.com/openchack/xscan"
@@ -147,7 +148,7 @@ func run() error {
 
 	// The rule catalog is generated from rules/ itself, so the list of what
 	// xscan checks can never drift from what it actually ships.
-	rules, err := xscan.LoadRules(xscan.DefaultRules())
+	rules, err := engine.LoadRules(xscan.DefaultRules())
 	if err != nil {
 		return err
 	}
@@ -418,8 +419,8 @@ func stripBadges(body string) string {
 
 // ruleCatalog renders every rule as a markdown table per provider (the
 // first segment of the rule ID), groups and rows both sorted.
-func ruleCatalog(rules []*xscan.Rule) string {
-	groups := map[string][]*xscan.Rule{}
+func ruleCatalog(rules []*engine.Rule) string {
+	groups := map[string][]*engine.Rule{}
 	for _, r := range rules {
 		top, _, _ := strings.Cut(r.ID, "/")
 		groups[top] = append(groups[top], r)
@@ -607,7 +608,7 @@ func parseFeatureExamples(data string) []featureExample {
 
 // ruleURL is a rule's page path on the docs site.
 func ruleURL(id string) string {
-	return strings.TrimPrefix(xscan.RuleDocsURL(id), xscan.DocsSiteURL)
+	return strings.TrimPrefix(engine.RuleDocsURL(id), engine.DocsSiteURL)
 }
 
 // describeCondition says in words when a check (or a "when" guard) matches.
@@ -673,7 +674,7 @@ func codeValue(value interface{}) string {
 // siteLink turns a link into this docs site into a site path, so it works
 // in local previews too; any other link is returned as it is.
 func siteLink(link string) string {
-	if rest, ok := strings.CutPrefix(link, xscan.DocsSiteURL); ok {
+	if rest, ok := strings.CutPrefix(link, engine.DocsSiteURL); ok {
 		return rest
 	}
 	return link
@@ -682,7 +683,7 @@ func siteLink(link string) string {
 // rulePage renders a rule's documentation page: what it checks and why,
 // a tested failing and passing example (with the exact output xscan prints
 // for the failing one), how to fix it, and how to gate on it or accept it.
-func rulePage(r *xscan.Rule, examples []featureExample) string {
+func rulePage(r *engine.Rule, examples []featureExample) string {
 	title := oneLine(r.Title)
 	description := truncateDescription(oneLine(r.Description))
 	if description == "" {
@@ -768,15 +769,15 @@ func rulePage(r *xscan.Rule, examples []featureExample) string {
 }
 
 // exampleFindings is what the CLI prints for yaml under this rule alone.
-func exampleFindings(r *xscan.Rule, yaml string) []string {
-	resources, err := xscan.ParseResources([]byte(yaml))
+func exampleFindings(r *engine.Rule, yaml string) []string {
+	resources, err := engine.ParseResources([]byte(yaml))
 	if err != nil {
 		return nil
 	}
 	var lines []string
 	for _, res := range resources {
-		ref := xscan.ResourceRefOf(res)
-		for _, v := range xscan.Evaluate(r, res) {
+		ref := engine.ResourceRefOf(res)
+		for _, v := range engine.Evaluate(r, res) {
 			v.Resource = &ref
 			lines = append(lines, v.Summary())
 		}

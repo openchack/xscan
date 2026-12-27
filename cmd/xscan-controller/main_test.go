@@ -16,6 +16,7 @@ import (
 	"time"
 
 	xscan "github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 	authorizationv1 "k8s.io/api/authorization/v1"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/meta"
@@ -377,11 +378,11 @@ func TestRunReportsViolations(t *testing.T) {
 // are listed from the manager's client and reconciled, one at a time, with
 // the base reconciler's settings and the Watcher's current rules.
 func TestNewWatcher(t *testing.T) {
-	all, err := xscan.LoadRules(xscan.DefaultRules())
+	all, err := engine.LoadRules(xscan.DefaultRules())
 	if err != nil {
 		t.Fatal(err)
 	}
-	var rules []*xscan.Rule
+	var rules []*engine.Rule
 	for _, r := range all {
 		if r.ID == "kubernetes/Pod/no-latest-tag" {
 			rules = append(rules, r)
@@ -397,12 +398,12 @@ func TestNewWatcher(t *testing.T) {
 	}
 	type result struct {
 		name       types.NamespacedName
-		violations []xscan.Violation
+		violations []engine.Violation
 	}
 	results := make(chan result, 16)
 	w := newWatcher(mgr, regexp.MustCompile("^$"), &Reconciler{
 		NamespaceRegex: regexp.MustCompile("^prod$"),
-		OnResult: func(name types.NamespacedName, violations []xscan.Violation) {
+		OnResult: func(name types.NamespacedName, violations []engine.Violation) {
 			results <- result{name, violations}
 		},
 	})
@@ -659,7 +660,7 @@ func TestServeReportOn(t *testing.T) {
 		t.Fatal(err)
 	}
 	store := NewStore()
-	store.Set(types.NamespacedName{Namespace: "default", Name: "nginx"}, []xscan.Violation{{RuleID: "kubernetes/Pod/no-latest-tag", Severity: "medium"}})
+	store.Set(types.NamespacedName{Namespace: "default", Name: "nginx"}, []engine.Violation{{RuleID: "kubernetes/Pod/no-latest-tag", Severity: "medium"}})
 
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan error, 1)

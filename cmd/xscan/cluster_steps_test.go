@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	"github.com/cucumber/godog"
-	xscan "github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
@@ -58,7 +58,7 @@ func registerClusterSteps(ctx *godog.ScenarioContext, s *scenarioState) {
 // object has a namespace, cluster-scoped otherwise. A kind no object uses is
 // therefore "not installed", like a CRD missing from a real cluster.
 func (f *fakeCluster) hasObjects(content *godog.DocString) error {
-	resources, err := xscan.ParseResources([]byte(content.Content))
+	resources, err := engine.ParseResources([]byte(content.Content))
 	if err != nil {
 		return err
 	}

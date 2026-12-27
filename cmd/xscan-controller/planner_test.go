@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	xscan "github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/log"
 )
@@ -23,7 +23,7 @@ check: { path: spec.forProvider.acl, operator: equals, value: public-read }
 // kind) is reported, while a built-in rule for a missing kind isn't: most
 // clusters lack most providers' CRDs, and that's not a problem.
 func TestRulePlannerReportsCustomRulesForMissingKinds(t *testing.T) {
-	builtin := []*xscan.Rule{ruleFor("aws/s3/Bucket/builtin", bucketGK), ruleFor("kubernetes/Pod/builtin", podGK)}
+	builtin := []*engine.Rule{ruleFor("aws/s3/Bucket/builtin", bucketGK), ruleFor("kubernetes/Pod/builtin", podGK)}
 	store := NewRuleStore(builtin)
 	store.Set(types.NamespacedName{Namespace: "xscan", Name: "acme"}, map[string]string{
 		"acme.Bucket.x.yaml": bucketRule,

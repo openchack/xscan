@@ -1,4 +1,4 @@
-package xscan
+package engine
 
 import (
 	"io/fs"
@@ -7,6 +7,8 @@ import (
 
 	"github.com/santhosh-tekuri/jsonschema/v5"
 	"gopkg.in/yaml.v3"
+
+	xscan "github.com/openchack/xscan"
 )
 
 // TestRulesMatchSchema validates every embedded rule file's raw YAML
@@ -16,12 +18,12 @@ import (
 // additionalProperties:false checks — this is what actually catches typos
 // like "servrity" that Go's struct decoding would just drop.
 func TestRulesMatchSchema(t *testing.T) {
-	schema, err := jsonschema.Compile("schemas/rule.schema.json")
+	schema, err := jsonschema.Compile("../../schemas/rule.schema.json")
 	if err != nil {
 		t.Fatalf("compiling schema: %v", err)
 	}
 
-	err = fs.WalkDir(DefaultRules(), ".", func(path string, d fs.DirEntry, err error) error {
+	err = fs.WalkDir(xscan.DefaultRules(), ".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -29,7 +31,7 @@ func TestRulesMatchSchema(t *testing.T) {
 			return nil
 		}
 
-		data, err := fs.ReadFile(DefaultRules(), path)
+		data, err := fs.ReadFile(xscan.DefaultRules(), path)
 		if err != nil {
 			t.Fatalf("reading %s: %v", path, err)
 		}
@@ -54,7 +56,7 @@ func TestRulesMatchSchema(t *testing.T) {
 // confirming it actually rejects known-bad documents, not just accepts
 // known-good ones.
 func TestSchemaRejectsInvalidRules(t *testing.T) {
-	schema, err := jsonschema.Compile("schemas/rule.schema.json")
+	schema, err := jsonschema.Compile("../../schemas/rule.schema.json")
 	if err != nil {
 		t.Fatalf("compiling schema: %v", err)
 	}

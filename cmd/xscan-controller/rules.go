@@ -7,7 +7,7 @@ import (
 	"strings"
 	"sync"
 
-	xscan "github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 	"k8s.io/apimachinery/pkg/types"
 )
 
@@ -51,7 +51,7 @@ type RuleProblem struct {
 // ruleSource is what one rules ConfigMap currently contributes.
 type ruleSource struct {
 	data     map[string]string
-	rules    []*xscan.Rule
+	rules    []*engine.Rule
 	problems []RuleProblem
 }
 
@@ -59,7 +59,7 @@ type ruleSource struct {
 // contributes, keyed by the ConfigMap's NamespacedName (the same shape as
 // ExceptionStore), and merges them into the rule set the controller runs.
 type RuleStore struct {
-	builtin []*xscan.Rule
+	builtin []*engine.Rule
 
 	mu      sync.Mutex
 	sources map[types.NamespacedName]ruleSource
@@ -67,7 +67,7 @@ type RuleStore struct {
 
 // NewRuleStore returns a store whose rule set starts as builtin, which may
 // be empty when the built-in rules are turned off.
-func NewRuleStore(builtin []*xscan.Rule) *RuleStore {
+func NewRuleStore(builtin []*engine.Rule) *RuleStore {
 	return &RuleStore{builtin: builtin, sources: map[types.NamespacedName]ruleSource{}}
 }
 
@@ -96,8 +96,8 @@ func (s *RuleStore) Set(name types.NamespacedName, data map[string]string) (chan
 // parseRulesConfigMap parses every key of a rules ConfigMap, in sorted key
 // order. A key that isn't a valid rule becomes a RuleProblem and doesn't
 // stop the other keys from loading.
-func parseRulesConfigMap(name types.NamespacedName, data map[string]string) ([]*xscan.Rule, []RuleProblem) {
-	var rules []*xscan.Rule
+func parseRulesConfigMap(name types.NamespacedName, data map[string]string) ([]*engine.Rule, []RuleProblem) {
+	var rules []*engine.Rule
 	var problems []RuleProblem
 	for _, key := range slices.Sorted(maps.Keys(data)) {
 		id, err := ruleIDFromConfigMapKey(key)
@@ -105,7 +105,7 @@ func parseRulesConfigMap(name types.NamespacedName, data map[string]string) ([]*
 			problems = append(problems, RuleProblem{ConfigMap: name.String(), Key: key, Error: err.Error()})
 			continue
 		}
-		rule, err := xscan.ParseRule(id, []byte(data[key]))
+		rule, err := engine.ParseRule(id, []byte(data[key]))
 		if err != nil {
 			problems = append(problems, RuleProblem{ConfigMap: name.String(), Key: key, RuleID: id, Error: err.Error()})
 			continue
@@ -121,7 +121,7 @@ func parseRulesConfigMap(name types.NamespacedName, data map[string]string) ([]*
 // left out and reported, so a ConfigMap can't replace a built-in rule, and
 // of two ConfigMaps defining the same ID the first by name wins. problems
 // also includes every parse problem.
-func (s *RuleStore) Effective() (rules []*xscan.Rule, problems []RuleProblem) {
+func (s *RuleStore) Effective() (rules []*engine.Rule, problems []RuleProblem) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -131,7 +131,7 @@ func (s *RuleStore) Effective() (rules []*xscan.Rule, problems []RuleProblem) {
 		src := s.sources[name]
 		problems = append(problems, src.problems...)
 		for _, rule := range src.rules {
-			merged, err := xscan.MergeRules(rules, []*xscan.Rule{rule})
+			merged, err := engine.MergeRules(rules, []*engine.Rule{rule})
 			if err != nil {
 				problems = append(problems, RuleProblem{
 					ConfigMap: name.String(),

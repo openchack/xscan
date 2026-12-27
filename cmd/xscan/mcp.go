@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-	xscan "github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 )
 
 // mcpInstructions tells a connected AI assistant what xscan is for and when
@@ -25,14 +25,14 @@ Use scan_manifests on Crossplane or Kubernetes YAML you write, edit or review, b
 // finding is one violation as the MCP tools report it: the CLI's
 // violation plus which resource it's about and where to read about the fix.
 type finding struct {
-	RuleID       string            `json:"ruleId"`
-	Severity     string            `json:"severity"`
-	Likelihood   string            `json:"likelihood"`
-	Message      string            `json:"message"`
-	Resource     xscan.ResourceRef `json:"resource"`
-	Links        []string          `json:"links,omitempty" jsonschema:"remediation docs for this rule"`
-	Acknowledged bool              `json:"acknowledged,omitempty" jsonschema:"an exception accepted this finding; it doesn't count toward the score"`
-	AckReason    string            `json:"ackReason,omitempty"`
+	RuleID       string             `json:"ruleId"`
+	Severity     string             `json:"severity"`
+	Likelihood   string             `json:"likelihood"`
+	Message      string             `json:"message"`
+	Resource     engine.ResourceRef `json:"resource"`
+	Links        []string           `json:"links,omitempty" jsonschema:"remediation docs for this rule"`
+	Acknowledged bool               `json:"acknowledged,omitempty" jsonschema:"an exception accepted this finding; it doesn't count toward the score"`
+	AckReason    string             `json:"ackReason,omitempty"`
 }
 
 type scanOutput struct {
@@ -164,7 +164,7 @@ type nopWriteCloser struct{ io.Writer }
 func (nopWriteCloser) Close() error { return nil }
 
 // newMCPServer builds the xscan MCP server with its four read-only tools.
-func newMCPServer(rules []*xscan.Rule, exceptions []xscan.Exception) *mcp.Server {
+func newMCPServer(rules []*engine.Rule, exceptions []engine.Exception) *mcp.Server {
 	server := mcp.NewServer(&mcp.Implementation{
 		Name:       "xscan",
 		Title:      "xscan",
@@ -172,11 +172,11 @@ func newMCPServer(rules []*xscan.Rule, exceptions []xscan.Exception) *mcp.Server
 		WebsiteURL: "https://xscan.openchack.com",
 	}, &mcp.ServerOptions{Instructions: mcpInstructions})
 
-	byID := make(map[string]*xscan.Rule, len(rules))
+	byID := make(map[string]*engine.Rule, len(rules))
 	for _, r := range rules {
 		byID[r.ID] = r
 	}
-	scan := func(resources []xscan.Resource) scanOutput {
+	scan := func(resources []engine.Resource) scanOutput {
 		return scanForMCP(rules, exceptions, resources, time.Now())
 	}
 	closedWorld := false
@@ -187,7 +187,7 @@ func newMCPServer(rules []*xscan.Rule, exceptions []xscan.Exception) *mcp.Server
 		Description: "Scan Kubernetes or Crossplane YAML for security misconfigurations. Returns each finding with the resource it's about, its severity, what's wrong and links to the fix, plus a 0-100 score.",
 		Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true, OpenWorldHint: &closedWorld},
 	}, func(_ context.Context, _ *mcp.CallToolRequest, in scanManifestsInput) (*mcp.CallToolResult, scanOutput, error) {
-		resources, err := xscan.ParseResources([]byte(in.YAML))
+		resources, err := engine.ParseResources([]byte(in.YAML))
 		if err != nil {
 			return nil, scanOutput{}, err
 		}
@@ -243,7 +243,7 @@ func newMCPServer(rules []*xscan.Rule, exceptions []xscan.Exception) *mcp.Server
 // listRules summarises rules, sorted by ID, optionally only those under
 // provider (the first part of the ID) or checking kind. The list_rules tool
 // and `xscan rules` both use it.
-func listRules(rules []*xscan.Rule, provider, kind string) listRulesOutput {
+func listRules(rules []*engine.Rule, provider, kind string) listRulesOutput {
 	out := listRulesOutput{Rules: []ruleSummary{}}
 	for _, r := range rules {
 		if provider != "" && !strings.HasPrefix(r.ID, strings.ToLower(provider)+"/") {
@@ -263,7 +263,7 @@ func listRules(rules []*xscan.Rule, provider, kind string) listRulesOutput {
 // explainRule is everything there is to know about r: why it matters, what
 // it checks and how to fix a finding. The explain_rule tool and
 // `xscan rules <id>` both use it.
-func explainRule(r *xscan.Rule) explainRuleOutput {
+func explainRule(r *engine.Rule) explainRuleOutput {
 	return explainRuleOutput{
 		ID:          r.ID,
 		Title:       oneLine(r.Title),
@@ -275,18 +275,18 @@ func explainRule(r *xscan.Rule) explainRuleOutput {
 		Check:       ruleCheck{Path: r.Check.Path, Operator: r.Check.Operator, Value: r.Check.Value},
 		Remediation: ruleRemediation{Message: r.Remediation.Message, Links: r.Remediation.Links},
 		SourceURL:   ruleSourceURL(r.ID),
-		DocsURL:     xscan.RuleDocsURL(r.ID),
+		DocsURL:     engine.RuleDocsURL(r.ID),
 	}
 }
 
 // scanForMCP evaluates resources the same way the CLI does, keeping track
 // of which resource each finding came from.
-func scanForMCP(rules []*xscan.Rule, exceptions []xscan.Exception, resources []xscan.Resource, now time.Time) scanOutput {
+func scanForMCP(rules []*engine.Rule, exceptions []engine.Exception, resources []engine.Resource, now time.Time) scanOutput {
 	out := scanOutput{Findings: []finding{}, ResourcesScanned: len(resources)}
-	var all []xscan.Violation
+	var all []engine.Violation
 	for _, resource := range resources {
-		ref := xscan.ResourceRefOf(resource)
-		violations := evaluateResource(rules, resource, exceptions, now, xscan.EvalOptions{})
+		ref := engine.ResourceRefOf(resource)
+		violations := evaluateResource(rules, resource, exceptions, now, engine.EvalOptions{})
 		all = append(all, violations...)
 		for _, v := range violations {
 			f := finding{
@@ -297,11 +297,11 @@ func scanForMCP(rules []*xscan.Rule, exceptions []xscan.Exception, resources []x
 			out.Findings = append(out.Findings, f)
 		}
 	}
-	out.Score = xscan.NewReport(xscan.ScoringViolations(all, false)).Score
+	out.Score = engine.NewReport(engine.ScoringViolations(all, false)).Score
 	return out
 }
 
-func ruleTargets(r *xscan.Rule) []ruleTarget {
+func ruleTargets(r *engine.Rule) []ruleTarget {
 	targets := []ruleTarget{}
 	seen := map[ruleTarget]bool{}
 	for _, sel := range r.ResourceSelectors {

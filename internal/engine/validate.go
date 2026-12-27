@@ -1,24 +1,21 @@
-package xscan
+package engine
 
 import (
 	"bytes"
-	_ "embed"
 	"fmt"
 	"regexp"
 	"sync"
 
+	xscan "github.com/openchack/xscan"
 	"github.com/santhosh-tekuri/jsonschema/v5"
 	"gopkg.in/yaml.v3"
 )
-
-//go:embed schemas/rule.schema.json
-var ruleSchemaJSON []byte
 
 const ruleSchemaURL = "https://github.com/openchack/xscan/schemas/rule.schema.json"
 
 var compileRuleSchema = sync.OnceValues(func() (*jsonschema.Schema, error) {
 	c := jsonschema.NewCompiler()
-	if err := c.AddResource(ruleSchemaURL, bytes.NewReader(ruleSchemaJSON)); err != nil {
+	if err := c.AddResource(ruleSchemaURL, bytes.NewReader(xscan.RuleSchemaJSON)); err != nil {
 		return nil, err
 	}
 	return c.Compile(ruleSchemaURL)

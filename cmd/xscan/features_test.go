@@ -11,7 +11,7 @@ import (
 	"testing"
 
 	"github.com/cucumber/godog"
-	xscan "github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 )
 
 func TestFeatures(t *testing.T) {
@@ -41,7 +41,7 @@ type scenarioState struct {
 	stdout, stderr bytes.Buffer
 	exitCode       int
 
-	report        xscan.Report
+	report        engine.Report
 	reportDecoded bool
 
 	cluster *fakeCluster
@@ -222,7 +222,7 @@ func (s *scenarioState) theReportScoreShouldBe(want int) error {
 	return nil
 }
 
-func (s *scenarioState) violationAt(index int) (*xscan.Violation, error) {
+func (s *scenarioState) violationAt(index int) (*engine.Violation, error) {
 	if err := s.decodeReport(); err != nil {
 		return nil, err
 	}
@@ -265,7 +265,7 @@ func (s *scenarioState) violationShouldBeAbout(index int, apiVersion, kind, name
 	if err != nil {
 		return err
 	}
-	want := xscan.ResourceRef{APIVersion: apiVersion, Kind: kind, Namespace: namespace, Name: name}
+	want := engine.ResourceRef{APIVersion: apiVersion, Kind: kind, Namespace: namespace, Name: name}
 	if v.Resource == nil || *v.Resource != want {
 		return fmt.Errorf("violation %d: resource = %+v, want %+v", index, v.Resource, want)
 	}
@@ -277,7 +277,7 @@ func (s *scenarioState) violationShouldBeLocatedAt(index int, file string, line 
 	if err != nil {
 		return err
 	}
-	want := xscan.Location{File: s.files[file], Line: line}
+	want := engine.Location{File: s.files[file], Line: line}
 	if v.Location == nil || *v.Location != want {
 		return fmt.Errorf("violation %d: location = %+v, want %+v", index, v.Location, want)
 	}

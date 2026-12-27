@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	xscan "github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 )
 
 func TestResourceFilterSet(t *testing.T) {
@@ -37,12 +37,12 @@ func TestResourceFilterSet(t *testing.T) {
 }
 
 func TestResourceFilterMatchesResource(t *testing.T) {
-	pod := xscan.Resource{"apiVersion": "v1", "kind": "Pod"}
-	bucket := xscan.Resource{"apiVersion": "s3.aws.upbound.io/v1beta1", "kind": "Bucket"}
+	pod := engine.Resource{"apiVersion": "v1", "kind": "Pod"}
+	bucket := engine.Resource{"apiVersion": "s3.aws.upbound.io/v1beta1", "kind": "Bucket"}
 
 	tests := []struct {
 		filter resourceFilter
-		res    xscan.Resource
+		res    engine.Resource
 		want   bool
 	}{
 		{nil, pod, true},

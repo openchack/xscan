@@ -7,7 +7,7 @@ package discover
 import (
 	"regexp"
 
-	xscan "github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 )
@@ -28,7 +28,7 @@ type Missing struct {
 // failing: not every rule's target kind is installed in every cluster
 // (e.g. an aws/s3 rule on a cluster without Crossplane's AWS provider).
 // Callers decide which reasons are fatal; see meta.IsNoMatchError.
-func Targets(mapper meta.RESTMapper, rules []*xscan.Rule, apiGroupRegex *regexp.Regexp) (mappings []*meta.RESTMapping, missing []Missing) {
+func Targets(mapper meta.RESTMapper, rules []*engine.Rule, apiGroupRegex *regexp.Regexp) (mappings []*meta.RESTMapping, missing []Missing) {
 	seen := make(map[schema.GroupKind]bool)
 	for _, rule := range rules {
 		// A graph rule needs the resources scanned together, which only

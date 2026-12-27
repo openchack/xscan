@@ -4,7 +4,7 @@ import (
 	"sort"
 	"sync"
 
-	xscan "github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 	"k8s.io/apimachinery/pkg/types"
 )
 
@@ -18,17 +18,17 @@ import (
 // binaries share one implementation.
 type ExceptionStore struct {
 	mu         sync.RWMutex
-	exceptions map[types.NamespacedName][]xscan.Exception
+	exceptions map[types.NamespacedName][]engine.Exception
 }
 
 func NewExceptionStore() *ExceptionStore {
-	return &ExceptionStore{exceptions: make(map[types.NamespacedName][]xscan.Exception)}
+	return &ExceptionStore{exceptions: make(map[types.NamespacedName][]engine.Exception)}
 }
 
 // Set replaces the exceptions contributed by the ConfigMap identified by
 // name. An empty slice deletes the entry, mirroring Store.Set — this is how
 // a deleted ConfigMap's exceptions stop applying.
-func (s *ExceptionStore) Set(name types.NamespacedName, exceptions []xscan.Exception) {
+func (s *ExceptionStore) Set(name types.NamespacedName, exceptions []engine.Exception) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -43,7 +43,7 @@ func (s *ExceptionStore) Set(name types.NamespacedName, exceptions []xscan.Excep
 // affect matching, but iteration is sorted by the owning ConfigMap's
 // NamespacedName (same convention as Store.All) to keep the result
 // deterministic.
-func (s *ExceptionStore) All() []xscan.Exception {
+func (s *ExceptionStore) All() []engine.Exception {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
@@ -58,7 +58,7 @@ func (s *ExceptionStore) All() []xscan.Exception {
 		return names[i].Name < names[j].Name
 	})
 
-	var all []xscan.Exception
+	var all []engine.Exception
 	for _, name := range names {
 		all = append(all, s.exceptions[name]...)
 	}

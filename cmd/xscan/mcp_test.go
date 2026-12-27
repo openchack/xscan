@@ -14,6 +14,7 @@ import (
 	"github.com/cucumber/godog"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	xscan "github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 )
@@ -34,7 +35,7 @@ func connectMCP(t *testing.T) *mcp.ClientSession {
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 
-	rules, err := xscan.LoadRules(xscan.DefaultRules())
+	rules, err := engine.LoadRules(xscan.DefaultRules())
 	if err != nil {
 		t.Fatal(err)
 	}

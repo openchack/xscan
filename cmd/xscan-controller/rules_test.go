@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	xscan "github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 	"k8s.io/apimachinery/pkg/types"
 )
 
@@ -73,7 +73,7 @@ func TestRuleStoreSetReportsChangesOnly(t *testing.T) {
 // namespace/name, then keys in sorted order. Order decides which duplicate
 // wins, so it must be stable.
 func TestRuleStoreEffectiveIsDeterministic(t *testing.T) {
-	builtin := []*xscan.Rule{{ID: "kubernetes/Pod/x"}}
+	builtin := []*engine.Rule{{ID: "kubernetes/Pod/x"}}
 	s := NewRuleStore(builtin)
 	s.Set(types.NamespacedName{Namespace: "xscan", Name: "b"}, map[string]string{"b.Pod.z.yaml": minimalRule, "b.Pod.a.yaml": minimalRule})
 	s.Set(types.NamespacedName{Namespace: "xscan", Name: "a"}, map[string]string{"a.Pod.y.yaml": minimalRule})

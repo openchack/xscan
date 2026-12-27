@@ -14,6 +14,7 @@ import (
 	"time"
 
 	xscan "github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/labels"
@@ -137,7 +138,7 @@ func TestReconcileCallsOnResultEvenWhenObjectIsGone(t *testing.T) {
 	c := newTestClient(t)
 	ns := createTestNamespace(t, c, "xscan-it-")
 
-	rules, err := xscan.LoadRules(xscan.DefaultRules())
+	rules, err := engine.LoadRules(xscan.DefaultRules())
 	if err != nil {
 		t.Fatalf("loading rules: %v", err)
 	}
@@ -147,7 +148,7 @@ func TestReconcileCallsOnResultEvenWhenObjectIsGone(t *testing.T) {
 		Client: c,
 		GVK:    PodGVK,
 		Rules:  rules,
-		OnResult: func(_ types.NamespacedName, violations []xscan.Violation) {
+		OnResult: func(_ types.NamespacedName, violations []engine.Violation) {
 			called = true
 			if len(violations) != 0 {
 				t.Errorf("expected 0 violations for a nonexistent pod, got %+v", violations)
@@ -169,22 +170,22 @@ func TestReconcileCallsOnResultEvenWhenObjectIsGone(t *testing.T) {
 // loop), which is the standard, fast, deterministic way to test a
 // controller-runtime reconciler against a real API server. A nil nsRegex or
 // nsLabelSelector means no filtering on that axis.
-func reconcile(t *testing.T, c client.Client, gvk schema.GroupVersionKind, nsRegex *regexp.Regexp, nsLabelSelector labels.Selector, namespace, name string) []xscan.Violation {
+func reconcile(t *testing.T, c client.Client, gvk schema.GroupVersionKind, nsRegex *regexp.Regexp, nsLabelSelector labels.Selector, namespace, name string) []engine.Violation {
 	t.Helper()
 
-	rules, err := xscan.LoadRules(xscan.DefaultRules())
+	rules, err := engine.LoadRules(xscan.DefaultRules())
 	if err != nil {
 		t.Fatalf("loading rules: %v", err)
 	}
 
-	var captured []xscan.Violation
+	var captured []engine.Violation
 	reconciler := &Reconciler{
 		Client:                 c,
 		GVK:                    gvk,
 		NamespaceRegex:         nsRegex,
 		NamespaceLabelSelector: nsLabelSelector,
 		Rules:                  rules,
-		OnResult: func(_ types.NamespacedName, violations []xscan.Violation) {
+		OnResult: func(_ types.NamespacedName, violations []engine.Violation) {
 			captured = append(captured, violations...)
 		},
 	}

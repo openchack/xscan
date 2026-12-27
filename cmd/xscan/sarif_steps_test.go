@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"github.com/cucumber/godog"
-	xscan "github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 	"github.com/santhosh-tekuri/jsonschema/v5"
 )
 
@@ -18,7 +18,7 @@ import (
 type sarifState struct {
 	s          *scenarioState
 	log        map[string]any
-	violations []xscan.Violation
+	violations []engine.Violation
 }
 
 func registerSARIFSteps(ctx *godog.ScenarioContext, s *scenarioState) {
@@ -187,7 +187,7 @@ func quoted(list string) []string {
 
 func (st *sarifState) violationsOfSeverity(list string) error {
 	for i, sev := range quoted(list) {
-		st.violations = append(st.violations, xscan.Violation{
+		st.violations = append(st.violations, engine.Violation{
 			RuleID:   "test/rule-" + strconv.Itoa(i),
 			Severity: sev,
 			Message:  "a " + sev + " finding",
@@ -198,7 +198,7 @@ func (st *sarifState) violationsOfSeverity(list string) error {
 
 func (st *sarifState) convert() error {
 	var buf bytes.Buffer
-	report := xscan.Report{Violations: st.violations}
+	report := engine.Report{Violations: st.violations}
 	if err := printReport(&buf, report, nil, "sarif"); err != nil {
 		return err
 	}

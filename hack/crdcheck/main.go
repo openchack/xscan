@@ -20,6 +20,7 @@ import (
 	"time"
 
 	xscan "github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 	"gopkg.in/yaml.v3"
 )
 
@@ -177,7 +178,7 @@ func main() {
 	if err := os.MkdirAll(cache, 0o750); err != nil {
 		fail(err)
 	}
-	rules, err := xscan.LoadRules(xscan.DefaultRules())
+	rules, err := engine.LoadRules(xscan.DefaultRules())
 	if err != nil {
 		fail(err)
 	}

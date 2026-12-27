@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	xscan "github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 )
 
 // version is overridden at build time via -ldflags "-X main.version=...";
@@ -140,7 +140,7 @@ func runFiles(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		_, _ = fmt.Fprintln(stderr, "xscan: no paths given; use - to read from stdin")
 		return 2
 	}
-	return opts.scan(stdout, stderr, func([]*xscan.Rule) ([]xscan.Resource, []*xscan.Location, error) {
+	return opts.scan(stdout, stderr, func([]*engine.Rule) ([]engine.Resource, []*engine.Location, error) {
 		return fileResources(paths, stdin)
 	})
 }
@@ -173,7 +173,7 @@ func runCluster(args []string, stdout, stderr io.Writer) int {
 		_, _ = fmt.Fprintln(stderr, "xscan: xscan cluster takes no paths; use xscan files to scan manifests")
 		return 2
 	}
-	return opts.scan(stdout, stderr, func(rules []*xscan.Rule) ([]xscan.Resource, []*xscan.Location, error) {
+	return opts.scan(stdout, stderr, func(rules []*engine.Rule) ([]engine.Resource, []*engine.Location, error) {
 		resources, err := clusterResources(rules, opts.kubeContext, opts.namespace)
 		return resources, nil, err
 	})
@@ -183,7 +183,7 @@ func runCluster(args []string, stdout, stderr io.Writer) int {
 // rules and exceptions, get the resources of the wanted kinds, report and
 // gate. resourcesFor also returns where each resource was read from, or
 // nil locations when that isn't a file.
-func (o *scanOptions) scan(stdout, stderr io.Writer, resourcesFor func([]*xscan.Rule) ([]xscan.Resource, []*xscan.Location, error)) int {
+func (o *scanOptions) scan(stdout, stderr io.Writer, resourcesFor func([]*engine.Rule) ([]engine.Resource, []*engine.Location, error)) int {
 	if err := o.validate(); err != nil {
 		_, _ = fmt.Fprintln(stderr, "xscan:", err)
 		return 2
@@ -211,12 +211,12 @@ func (o *scanOptions) scan(stdout, stderr io.Writer, resourcesFor func([]*xscan.
 	}
 
 	now := time.Now()
-	opts := xscan.EvalOptions{CheckStatus: o.checkStatus}
+	opts := engine.EvalOptions{CheckStatus: o.checkStatus}
 	if o.graph {
 		// Every resource read is in the graph, whatever --resource keeps.
-		opts.Graph = xscan.NewGraph(resources)
+		opts.Graph = engine.NewGraph(resources)
 	}
-	var violations []xscan.Violation
+	var violations []engine.Violation
 	for i, resource := range resources {
 		if !o.resources.keeps(resource) {
 			continue
@@ -230,10 +230,10 @@ func (o *scanOptions) scan(stdout, stderr io.Writer, resourcesFor func([]*xscan.
 		violations = append(violations, found...)
 	}
 
-	scoringViolations := xscan.ScoringViolations(violations, o.exceptionsAffectScore)
-	report := xscan.Report{Violations: violations, Score: xscan.NewReport(scoringViolations).Score}
+	scoringViolations := engine.ScoringViolations(violations, o.exceptionsAffectScore)
+	report := engine.Report{Violations: violations, Score: engine.NewReport(scoringViolations).Score}
 	if report.Violations == nil {
-		report.Violations = []xscan.Violation{}
+		report.Violations = []engine.Violation{}
 	}
 	if err := printReport(stdout, report, rules, o.format); err != nil {
 		_, _ = fmt.Fprintln(stderr, "xscan:", err)
@@ -249,14 +249,14 @@ func (o *scanOptions) scan(stdout, stderr io.Writer, resourcesFor func([]*xscan.
 // evaluateResource runs every rule against resource and marks the
 // violations an exception accepts. The CLI and the MCP tools both use it,
 // so they always agree on a resource's findings.
-func evaluateResource(rules []*xscan.Rule, resource xscan.Resource, exceptions []xscan.Exception, now time.Time, opts xscan.EvalOptions) []xscan.Violation {
-	namespace, name := xscan.ResourceNamespaceName(resource)
-	var violations []xscan.Violation
+func evaluateResource(rules []*engine.Rule, resource engine.Resource, exceptions []engine.Exception, now time.Time, opts engine.EvalOptions) []engine.Violation {
+	namespace, name := engine.ResourceNamespaceName(resource)
+	var violations []engine.Violation
 	for _, rule := range rules {
-		violations = append(violations, xscan.EvaluateWith(rule, resource, opts)...)
+		violations = append(violations, engine.EvaluateWith(rule, resource, opts)...)
 	}
-	xscan.AcknowledgeViolations(violations, exceptions, namespace, name, now)
-	ref := xscan.ResourceRefOf(resource)
+	engine.AcknowledgeViolations(violations, exceptions, namespace, name, now)
+	ref := engine.ResourceRefOf(resource)
 	for i := range violations {
 		violations[i].Resource = &ref
 	}
@@ -266,28 +266,28 @@ func evaluateResource(rules []*xscan.Rule, resource xscan.Resource, exceptions [
 // fileResources reads and parses every manifest under paths (stdinPath
 // meaning stdin), and returns where each resource starts: nil for one read
 // from stdin.
-func fileResources(paths []string, stdin io.Reader) ([]xscan.Resource, []*xscan.Location, error) {
+func fileResources(paths []string, stdin io.Reader) ([]engine.Resource, []*engine.Location, error) {
 	files, err := collectManifestFiles(paths)
 	if err != nil {
 		return nil, nil, err
 	}
 
-	var resources []xscan.Resource
-	var locations []*xscan.Location
+	var resources []engine.Resource
+	var locations []*engine.Location
 	for _, path := range files {
 		if path != stdinPath && isKustomizationFile(path) {
 			data, err := buildKustomization(filepath.Dir(path))
 			if err != nil {
 				return nil, nil, fmt.Errorf("%s: %w", filepath.Dir(path), err)
 			}
-			parsed, err := xscan.ParseResources(data)
+			parsed, err := engine.ParseResources(data)
 			if err != nil {
 				return nil, nil, fmt.Errorf("%s: %w", filepath.Dir(path), err)
 			}
 			resources = append(resources, parsed...)
 			// Rendered output has no lines of its own to point at.
 			for range parsed {
-				locations = append(locations, &xscan.Location{File: path})
+				locations = append(locations, &engine.Location{File: path})
 			}
 			continue
 		}
@@ -295,15 +295,15 @@ func fileResources(paths []string, stdin io.Reader) ([]xscan.Resource, []*xscan.
 		if err != nil {
 			return nil, nil, err
 		}
-		parsed, lines, err := xscan.ParseResourcesWithLines(data)
+		parsed, lines, err := engine.ParseResourcesWithLines(data)
 		if err != nil {
 			return nil, nil, fmt.Errorf("%s: %w", sourceName(path), err)
 		}
 		resources = append(resources, parsed...)
 		for _, line := range lines {
-			var loc *xscan.Location
+			var loc *engine.Location
 			if path != stdinPath {
-				loc = &xscan.Location{File: path, Line: line}
+				loc = &engine.Location{File: path, Line: line}
 			}
 			locations = append(locations, loc)
 		}
@@ -313,7 +313,7 @@ func fileResources(paths []string, stdin io.Reader) ([]xscan.Resource, []*xscan.
 
 // clusterResources lists the live objects cluster mode scans, from kubeContext
 // (or the current context). Ctrl-C cancels in-flight requests.
-func clusterResources(rules []*xscan.Rule, kubeContext, namespace string) ([]xscan.Resource, error) {
+func clusterResources(rules []*engine.Rule, kubeContext, namespace string) ([]engine.Resource, error) {
 	mapper, client, err := newClusterClient(kubeContext)
 	if err != nil {
 		return nil, err
@@ -326,11 +326,11 @@ func clusterResources(rules []*xscan.Rule, kubeContext, namespace string) ([]xsc
 // gated reports whether the scan should fail the pipeline, based on score
 // (already computed from countable) and countable — the subset of
 // violations that count toward scoring/gating (see
-// xscan.ScoringViolations; an acknowledged violation is excluded unless
+// engine.ScoringViolations; an acknowledged violation is excluded unless
 // -exceptions-affect-score is set). With neither gate flag set, any
 // countable violation fails the scan; otherwise only the configured
 // gate(s) apply.
-func gated(score int, countable []xscan.Violation, minScore int, failOnSeverity string) bool {
+func gated(score int, countable []engine.Violation, minScore int, failOnSeverity string) bool {
 	if minScore < 0 && failOnSeverity == "" {
 		return len(countable) > 0
 	}
@@ -340,7 +340,7 @@ func gated(score int, countable []xscan.Violation, minScore int, failOnSeverity 
 	}
 	if failOnSeverity != "" {
 		for _, v := range countable {
-			if xscan.SeverityMeetsThreshold(v.Severity, failOnSeverity) {
+			if engine.SeverityMeetsThreshold(v.Severity, failOnSeverity) {
 				return true
 			}
 		}
@@ -430,7 +430,7 @@ func collectManifestFiles(paths []string) ([]string, error) {
 	return files, nil
 }
 
-func printReport(w io.Writer, report xscan.Report, rules []*xscan.Rule, format string) error {
+func printReport(w io.Writer, report engine.Report, rules []*engine.Rule, format string) error {
 	switch format {
 	case "sarif":
 		return writeSARIF(w, report, rules)
@@ -472,7 +472,7 @@ func printReport(w io.Writer, report xscan.Report, rules []*xscan.Rule, format s
 // e.g. " (acknowledged: Accepted by platform team. https://wiki/RA-1)", so a
 // human reading CI logs can tell it apart from one that's actually failing
 // the run. Empty for an unacknowledged violation.
-func ackSuffix(v xscan.Violation) string {
+func ackSuffix(v engine.Violation) string {
 	if !v.Acknowledged {
 		return ""
 	}

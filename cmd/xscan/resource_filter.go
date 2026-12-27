@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	xscan "github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 )
 
 // kindRef is one --resource value: a kind such as ProviderConfig, and
@@ -64,7 +64,7 @@ func (f *resourceFilter) Set(value string) error {
 
 // matchesSelector reports whether sel checks a wanted kind. A wildcard
 // selector checks every kind, so it always does.
-func (f resourceFilter) matchesSelector(sel xscan.ResourceSelector) bool {
+func (f resourceFilter) matchesSelector(sel engine.ResourceSelector) bool {
 	if sel.IsWildcard() {
 		return true
 	}
@@ -78,7 +78,7 @@ func (f resourceFilter) matchesSelector(sel xscan.ResourceSelector) bool {
 
 // matchesRule reports whether rule checks any of the wanted kinds. Every
 // rule matches an empty filter.
-func (f resourceFilter) matchesRule(rule *xscan.Rule) bool {
+func (f resourceFilter) matchesRule(rule *engine.Rule) bool {
 	if len(f) == 0 {
 		return true
 	}
@@ -92,11 +92,11 @@ func (f resourceFilter) matchesRule(rule *xscan.Rule) bool {
 
 // matchesResource reports whether resource is one of the wanted kinds, by
 // its own apiVersion and kind. Every resource matches an empty filter.
-func (f resourceFilter) matchesResource(resource xscan.Resource) bool {
+func (f resourceFilter) matchesResource(resource engine.Resource) bool {
 	if len(f) == 0 {
 		return true
 	}
-	ref := xscan.ResourceRefOf(resource)
+	ref := engine.ResourceRefOf(resource)
 	group, _, grouped := strings.Cut(ref.APIVersion, "/")
 	if !grouped {
 		group = "" // "v1": the core group
@@ -111,7 +111,7 @@ func (f resourceFilter) matchesResource(resource xscan.Resource) bool {
 
 // validate fails for a wanted kind no rule checks, so a typo like
 // "Bukcet" is an error rather than a scan of nothing that passes.
-func (f resourceFilter) validate(rules []*xscan.Rule) error {
+func (f resourceFilter) validate(rules []*engine.Rule) error {
 	for _, k := range f {
 		if !(resourceFilter{k}).matchesAnyRule(rules) {
 			return fmt.Errorf("--resource %q is not a kind any loaded rule checks; run xscan rules to see them", k.String())
@@ -122,7 +122,7 @@ func (f resourceFilter) validate(rules []*xscan.Rule) error {
 
 // matchesAnyRule reports whether a rule names a wanted kind. Wildcard
 // selectors don't count, or every typo would pass.
-func (f resourceFilter) matchesAnyRule(rules []*xscan.Rule) bool {
+func (f resourceFilter) matchesAnyRule(rules []*engine.Rule) bool {
 	for _, r := range rules {
 		for _, sel := range r.ResourceSelectors {
 			if !sel.IsWildcard() && f.matchesSelector(sel) {
@@ -136,13 +136,13 @@ func (f resourceFilter) matchesAnyRule(rules []*xscan.Rule) bool {
 // narrow returns rules cut down to the selectors for the wanted kinds, so
 // cluster mode only lists those kinds. Rules with no such selector are
 // dropped. With an empty filter it returns rules as they are.
-func (f resourceFilter) narrow(rules []*xscan.Rule) []*xscan.Rule {
+func (f resourceFilter) narrow(rules []*engine.Rule) []*engine.Rule {
 	if len(f) == 0 {
 		return rules
 	}
-	var narrowed []*xscan.Rule
+	var narrowed []*engine.Rule
 	for _, r := range rules {
-		var selectors []xscan.ResourceSelector
+		var selectors []engine.ResourceSelector
 		for _, sel := range r.ResourceSelectors {
 			if f.matchesSelector(sel) {
 				selectors = append(selectors, sel)
@@ -160,7 +160,7 @@ func (f resourceFilter) narrow(rules []*xscan.Rule) []*xscan.Rule {
 
 // keeps reports whether r is of a wanted kind: every resource is, with no
 // -resource flag.
-func (f resourceFilter) keeps(r xscan.Resource) bool {
+func (f resourceFilter) keeps(r engine.Resource) bool {
 	return len(f) == 0 || f.matchesResource(r)
 }
 

@@ -1,10 +1,12 @@
-package xscan
+package engine
 
 import (
 	"io/fs"
 	"strings"
 	"testing"
 	"time"
+
+	xscan "github.com/openchack/xscan"
 )
 
 // Fuzz tests for the inputs xscan reads from outside: manifests (from disk,
@@ -37,7 +39,7 @@ var seedManifests = []string{
 // every built-in rule against each resource found, the way `xscan files`
 // does.
 func FuzzParseAndEvaluate(f *testing.F) {
-	rules, err := LoadRules(DefaultRules())
+	rules, err := LoadRules(xscan.DefaultRules())
 	if err != nil {
 		f.Fatalf("loading built-in rules: %v", err)
 	}
@@ -69,11 +71,11 @@ func FuzzParseAndEvaluate(f *testing.F) {
 // does for each key of a rules ConfigMap, and runs any rule that parses
 // against the seed manifests.
 func FuzzParseRule(f *testing.F) {
-	err := fs.WalkDir(DefaultRules(), ".", func(path string, d fs.DirEntry, err error) error {
+	err := fs.WalkDir(xscan.DefaultRules(), ".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".yaml") {
 			return err
 		}
-		data, err := fs.ReadFile(DefaultRules(), path)
+		data, err := fs.ReadFile(xscan.DefaultRules(), path)
 		if err != nil {
 			return err
 		}

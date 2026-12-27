@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"testing"
 
-	xscan "github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 	corev1 "k8s.io/api/core/v1"
 	rbacv1 "k8s.io/api/rbac/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -38,11 +38,11 @@ func TestNamespaceFiltersApplyOnlyToNamespacedObjects(t *testing.T) {
 	billing := &corev1.Namespace{ObjectMeta: metav1.ObjectMeta{Name: "billing", Labels: map[string]string{"team": "billing"}}}
 	c := fake.NewClientBuilder().WithScheme(scheme.Scheme).WithObjects(clusterRole, pod, billing).Build()
 
-	crRule, err := xscan.ParseRule("acme/ClusterRole/require-team-label", []byte(clusterRoleRule))
+	crRule, err := engine.ParseRule("acme/ClusterRole/require-team-label", []byte(clusterRoleRule))
 	if err != nil {
 		t.Fatal(err)
 	}
-	podRule, err := xscan.ParseRule("acme/Pod/require-team-label", []byte(minimalRule))
+	podRule, err := engine.ParseRule("acme/Pod/require-team-label", []byte(minimalRule))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,7 +54,7 @@ func TestNamespaceFiltersApplyOnlyToNamespacedObjects(t *testing.T) {
 		regex    *regexp.Regexp
 		selector labels.Selector
 		gvk      schema.GroupVersionKind
-		rule     *xscan.Rule
+		rule     *engine.Rule
 		req      types.NamespacedName
 		want     int
 	}{
@@ -67,9 +67,9 @@ func TestNamespaceFiltersApplyOnlyToNamespacedObjects(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			got := -1
 			r := &Reconciler{
-				Client: c, GVK: tc.gvk, Rules: []*xscan.Rule{tc.rule},
+				Client: c, GVK: tc.gvk, Rules: []*engine.Rule{tc.rule},
 				NamespaceRegex: tc.regex, NamespaceLabelSelector: tc.selector,
-				OnResult: func(_ types.NamespacedName, v []xscan.Violation) { got = len(v) },
+				OnResult: func(_ types.NamespacedName, v []engine.Violation) { got = len(v) },
 			}
 			if _, err := r.Reconcile(context.Background(), ctrl.Request{NamespacedName: tc.req}); err != nil {
 				t.Fatal(err)

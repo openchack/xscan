@@ -6,7 +6,7 @@ import (
 	"sort"
 	"testing"
 
-	xscan "github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	"sigs.k8s.io/controller-runtime/pkg/client"
@@ -30,8 +30,8 @@ func (f *fakeRESTMapper) RESTMapping(gk schema.GroupKind, _ ...string) (*meta.RE
 	return &meta.RESTMapping{GroupVersionKind: gvk}, nil
 }
 
-func rule(selectors ...xscan.ResourceSelector) *xscan.Rule {
-	return &xscan.Rule{ResourceSelectors: selectors}
+func rule(selectors ...engine.ResourceSelector) *engine.Rule {
+	return &engine.Rule{ResourceSelectors: selectors}
 }
 
 // TestWatcherSkipsMissingCRDs proves a rule targeting a kind whose
@@ -39,12 +39,12 @@ func rule(selectors ...xscan.ResourceSelector) *xscan.Rule {
 // without Crossplane's AWS provider) is skipped rather than failing
 // startup — not every rule's target kind will exist in every cluster.
 func TestWatcherSkipsMissingCRDs(t *testing.T) {
-	rules := []*xscan.Rule{
+	rules := []*engine.Rule{
 		rule(
-			xscan.ResourceSelector{ApiGroup: "", Kind: "Pod"},
-			xscan.ResourceSelector{ApiGroup: "kubernetes.crossplane.io", Kind: "Object"},
+			engine.ResourceSelector{ApiGroup: "", Kind: "Pod"},
+			engine.ResourceSelector{ApiGroup: "kubernetes.crossplane.io", Kind: "Object"},
 		),
-		rule(xscan.ResourceSelector{ApiGroup: "s3.aws.upbound.io", Kind: "Bucket"}),
+		rule(engine.ResourceSelector{ApiGroup: "s3.aws.upbound.io", Kind: "Bucket"}),
 	}
 
 	mapper := &fakeRESTMapper{mappings: map[schema.GroupKind]schema.GroupVersionKind{
@@ -66,9 +66,9 @@ func TestWatcherSkipsMissingCRDs(t *testing.T) {
 // same GVK (e.g. two Pod rules) don't produce a duplicate watch/controller
 // registration.
 func TestWatcherDedupesAcrossRules(t *testing.T) {
-	rules := []*xscan.Rule{
-		rule(xscan.ResourceSelector{ApiGroup: "", Kind: "Pod"}),
-		rule(xscan.ResourceSelector{ApiGroup: "", Kind: "Pod"}),
+	rules := []*engine.Rule{
+		rule(engine.ResourceSelector{ApiGroup: "", Kind: "Pod"}),
+		rule(engine.ResourceSelector{ApiGroup: "", Kind: "Pod"}),
 	}
 	mapper := &fakeRESTMapper{mappings: map[schema.GroupKind]schema.GroupVersionKind{
 		{Group: "", Kind: "Pod"}: {Group: "", Version: "v1", Kind: "Pod"},
@@ -84,9 +84,9 @@ func TestWatcherDedupesAcrossRules(t *testing.T) {
 // TestWatcherFiltersByApiGroupRegex proves the apiGroup regex
 // narrows the watch set even further than what the rules alone would need.
 func TestWatcherFiltersByApiGroupRegex(t *testing.T) {
-	rules := []*xscan.Rule{
-		rule(xscan.ResourceSelector{ApiGroup: "", Kind: "Pod"}),
-		rule(xscan.ResourceSelector{ApiGroup: "s3.aws.upbound.io", Kind: "Bucket"}),
+	rules := []*engine.Rule{
+		rule(engine.ResourceSelector{ApiGroup: "", Kind: "Pod"}),
+		rule(engine.ResourceSelector{ApiGroup: "s3.aws.upbound.io", Kind: "Bucket"}),
 	}
 	mapper := &fakeRESTMapper{mappings: map[schema.GroupKind]schema.GroupVersionKind{
 		{Group: "", Kind: "Pod"}:                     {Group: "", Version: "v1", Kind: "Pod"},
@@ -103,7 +103,7 @@ func TestWatcherFiltersByApiGroupRegex(t *testing.T) {
 
 // watchedGVKs runs one Watcher.Apply, starting no real controllers, and
 // returns the kinds it decided to watch.
-func watchedGVKs(mapper meta.RESTMapper, rules []*xscan.Rule, apiGroupRegex *regexp.Regexp) []schema.GroupVersionKind {
+func watchedGVKs(mapper meta.RESTMapper, rules []*engine.Rule, apiGroupRegex *regexp.Regexp) []schema.GroupVersionKind {
 	w := &Watcher{
 		Mapper:     mapper,
 		GroupRegex: apiGroupRegex,

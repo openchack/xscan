@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	xscan "github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 	"k8s.io/client-go/tools/clientcmd"
 )
 
@@ -274,7 +274,7 @@ func completePositional(mode completionMode, sources *ruleSources, current strin
 
 // loadRulesQuietly loads the rules sources chooses, or none if they don't
 // load: completion offers nothing rather than an error.
-func loadRulesQuietly(sources *ruleSources) []*xscan.Rule {
+func loadRulesQuietly(sources *ruleSources) []*engine.Rule {
 	if sources == nil {
 		return nil
 	}

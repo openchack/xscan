@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/openchack/xscan"
+	"github.com/openchack/xscan/internal/engine"
 )
 
 func TestHugoPath(t *testing.T) {
@@ -70,7 +70,7 @@ func TestStripBadges(t *testing.T) {
 }
 
 func TestRuleCatalog(t *testing.T) {
-	rules := []*xscan.Rule{
+	rules := []*engine.Rule{
 		{ID: "kubernetes/Pod/no-latest-tag", Title: `Image must not use "latest"`, Severity: "medium", Description: "Pinning matters.\n"},
 		{ID: "aws/s3/Bucket/no-public-acl", Title: "S3 bucket must not be public", Severity: "critical"},
 		{ID: "aws/iam/Policy/no-wildcard-action", Title: "No wildcard | actions", Severity: "high"},
@@ -291,18 +291,18 @@ func TestParseFeatureExamples(t *testing.T) {
 }
 
 func TestRulePage(t *testing.T) {
-	rule := &xscan.Rule{
+	rule := &engine.Rule{
 		ID:          "aws/s3/Bucket/no-public-acl",
 		Title:       "S3 Bucket must not use a public-read ACL",
 		Description: "A publicly readable bucket ACL exposes objects to anyone.\n",
 		Severity:    "high",
 		Likelihood:  "high",
 		Category:    "access-control",
-		ResourceSelectors: []xscan.ResourceSelector{
+		ResourceSelectors: []engine.ResourceSelector{
 			{ApiGroup: "s3.aws.upbound.io", Version: "*", Kind: "Bucket"},
 		},
-		Check: xscan.Check{Path: "spec.forProvider.acl", Operator: "in", Value: []interface{}{"public-read", "public-read-write"}},
-		Remediation: xscan.Remediation{
+		Check: engine.Check{Path: "spec.forProvider.acl", Operator: "in", Value: []interface{}{"public-read", "public-read-write"}},
+		Remediation: engine.Remediation{
 			Message: `Bucket "{{ .resource.metadata.name }}" has ACL "{{ .value }}", which allows public access.`,
 			Links:   []string{"https://xscan.openchack.com/recommendations/aws/providerconfig/#workload-identity", "https://docs.aws.amazon.com/s3/"},
 		},
@@ -339,7 +339,7 @@ func TestRulePage(t *testing.T) {
 }
 
 func TestRulePageWithoutExamples(t *testing.T) {
-	rule := &xscan.Rule{ID: "x/Y/z", Title: "T", Severity: "low", Check: xscan.Check{Path: "a.b", Operator: "exists"}}
+	rule := &engine.Rule{ID: "x/Y/z", Title: "T", Severity: "low", Check: engine.Check{Path: "a.b", Operator: "exists"}}
 	page := rulePage(rule, nil)
 	if strings.Contains(page, "## Example") {
 		t.Errorf("no examples, but the page has an example section:\n%s", page)
@@ -356,7 +356,7 @@ func TestRuleURL(t *testing.T) {
 }
 
 func TestDescribeCheck(t *testing.T) {
-	cases := map[string]xscan.Check{
+	cases := map[string]engine.Check{
 		"equals `true`":                 {Operator: "equals", Value: true},
 		"is anything other than `x`":    {Operator: "notEquals", Value: "x"},
 		"is one of `a`, `b`":            {Operator: "in", Value: []interface{}{"a", "b"}},

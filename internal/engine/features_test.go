@@ -1,4 +1,4 @@
-package xscan
+package engine
 
 import (
 	"fmt"
@@ -15,7 +15,7 @@ func TestFeatures(t *testing.T) {
 		ScenarioInitializer: InitializeScenario,
 		Options: &godog.Options{
 			Format:   "pretty",
-			Paths:    []string{"features"},
+			Paths:    []string{"../../features"},
 			Strict:   true,
 			TestingT: t,
 		},
@@ -92,7 +92,7 @@ func InitializeScenario(ctx *godog.ScenarioContext) {
 }
 
 func (s *scenarioState) theRuleIsLoaded(ruleID string) error {
-	rule, err := LoadRule("rules", ruleID)
+	rule, err := LoadRule("../../rules", ruleID)
 	if err != nil {
 		return err
 	}
