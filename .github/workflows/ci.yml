@@ -133,9 +133,10 @@ jobs:
             Makefile
       - run: make sast
 
-  # Publishes the total test coverage as a shields.io endpoint badge: writes
-  # coverage.json to a dedicated orphan "badges" branch (never merged into
-  # main), which README.md's badge reads over raw.githubusercontent.com.
+  # Publishes the total test coverage as coverage.svg (and coverage.json)
+  # on a dedicated orphan "badges" branch (never merged into main), which
+  # README.md's badge reads over raw.githubusercontent.com (see
+  # hack/publish-badges.sh). Also release.svg, from the latest release.
   # Only on push to main, not PRs, so the badge reflects main's coverage and
   # PRs never need push access to another branch.
   coverage-badge:
@@ -147,30 +148,26 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
 
       - name: publish to the badges branch
         env:
           PCT: ${{ needs.test.outputs.coverage-pct }}
           COLOR: ${{ needs.test.outputs.coverage-color }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-
-          if git ls-remote --exit-code --heads origin badges >/dev/null 2>&1; then
-            git fetch origin badges:refs/remotes/origin/badges
-            git checkout -B badges origin/badges
-          else
-            git checkout --orphan badges
-            git rm -rf . >/dev/null 2>&1 || true
-          fi
-
-          cat > coverage.json <<JSON
-          {"schemaVersion":1,"label":"coverage","message":"${PCT}%","color":"${COLOR}"}
-          JSON
-
-          git add coverage.json
-          git diff --cached --quiet || git commit -m "chore: update coverage badge [skip ci]"
-          git push origin badges
+          # coverage.json for older links to the shields.io endpoint badge;
+          # coverage.svg is what README.md shows.
+          printf '{"schemaVersion":1,"label":"coverage","message":"%s%%","color":"%s"}\n' "$PCT" "$COLOR" > "$RUNNER_TEMP/coverage.json"
+          go run ./hack/badge coverage "$PCT" > "$RUNNER_TEMP/coverage.svg"
+          # The newest release, prereleases included. The release workflow
+          # also writes release.svg; this keeps it right if that run missed it.
+          tag="$(gh api "repos/$REPO/releases?per_page=1" -q '.[0].tag_name')"
+          go run ./hack/badge release "$tag" > "$RUNNER_TEMP/release.svg"
+          hack/publish-badges.sh "update coverage and release badges" "$RUNNER_TEMP/coverage.json" "$RUNNER_TEMP/coverage.svg" "$RUNNER_TEMP/release.svg"
 
   helm-lint:
     name: helm lint

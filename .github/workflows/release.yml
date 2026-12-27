@@ -262,3 +262,23 @@ jobs:
 
       - name: publish
         run: ./mcp-publisher publish
+
+  # The "Latest release" badge in README.md: release.svg on the badges
+  # branch (see hack/publish-badges.sh). Prereleases count, as xscan has
+  # only prereleases so far.
+  release-badge:
+    name: publish release badge
+    needs: cli-release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # push the badges branch
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          go run ./hack/badge release "$TAG" > "$RUNNER_TEMP/release.svg"
+          hack/publish-badges.sh "update release badge to $TAG" "$RUNNER_TEMP/release.svg"

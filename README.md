@@ -4,11 +4,11 @@
 
 [![CI](https://github.com/openchack/xscan/actions/workflows/ci.yml/badge.svg)](https://github.com/openchack/xscan/actions/workflows/ci.yml)
 [![Release](https://github.com/openchack/xscan/actions/workflows/release.yml/badge.svg)](https://github.com/openchack/xscan/actions/workflows/release.yml)
-[![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/openchack/xscan/badges/coverage.json)](https://github.com/openchack/xscan/actions/workflows/ci.yml)
-[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/openchack/xscan/badge)](https://scorecard.dev/viewer/?uri=github.com/openchack/xscan)
+[![Coverage](https://raw.githubusercontent.com/openchack/xscan/badges/coverage.svg)](https://github.com/openchack/xscan/actions/workflows/ci.yml)
+[![OpenSSF Scorecard](https://raw.githubusercontent.com/openchack/xscan/badges/scorecard.svg)](https://scorecard.dev/viewer/?uri=github.com/openchack/xscan)
 [![Go Reference](https://pkg.go.dev/badge/github.com/openchack/xscan.svg)](https://pkg.go.dev/github.com/openchack/xscan)
 [![golangci-lint](https://img.shields.io/badge/golangci--lint-enabled-brightgreen.svg)](https://github.com/openchack/xscan/actions/workflows/ci.yml)
-[![Latest release](https://img.shields.io/github/v/release/openchack/xscan?include_prereleases&sort=semver)](https://github.com/openchack/xscan/releases)
+[![Latest release](https://raw.githubusercontent.com/openchack/xscan/badges/release.svg)](https://github.com/openchack/xscan/releases)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 **Security scanner for [Crossplane](https://www.crossplane.io/).** Find misconfigurations in CI, in rendered compositions and in live clusters, and see exactly which field to change to make it secure.

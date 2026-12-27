@@ -1,0 +1,42 @@
+name: Scorecard badge
+
+# The "OpenSSF Scorecard" badge in README.md: scorecard.svg on the badges
+# branch (see hack/publish-badges.sh). Its own workflow, run after the
+# Scorecard workflow, because scorecard-action limits what the workflow it
+# publishes from may contain. Reads the score that run published, waiting
+# for it to show up.
+
+on:
+  workflow_run:
+    workflows: ["Scorecard supply-chain security"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  scorecard-badge:
+    name: publish scorecard badge
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # push the badges branch
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - env:
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          url="https://api.scorecard.dev/projects/github.com/$REPO"
+          for _ in $(seq 1 20); do
+            json="$(curl -fsS "$url" || true)"
+            [ "$(echo "$json" | jq -r '.repo.commit // empty')" = "$SHA" ] && break
+            sleep 30
+          done
+          score="$(echo "$json" | jq -r '.score')"
+          echo "score $score for $(echo "$json" | jq -r '.repo.commit')"
+          go run ./hack/badge scorecard "$score" > "$RUNNER_TEMP/scorecard.svg"
+          hack/publish-badges.sh "update scorecard badge" "$RUNNER_TEMP/scorecard.svg"
