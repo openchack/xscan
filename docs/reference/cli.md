@@ -20,6 +20,7 @@ Which flags each mode takes:
 | [`--format`](#scan-flags), [`--fail-on-severity`](#scan-flags), [`--min-score`](#scan-flags) | ✓ | ✓ | | `--format` only |
 | [`--exceptions`](#scan-flags) | ✓ | ✓ | ✓ | |
 | [`--exceptions-affect-score`](#scan-flags) | ✓ | ✓ | | |
+| [`--check-status`](#checking-the-observed-state) | ✓ | ✓ | | |
 | [`--rules-dir`, `--no-builtin-rules`](#rule-sources) | ✓ | ✓ | ✓ | ✓ |
 | [`--resource`](#choosing-kinds-with---resource) | ✓ | ✓ | | ✓ (filters the list) |
 | [`--namespace`, `--context`](#scanning-a-live-cluster) | | ✓ | | |
@@ -108,10 +109,28 @@ The Homebrew cask and the .deb and .rpm packages install it for bash, zsh and fi
 | `--min-score` | *(off)* | Fail when the score is below this value (0 to 100). |
 | `--exceptions` | *(off)* | Path to an exceptions file. See [Accepting risk with exceptions](../guides/exceptions.md). |
 | `--exceptions-affect-score` | `false` | Let acknowledged findings still count toward the score and the pass/fail result. |
+| `--check-status` | `false` | Also check `status.atProvider`, the state the provider observed. See [Checking the observed state](#checking-the-observed-state). |
 | `--resource` | *(every kind)* | Scan only these kinds. See [Choosing kinds with `--resource`](#choosing-kinds-with---resource). |
 | `--rules-dir`, `--no-builtin-rules` | *(built-in rules)* | Which rules to run. See [Rule sources](#rule-sources). |
 
 With neither `--fail-on-severity` nor `--min-score` set, any unacknowledged finding fails the run. With both set, the run fails if either is crossed.
+
+### Checking the observed state
+
+A field left out of a managed resource's `spec.forProvider` gets the cloud's default, and the default is not always safe: an RDS instance is unencrypted unless `storageEncrypted` is set. The spec doesn't show the default. The provider writes it to `status.atProvider` once it has observed the resource.
+
+With `--check-status`, every rule that checks a field under `spec.forProvider` also checks the same field under `status.atProvider`:
+
+```sh
+xscan cluster --check-status
+kubectl get instances.rds.aws.upbound.io -A -o yaml | xscan files --check-status -
+```
+
+- A problem seen only in the status is reported with `(observed state)` in its message.
+- A problem seen in both places is reported once, with `(spec and observed state)`.
+- In JSON output, `sources` lists where it was seen: `spec`, `status` or both.
+
+Rules using `exists` or `notExists` only check the spec, because a field missing from the status may just mean the provider hasn't reported it. Status is there only for resources read back from a cluster, so the flag adds nothing for rendered manifests. It is off by default. The controller takes the same option as the Helm value `checkStatus`.
 
 ## Choosing kinds with `--resource`
 
@@ -217,6 +236,7 @@ score: 100/100 (1 violation(s), 1 acknowledged)
 | `violations[].links` | The rule's remediation links, its best-practice page first. Left out when the rule has none. |
 | `violations[].resource` | The resource it's about: `apiVersion`, `kind`, `namespace` (left out for cluster-scoped kinds) and `name`. |
 | `violations[].location` | Where the resource was read from: `file` as given on the command line, and the `line` its YAML document starts on. Left out for standard input and `xscan cluster`. |
+| `violations[].sources` | With [`--check-status`](#checking-the-observed-state), where the problem was seen: `spec`, `status` or both. Left out otherwise. |
 | `violations[].acknowledged` | `true` if an exception matched. Present only when it did. |
 | `violations[].ackReason`, `ackLink` | The matching exception's `reason` and `link`. |
 | `score` | 0 to 100. [How it's calculated](rule-schema.md#scoring). |

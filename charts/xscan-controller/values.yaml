@@ -50,6 +50,11 @@ exceptions:
   # with its ack reason/link, it just doesn't pull the score down.
   affectScore: false
 
+# Also check status.atProvider, the state the provider observed, so a
+# setting the spec leaves to a cloud default (an unencrypted database, for
+# example) is reported too. Off by default.
+checkStatus: false
+
 rules:
   # Run the rules built into the controller. Set to false to run only your
   # own rules from rules ConfigMaps. With both off, the controller still

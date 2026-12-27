@@ -51,6 +51,9 @@ spec:
             {{- if .Values.exceptions.affectScore }}
             - -exceptions-affect-score=true
             {{- end }}
+            {{- if .Values.checkStatus }}
+            - -check-status=true
+            {{- end }}
             {{- if .Values.otel.endpoint }}
             - -otel-endpoint={{ .Values.otel.endpoint }}
             - -otel-export-interval={{ .Values.otel.exportInterval }}

@@ -135,6 +135,7 @@ type scanOptions struct {
 	failOnSeverity        string
 	exceptionsFile        string
 	exceptionsAffectScore bool
+	checkStatus           bool
 	rules                 *ruleSources
 	resources             resourceFilter
 }
@@ -146,6 +147,7 @@ func addScanFlags(fs *flag.FlagSet) *scanOptions {
 	fs.StringVar(&o.failOnSeverity, "fail-on-severity", "", "fail if any finding is at or above this severity (critical, high, medium, low, info)")
 	addExceptionsFlag(fs, &o.exceptionsFile)
 	fs.BoolVar(&o.exceptionsAffectScore, "exceptions-affect-score", false, "count an acknowledged finding toward the score and the gates; by default it's shown but excluded from both")
+	fs.BoolVar(&o.checkStatus, "check-status", false, "also check status.atProvider, the state the provider observed, for settings the spec leaves to a cloud default")
 	o.rules = addRuleSourceFlags(fs)
 	fs.Var(&o.resources, "resource", resourceFlagUsage)
 	return o

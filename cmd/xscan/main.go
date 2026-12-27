@@ -214,7 +214,7 @@ func (o *scanOptions) scan(stdout, stderr io.Writer, resourcesFor func([]*xscan.
 		if !o.resources.keeps(resource) {
 			continue
 		}
-		found := evaluateResource(rules, resource, exceptions, now)
+		found := evaluateResource(rules, resource, exceptions, now, xscan.EvalOptions{CheckStatus: o.checkStatus})
 		if locations != nil {
 			for j := range found {
 				found[j].Location = locations[i]
@@ -242,11 +242,11 @@ func (o *scanOptions) scan(stdout, stderr io.Writer, resourcesFor func([]*xscan.
 // evaluateResource runs every rule against resource and marks the
 // violations an exception accepts. The CLI and the MCP tools both use it,
 // so they always agree on a resource's findings.
-func evaluateResource(rules []*xscan.Rule, resource xscan.Resource, exceptions []xscan.Exception, now time.Time) []xscan.Violation {
+func evaluateResource(rules []*xscan.Rule, resource xscan.Resource, exceptions []xscan.Exception, now time.Time, opts xscan.EvalOptions) []xscan.Violation {
 	namespace, name := xscan.ResourceNamespaceName(resource)
 	var violations []xscan.Violation
 	for _, rule := range rules {
-		violations = append(violations, xscan.Evaluate(rule, resource)...)
+		violations = append(violations, xscan.EvaluateWith(rule, resource, opts)...)
 	}
 	xscan.AcknowledgeViolations(violations, exceptions, namespace, name, now)
 	ref := xscan.ResourceRefOf(resource)

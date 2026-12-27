@@ -33,6 +33,10 @@ type Violation struct {
 	// Location is where the resource was read from: set by the CLI's files
 	// mode, nil for stdin, a live cluster and the Controller.
 	Location *Location `json:"location,omitempty"`
+	// Sources says where the finding was seen when status checks are on
+	// (EvalOptions.CheckStatus): "spec", "status" (the observed state,
+	// status.atProvider), or both. It is empty otherwise.
+	Sources []string `json:"sources,omitempty"`
 }
 
 // Location is a place in a manifest file: the file as it was given on the
@@ -110,9 +114,25 @@ func NewReport(violations []Violation) Report {
 	return Report{Violations: violations, Score: score}
 }
 
+// EvalOptions changes what EvaluateWith checks.
+type EvalOptions struct {
+	// CheckStatus also runs a rule whose check path starts with
+	// spec.forProvider against the same field under status.atProvider,
+	// the state the provider observed. That catches a field the spec
+	// leaves out and the cloud fills in with an insecure default. Rules
+	// using exists or notExists stay on the spec: a field missing from
+	// status only means the provider hasn't reported it.
+	CheckStatus bool
+}
+
 // Evaluate matches rule's resourceSelectors against resource and returns one
 // Violation per value that satisfies the rule's check.
 func Evaluate(rule *Rule, resource Resource) []Violation {
+	return EvaluateWith(rule, resource, EvalOptions{})
+}
+
+// EvaluateWith is Evaluate with options.
+func EvaluateWith(rule *Rule, resource Resource, opts EvalOptions) []Violation {
 	group, version := splitAPIVersion(toString(resource["apiVersion"]))
 	kind := toString(resource["kind"])
 	if Skips(resource, rule.ID) {
@@ -156,18 +176,91 @@ func Evaluate(rule *Rule, resource Resource) []Violation {
 			}
 			continue
 		}
-		matches := resolvePath(root, path)
-		for _, v := range matchOperator(matches, rule.Check.Operator, rule.Check.Value) {
-			violations = append(violations, Violation{
-				RuleID:     rule.ID,
-				Severity:   rule.Severity,
-				Likelihood: rule.Likelihood,
-				Message:    renderMessage(rule.Remediation.Message, v, resource),
-				Links:      rule.Remediation.Links,
-			})
+		found := checkAt(rule, resource, root, path)
+		statusPath, ok := statusPathFor(path, rule.Check.Operator)
+		if !opts.CheckStatus || !ok {
+			violations = append(violations, found...)
+			continue
 		}
+		violations = append(violations, withStatus(found, checkAt(rule, resource, root, statusPath))...)
 	}
 	return violations
+}
+
+// checkAt runs rule's check against path in root.
+func checkAt(rule *Rule, resource Resource, root interface{}, path string) []Violation {
+	var violations []Violation
+	for _, v := range matchOperator(resolvePath(root, path), rule.Check.Operator, rule.Check.Value) {
+		violations = append(violations, Violation{
+			RuleID:     rule.ID,
+			Severity:   rule.Severity,
+			Likelihood: rule.Likelihood,
+			Message:    renderMessage(rule.Remediation.Message, v, resource),
+			Links:      rule.Remediation.Links,
+		})
+	}
+	return violations
+}
+
+const (
+	specProviderPath   = "spec.forProvider"
+	statusProviderPath = "status.atProvider"
+)
+
+// statusPathFor maps a check path under spec.forProvider to the same field
+// under status.atProvider. ok is false for any other path, and for exists
+// and notExists, whose answer an unobserved status would get wrong.
+func statusPathFor(path, operator string) (statusPath string, ok bool) {
+	if operator == "exists" || operator == "notExists" {
+		return "", false
+	}
+	rest, found := strings.CutPrefix(path, specProviderPath)
+	if !found || (rest != "" && rest[0] != '.' && rest[0] != '[') {
+		return "", false
+	}
+	return statusProviderPath + rest, true
+}
+
+// withStatus merges the findings from the spec and from the observed state
+// into one finding per problem: a status finding with the same message as a
+// spec finding is the same problem seen in both places.
+func withStatus(spec, status []Violation) []Violation {
+	inStatus := map[string]bool{}
+	for _, v := range status {
+		inStatus[v.Message] = true
+	}
+	inSpec := map[string]bool{}
+	merged := make([]Violation, 0, len(spec)+len(status))
+	for _, v := range spec {
+		inSpec[v.Message] = true
+		if inStatus[v.Message] {
+			v.Sources = []string{"spec", "status"}
+			v.Message = noteSource(v.Message, "spec and observed state")
+		} else {
+			v.Sources = []string{"spec"}
+		}
+		merged = append(merged, v)
+	}
+	for _, v := range status {
+		if inSpec[v.Message] {
+			continue
+		}
+		v.Sources = []string{"status"}
+		v.Message = noteSource(v.Message, "observed state")
+		merged = append(merged, v)
+	}
+	return merged
+}
+
+// noteSource adds where a finding was seen to its message, before the final
+// full stop.
+func noteSource(message, source string) string {
+	trimmed := strings.TrimSuffix(message, ".")
+	note := trimmed + " (" + source + ")"
+	if trimmed != message {
+		note += "."
+	}
+	return note
 }
 
 // SkipAnnotation names the rules a resource opts out of, as a

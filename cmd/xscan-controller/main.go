@@ -43,6 +43,7 @@ func main() {
 	rulesNamespace := flag.String("rules-namespace", "", "namespace to watch for rules ConfigMaps (required if -rules-configmap-selector is set; the Helm chart sets this to its own release namespace)")
 	noBuiltinRules := flag.Bool("no-builtin-rules", false, "don't run the rules built into the binary, only custom rules from -rules-configmap-selector ConfigMaps")
 	exceptionsAffectScore := flag.Bool("exceptions-affect-score", false, "if set, an acknowledged (exception-matched) violation still counts toward the /violations score; by default it's excluded from the score but still shown in the result list")
+	checkStatus := flag.Bool("check-status", false, "also check status.atProvider, the state the provider observed, for settings a managed resource's spec leaves to a cloud default")
 	reportAddr := flag.String("report-addr", ":8082", "address to serve the /violations report API on")
 	healthAddr := flag.String("health-addr", ":8081", "address to serve /healthz and /readyz on")
 	otelEndpoint := flag.String("otel-endpoint", "", "OTLP/HTTP Collector endpoint (host:port, no scheme) to export metrics to, e.g. \"otel-collector:4318\"; empty disables metrics entirely — no exporter is constructed, no network activity ever occurs, and xscan never has a default endpoint of its own. Point this at a Collector you run, never a project-run endpoint.")
@@ -204,6 +205,7 @@ func main() {
 	watcher := newWatcher(mgr, groupRegex, &Reconciler{
 		NamespaceRegex:         nsRegex,
 		NamespaceLabelSelector: nsLabelSelector,
+		CheckStatus:            *checkStatus,
 		OnResult:               onResult,
 	})
 
@@ -275,6 +277,7 @@ func newWatcher(mgr manager.Manager, groupRegex *regexp.Regexp, base *Reconciler
 				NamespaceRegex:         base.NamespaceRegex,
 				NamespaceLabelSelector: base.NamespaceLabelSelector,
 				RuleSet:                ruleSet,
+				CheckStatus:            base.CheckStatus,
 				OnResult:               base.OnResult,
 			}
 			template := &unstructured.Unstructured{}
