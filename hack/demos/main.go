@@ -302,11 +302,23 @@ func terminal(sc scene) string {
 	}
 	fmt.Fprintf(&b, "<style>\ntext{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace;font-size:%.0fpx;white-space:pre}\n.cursor{animation:blink 1s steps(1) infinite}@keyframes blink{50%%{opacity:0}}\n%s@media (prefers-reduced-motion:reduce){*{animation:none!important}}\n</style>\n", fontPx, tl.css.String())
 	b.WriteString(body.String())
+	b.WriteString(outline(width, height, 10))
 	b.WriteString("</svg>\n")
 	return b.String()
 }
 
 // describe is the scene as plain text, for screen readers.
+// outline draws a thin border around a window, on top of everything else.
+// The windows' backgrounds match the docs site's dark background, so
+// without it a demo has no visible edge there (issue #48). Slate on night
+// is above 3:1, and the stroke sits inside the viewBox so none of it is
+// clipped.
+func outline(w, h, rx float64) string {
+	const sw = 1.5
+	return fmt.Sprintf(`<rect class="outline" x="%.2f" y="%.2f" width="%.1f" height="%.1f" rx="%.2f" fill="none" stroke="%s" stroke-width="%.1f"/>`+"\n",
+		sw/2, sw/2, w-sw, h-sw, rx-sw/2, slate, sw)
+}
+
 func describe(sc scene) string {
 	var parts []string
 	for _, st := range sc.steps {
@@ -385,6 +397,7 @@ func dashboard(dir string) string {
 	b.WriteString("<title id=\"t\">The xscan dashboard in a cluster: hiding accepted findings leaves the publicly accessible orders-db database (critical) and a Pod using a latest image tag; its how-to-fix link opens the RDS Instance best-practice page.</title>\n")
 	fmt.Fprintf(&b, "<style>\ntext{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px}\n%s%s.ptr{opacity:0}@media (prefers-reduced-motion:reduce){*{animation:none!important}}\n</style>\n", tl.css.String(), css.String())
 	b.WriteString(body.String())
+	b.WriteString(outline(w, h+bar, 12))
 	b.WriteString("</svg>\n")
 	return b.String()
 }

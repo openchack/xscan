@@ -23,4 +23,5 @@ text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;f
 <circle class="click2" cx="1211.5" cy="248.5" r="24" fill="none" stroke="#35D0BA" stroke-width="3"/>
 <g class="ptr"><path d="M0 0v22l6-5 4 9 4-2-4-9h8z" fill="#fff" stroke="#0B1A2E" stroke-width="1.5" stroke-linejoin="round"/></g>
 </g>
+<rect class="outline" x="0.75" y="0.75" width="1278.5" height="762.5" rx="11.25" fill="none" stroke="#5A6B80" stroke-width="1.5"/>
 </svg>
