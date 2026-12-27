@@ -20,6 +20,7 @@ builds:
     goos:
       - linux
       - darwin
+      - windows
     goarch:
       - amd64
       - arm64
@@ -30,6 +31,9 @@ archives:
   - id: xscan
     ids: [xscan]
     formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
     name_template: "xscan_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
     files:
       - LICENSE
@@ -84,7 +88,8 @@ release:
   prerelease: auto
 
 # A Homebrew cask in openchack/homebrew-tap, the tap for all of openchack's
-# tools (brew install openchack/tap/xscan). A cask, not a formula: GoReleaser deprecated `brews`, and casks
+# tools (brew install openchack/tap/xscan). It uses the darwin and linux
+# archives above; the windows zips don't apply. A cask, not a formula: GoReleaser deprecated `brews`, and casks
 # install on Linux too. The binaries aren't notarized, so on macOS the
 # post-install step clears the quarantine flag Gatekeeper would otherwise
 # block them with. The tap's tap_migrations.json moves users of the old
@@ -116,3 +121,29 @@ homebrew_casks:
           on_macos do
             run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/xscan"]
           end
+
+# A Scoop manifest in openchack/scoop-bucket, for Windows:
+#   scoop bucket add openchack https://github.com/openchack/scoop-bucket
+#   scoop install xscan
+# rewritten on every release from the windows zips. Pushing to another repo
+# needs its own token: GITHUB_TOKEN only reaches this one. release.yml
+# passes SCOOP_BUCKET_GITHUB_TOKEN in, a fine-grained token with contents
+# read/write on the bucket. Like the cask, it takes pre-releases too: every
+# xscan release so far is one. Without that token it is skipped, rather
+# than failing the release and the SLSA provenance that waits for it.
+scoops:
+  - name: xscan
+    ids: [xscan]
+    repository:
+      owner: openchack
+      name: scoop-bucket
+      branch: main
+      token: '{{ index .Env "SCOOP_BUCKET_GITHUB_TOKEN" }}'
+    url_template: "https://github.com/openchack/xscan/releases/download/{{ .Tag }}/{{ .ArtifactName }}"
+    commit_author:
+      name: xscan-bot
+      email: 219648030+xscan-bot@users.noreply.github.com
+    homepage: "https://xscan.openchack.com/"
+    description: "Security scanner for Crossplane"
+    license: "Apache-2.0"
+    skip_upload: '{{ if eq (index .Env "SCOOP_BUCKET_GITHUB_TOKEN") "" }}true{{ else }}false{{ end }}'

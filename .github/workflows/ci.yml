@@ -114,6 +114,22 @@ jobs:
           echo "coverage: $pct% ($color)"
       - run: go tool govulncheck ./...
 
+  # The CLI ships for Windows too (see .goreleaser.yaml), so its tests and
+  # the engine's run on a Windows runner. Only those: the controller and
+  # the kind integration tests run in Kubernetes, which is Linux, and the
+  # other packages are dev tools under hack/. gofmt, vet, govulncheck and
+  # coverage stay in "build, vet, test" above, since they don't depend on
+  # the OS.
+  test-windows:
+    name: test on Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - run: go test -count=1 ./cmd/xscan/... .
+
   # gosec builds itself with `go run`. Jobs sharing a setup-go cache key
   # save only the first finished job's cache, so each Go job adds a file
   # to its key (here the Makefile, which pins gosec's version) to get its
@@ -380,6 +396,7 @@ jobs:
     needs:
       - changes
       - test
+      - test-windows
       - gosec
       - helm-lint
       - golangci-lint

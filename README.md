@@ -124,6 +124,8 @@ docker run --rm -v "$PWD:/workspace" -w /workspace \
 score: 74/100 (3 violation(s))
 ```
 
+To install the CLI instead, use Homebrew (`brew install openchack/tap/xscan`) on macOS and Linux. On Windows, download the zip from the [releases page](https://github.com/openchack/xscan/releases); Scoop comes with the next release. [Getting started](docs/getting-started.md#1-get-the-cli) lists every way.
+
 To see what the in-cluster dashboard looks like, open the **[live demo](https://xscan.openchack.com/demo/?demo=1)**. It runs on sample data, so there's nothing to install.
 
 ## Next steps
