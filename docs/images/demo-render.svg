@@ -29,4 +29,5 @@ text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',m
 <text class="a7" x="20.0" y="123.0" fill="#E6EEF6" textLength="663.0" lengthAdjust="spacingAndGlyphs">  <tspan fill="#9FB4CC">fix: </tspan><tspan fill="#35D0BA" text-decoration="underline">https://xscan.openchack.com/recommendations/aws/rds-instance/#no-public-access</tspan></text>
 <text class="a8" x="20.0" y="143.0" fill="#E6EEF6" textLength="0.0" lengthAdjust="spacingAndGlyphs"></text>
 <text class="a9" x="20.0" y="163.0" fill="#E6EEF6" textLength="234.0" lengthAdjust="spacingAndGlyphs"><tspan font-weight="700">score: 90/100 (1 violation(s))</tspan></text>
+<rect class="outline" x="0.75" y="0.75" width="756.1" height="186.5" rx="9.25" fill="none" stroke="#5A6B80" stroke-width="1.5"/>
 </svg>
