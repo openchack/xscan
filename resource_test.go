@@ -67,3 +67,30 @@ func TestResourceRefOf(t *testing.T) {
 		t.Errorf("cluster-scoped String() = %q, want %q", s, "Bucket assets")
 	}
 }
+
+func TestParseResourcesWithLines(t *testing.T) {
+	data := []byte(`# a comment
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: a
+---
+---
+# only a comment
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: b
+`)
+	resources, lines, err := ParseResourcesWithLines(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(resources) != 2 || len(lines) != 2 {
+		t.Fatalf("got %d resources and %d lines, want 2 and 2", len(resources), len(lines))
+	}
+	if lines[0] != 2 || lines[1] != 10 {
+		t.Errorf("lines = %v, want [2 10]", lines)
+	}
+}

@@ -29,6 +29,16 @@ type Violation struct {
 	// resources needs it (names often repeat across namespaces). The
 	// Controller already reports namespace and name per result instead.
 	Resource *ResourceRef `json:"resource,omitempty"`
+	// Location is where the resource was read from: set by the CLI's files
+	// mode, nil for stdin, a live cluster and the Controller.
+	Location *Location `json:"location,omitempty"`
+}
+
+// Location is a place in a manifest file: the file as it was given on the
+// command line, and the line its YAML document starts on.
+type Location struct {
+	File string `json:"file"`
+	Line int    `json:"line,omitempty"`
 }
 
 // Report is the result of scanning one or more resources: every violation

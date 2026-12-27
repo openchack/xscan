@@ -81,7 +81,7 @@ The rule sources apply here too, so `xscan rules --rules-dir my-rules/` shows yo
 
 | Flag | Default | Effect |
 |---|---|---|
-| `--format` | `text` | Output format: `text` for people, `json` for tools. |
+| `--format` | `text` | Output format: `text` for people, `json` for tools, `sarif` for GitHub code scanning. See [SARIF output](#sarif-output). |
 | `--fail-on-severity` | *(off)* | Fail only when a finding is at or above this severity: `critical`, `high`, `medium`, `low` or `info`. |
 | `--min-score` | *(off)* | Fail when the score is below this value (0 to 100). |
 | `--exceptions` | *(off)* | Path to an exceptions file. See [Accepting risk with exceptions](../guides/exceptions.md). |
@@ -175,6 +175,10 @@ score: 100/100 (1 violation(s), 1 acknowledged)
         "kind": "Pod",
         "namespace": "shop",
         "name": "web"
+      },
+      "location": {
+        "file": "manifests/web.yaml",
+        "line": 1
       }
     }
   ],
@@ -190,11 +194,28 @@ score: 100/100 (1 violation(s), 1 acknowledged)
 | `violations[].message` | What is wrong. |
 | `violations[].links` | The rule's remediation links, its best-practice page first. Left out when the rule has none. |
 | `violations[].resource` | The resource it's about: `apiVersion`, `kind`, `namespace` (left out for cluster-scoped kinds) and `name`. |
+| `violations[].location` | Where the resource was read from: `file` as given on the command line, and the `line` its YAML document starts on. Left out for standard input and `xscan cluster`. |
 | `violations[].acknowledged` | `true` if an exception matched. Present only when it did. |
 | `violations[].ackReason`, `ackLink` | The matching exception's `reason` and `link`. |
 | `score` | 0 to 100. [How it's calculated](rule-schema.md#scoring). |
 
 `violations` is always an array, even when it's empty.
+
+## SARIF output
+
+`--format sarif` writes a [SARIF 2.1.0](https://docs.oasis-open.org/sarif/sarif/v2.1.0/) log with one run. Its tool is `xscan`. It lists each rule that fired, with its title, description and remediation links, and a result for every finding:
+
+| SARIF | From |
+|---|---|
+| `ruleId` | The rule ID. |
+| `level` | The severity: `critical` and `high` are `error`, `medium` and `low` are `warning`, `info` is `note`. |
+| `message.text` | The resource and what is wrong, for example `Pod shop/web: Pod "web" has a container running with securityContext.privileged: true.` |
+| `locations[].physicalLocation` | The file and the line the resource's YAML document starts on. Left out for standard input and `xscan cluster`. |
+| `locations[].logicalLocations` | The resource, as `Kind namespace/name`. |
+| `suppressions` | Present when an exception matched: `accepted`, with the exception's reason and link as the justification. |
+| `rules[].properties.security-severity` | GitHub's 0 to 10 score: 9.5 for `critical`, 8.0 for `high`, 5.5 for `medium`, 3.0 for `low`. |
+
+A clean scan still writes a complete log, with an empty `results` array. To upload it from GitHub Actions, see [Show findings in GitHub code scanning](../guides/ci-pipelines.md#show-findings-in-github-code-scanning).
 
 ## Container image
 

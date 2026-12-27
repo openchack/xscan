@@ -100,7 +100,7 @@ func TestPrintReportText(t *testing.T) {
 	})
 
 	var buf bytes.Buffer
-	if err := printReport(&buf, report, "text"); err != nil {
+	if err := printReport(&buf, report, nil, "text"); err != nil {
 		t.Fatalf("printReport: %v", err)
 	}
 
@@ -115,7 +115,7 @@ func TestPrintReportText(t *testing.T) {
 
 func TestPrintReportCleanText(t *testing.T) {
 	var buf bytes.Buffer
-	if err := printReport(&buf, xscan.NewReport(nil), "text"); err != nil {
+	if err := printReport(&buf, xscan.NewReport(nil), nil, "text"); err != nil {
 		t.Fatalf("printReport: %v", err)
 	}
 	if !strings.Contains(buf.String(), "no issues found") {
@@ -129,7 +129,7 @@ func TestPrintReportJSON(t *testing.T) {
 	})
 
 	var buf bytes.Buffer
-	if err := printReport(&buf, report, "json"); err != nil {
+	if err := printReport(&buf, report, nil, "json"); err != nil {
 		t.Fatalf("printReport: %v", err)
 	}
 
@@ -144,7 +144,7 @@ func TestPrintReportJSON(t *testing.T) {
 
 func TestPrintReportUnknownFormat(t *testing.T) {
 	var buf bytes.Buffer
-	if err := printReport(&buf, xscan.NewReport(nil), "xml"); err == nil {
+	if err := printReport(&buf, xscan.NewReport(nil), nil, "xml"); err == nil {
 		t.Error("expected an error for an unknown format, got nil")
 	}
 }

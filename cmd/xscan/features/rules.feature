@@ -36,3 +36,8 @@ Feature: Listing and explaining rules
     When I run xscan with args "rules a b"
     Then the exit code should be 2
     And stderr should start with "xscan: xscan rules takes at most one rule ID"
+
+  Scenario: SARIF is a scan format, not a rule-list format
+    When I run xscan with args "rules --format sarif"
+    Then the exit code should be 2
+    And stderr should start with "xscan: unknown format \"sarif\" (want text or json)"

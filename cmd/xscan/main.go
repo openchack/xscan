@@ -127,7 +127,7 @@ func runFiles(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		_, _ = fmt.Fprintln(stderr, "xscan: no paths given; use - to read from stdin")
 		return 2
 	}
-	return opts.scan(stdout, stderr, func([]*xscan.Rule) ([]xscan.Resource, error) {
+	return opts.scan(stdout, stderr, func([]*xscan.Rule) ([]xscan.Resource, []*xscan.Location, error) {
 		return fileResources(paths, stdin)
 	})
 }
@@ -148,15 +148,17 @@ func runCluster(args []string, stdout, stderr io.Writer) int {
 		_, _ = fmt.Fprintln(stderr, "xscan: xscan cluster takes no paths; use xscan files to scan manifests")
 		return 2
 	}
-	return opts.scan(stdout, stderr, func(rules []*xscan.Rule) ([]xscan.Resource, error) {
-		return clusterResources(rules, *kubeContext, *namespace)
+	return opts.scan(stdout, stderr, func(rules []*xscan.Rule) ([]xscan.Resource, []*xscan.Location, error) {
+		resources, err := clusterResources(rules, *kubeContext, *namespace)
+		return resources, nil, err
 	})
 }
 
 // scan is the part of files and cluster mode after the flags: load the
 // rules and exceptions, get the resources of the wanted kinds, report and
-// gate.
-func (o *scanOptions) scan(stdout, stderr io.Writer, resourcesFor func([]*xscan.Rule) ([]xscan.Resource, error)) int {
+// gate. resourcesFor also returns where each resource was read from, or
+// nil locations when that isn't a file.
+func (o *scanOptions) scan(stdout, stderr io.Writer, resourcesFor func([]*xscan.Rule) ([]xscan.Resource, []*xscan.Location, error)) int {
 	if err := o.validate(); err != nil {
 		_, _ = fmt.Fprintln(stderr, "xscan:", err)
 		return 2
@@ -177,17 +179,25 @@ func (o *scanOptions) scan(stdout, stderr io.Writer, resourcesFor func([]*xscan.
 	}
 	// resourcesFor gets only the rules' selectors for the wanted kinds, so
 	// cluster mode lists nothing else; every rule still evaluates them.
-	resources, err := resourcesFor(o.resources.narrow(rules))
+	resources, locations, err := resourcesFor(o.resources.narrow(rules))
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "xscan:", err)
 		return 2
 	}
-	resources = o.resources.filterResources(resources)
 
 	now := time.Now()
 	var violations []xscan.Violation
-	for _, resource := range resources {
-		violations = append(violations, evaluateResource(rules, resource, exceptions, now)...)
+	for i, resource := range resources {
+		if !o.resources.keeps(resource) {
+			continue
+		}
+		found := evaluateResource(rules, resource, exceptions, now)
+		if locations != nil {
+			for j := range found {
+				found[j].Location = locations[i]
+			}
+		}
+		violations = append(violations, found...)
 	}
 
 	scoringViolations := xscan.ScoringViolations(violations, o.exceptionsAffectScore)
@@ -195,7 +205,7 @@ func (o *scanOptions) scan(stdout, stderr io.Writer, resourcesFor func([]*xscan.
 	if report.Violations == nil {
 		report.Violations = []xscan.Violation{}
 	}
-	if err := printReport(stdout, report, o.format); err != nil {
+	if err := printReport(stdout, report, rules, o.format); err != nil {
 		_, _ = fmt.Fprintln(stderr, "xscan:", err)
 		return 2
 	}
@@ -224,26 +234,35 @@ func evaluateResource(rules []*xscan.Rule, resource xscan.Resource, exceptions [
 }
 
 // fileResources reads and parses every manifest under paths (stdinPath
-// meaning stdin).
-func fileResources(paths []string, stdin io.Reader) ([]xscan.Resource, error) {
+// meaning stdin), and returns where each resource starts: nil for one read
+// from stdin.
+func fileResources(paths []string, stdin io.Reader) ([]xscan.Resource, []*xscan.Location, error) {
 	files, err := collectManifestFiles(paths)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	var resources []xscan.Resource
+	var locations []*xscan.Location
 	for _, path := range files {
 		data, err := readManifest(path, stdin)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
-		parsed, err := xscan.ParseResources(data)
+		parsed, lines, err := xscan.ParseResourcesWithLines(data)
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", sourceName(path), err)
+			return nil, nil, fmt.Errorf("%s: %w", sourceName(path), err)
 		}
 		resources = append(resources, parsed...)
+		for _, line := range lines {
+			var loc *xscan.Location
+			if path != stdinPath {
+				loc = &xscan.Location{File: path, Line: line}
+			}
+			locations = append(locations, loc)
+		}
 	}
-	return resources, nil
+	return resources, locations, nil
 }
 
 // clusterResources lists the live objects cluster mode scans, from kubeContext
@@ -359,8 +378,10 @@ func collectManifestFiles(paths []string) ([]string, error) {
 	return files, nil
 }
 
-func printReport(w io.Writer, report xscan.Report, format string) error {
+func printReport(w io.Writer, report xscan.Report, rules []*xscan.Rule, format string) error {
 	switch format {
+	case "sarif":
+		return writeSARIF(w, report, rules)
 	case "json":
 		enc := json.NewEncoder(w)
 		enc.SetIndent("", "  ")
@@ -391,7 +412,7 @@ func printReport(w io.Writer, report xscan.Report, format string) error {
 		}
 		return nil
 	default:
-		return fmt.Errorf("unknown format %q (want text or json)", format)
+		return fmt.Errorf("unknown format %q (want text, json or sarif)", format)
 	}
 }
 
