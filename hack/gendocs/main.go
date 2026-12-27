@@ -212,12 +212,7 @@ func genPage(src, content string) error {
 	if err != nil {
 		return err
 	}
-	lines := strings.SplitN(string(data), "\n", 2)
-	title := strings.TrimPrefix(lines[0], "# ")
-	body := ""
-	if len(lines) > 1 {
-		body = lines[1]
-	}
+	title, body := splitTitle(string(data))
 
 	if src == "README.md" {
 		// Badges are for the GitHub repo page; on the site they're noise
@@ -259,6 +254,30 @@ func genPage(src, content string) error {
 	}
 	out := "---\n" + front + "---\n\n" + body
 	return os.WriteFile(destFile, []byte(out), 0o600) // #nosec G304 G703 -- destFile is computed from src by destFilePath, rooted under site/content, never external input
+}
+
+var (
+	htmlHeadingRe = regexp.MustCompile(`(?s)\A\s*<h1\b.*?</h1>[ \t]*\n?`)
+	imgAltRe      = regexp.MustCompile(`<img\b[^>]*\balt="([^"]*)"`)
+	htmlTagRe     = regexp.MustCompile(`<[^>]*>`)
+)
+
+// splitTitle takes a page's title off the top of its markdown source and
+// returns it with the rest of the page. The title is a "# " heading, or an
+// HTML <h1> block like the README's logo-with-name heading (for GitHub):
+// that one is titled by its image's alt text (or its text) and dropped
+// from the page, since the site's top bar already shows the logo.
+func splitTitle(src string) (title, body string) {
+	if m := htmlHeadingRe.FindString(src); m != "" {
+		if alt := imgAltRe.FindStringSubmatch(m); alt != nil && strings.TrimSpace(alt[1]) != "" {
+			title = strings.TrimSpace(alt[1])
+		} else {
+			title = strings.Join(strings.Fields(htmlTagRe.ReplaceAllString(m, " ")), " ")
+		}
+		return title, src[len(m):]
+	}
+	first, rest, _ := strings.Cut(src, "\n")
+	return strings.TrimPrefix(first, "# "), rest
 }
 
 // hugoPath maps a repo-relative doc source path to its site *URL* path
