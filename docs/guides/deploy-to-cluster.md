@@ -70,6 +70,8 @@ By default, the controller watches every namespace. Narrow it with Helm values:
 | `namespaceLabelSelector` | `"team=platform,env!=dev"` | Only namespaces whose **labels** match. |
 | `apiGroupRegex` | `"\\.aws\\."` | Only resource kinds from matching API groups. For example, only AWS resources. |
 
+The namespace filters only narrow namespaced resources. Cluster-scoped ones, such as ClusterRoles or cluster-scoped managed resources, are in no namespace and are always scanned.
+
 ```sh
 helm upgrade xscan oci://ghcr.io/openchack/charts/xscan-controller --version 0.1.0-alpha.7 \
   -n xscan --reuse-values --set namespaceLabelSelector="team=platform"

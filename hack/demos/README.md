@@ -67,14 +67,14 @@ crossplane render render/xr.yaml render/composition.yaml render/functions.yaml |
 2. Run `xscan cluster --resource Instance` for the cluster scene.
 
 3. Install the controller from this repo, watching only the demo namespace
-   so kind's own Pods don't fill the dashboard. `^$` keeps cluster-scoped
-   objects such as the CRD's instances:
+   so kind's own Pods don't fill the dashboard (cluster-scoped objects are
+   scanned whatever the filter):
 
    ```sh
    make image-controller   # then kind load the image
    helm install xscan charts/xscan-controller \
      --set image.repository=localhost/xscan-controller --set image.tag=dev \
-     --set image.pullPolicy=Never --set 'namespaceRegex=^$|^shop$'
+     --set image.pullPolicy=Never --set 'namespaceRegex=^shop$'
    ```
 
 4. Acknowledge the built-in ClusterRoles and bindings, so the dashboard shows
