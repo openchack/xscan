@@ -9,7 +9,7 @@ Pick whichever fits your setup.
 **Homebrew** (macOS and Linux):
 
 ```sh
-brew install openchack/xscan/xscan
+brew install openchack/tap/xscan
 ```
 
 **.deb / .rpm** (Debian/Ubuntu or Fedora/RHEL): download the package for your architecture from the [releases page](https://github.com/openchack/xscan/releases) and install it with `sudo dpkg -i xscan_*.deb` or `sudo rpm -i xscan_*.rpm`.

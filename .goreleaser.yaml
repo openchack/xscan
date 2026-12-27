@@ -83,7 +83,8 @@ nfpms:
 release:
   prerelease: auto
 
-# A Homebrew cask, not a formula: GoReleaser deprecated `brews`, and casks
+# A Homebrew cask in openchack/homebrew-tap, the tap for all of openchack's
+# tools (brew install openchack/tap/xscan). A cask, not a formula: GoReleaser deprecated `brews`, and casks
 # install on Linux too. The binaries aren't notarized, so on macOS the
 # post-install step clears the quarantine flag Gatekeeper would otherwise
 # block them with. The tap's tap_migrations.json moves users of the old
@@ -98,7 +99,7 @@ homebrew_casks:
       fish: completions/xscan.fish
     repository:
       owner: openchack
-      name: homebrew-xscan
+      name: homebrew-tap
       branch: main
       token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
     url:
