@@ -10,7 +10,8 @@ image:
   pullPolicy: IfNotPresent
 
 # Restrict watching to namespaces whose name matches this regex.
-# Empty means watch every namespace.
+# Empty means watch every namespace. Cluster-scoped resources (in no
+# namespace) are always watched; neither namespace filter applies to them.
 namespaceRegex: ""
 
 # Restrict watching to namespaces whose Namespace object matches this label

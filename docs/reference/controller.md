@@ -10,8 +10,8 @@ Chart: `oci://ghcr.io/openchack/charts/xscan-controller` (source: [`charts/xscan
 |---|---|---|
 | `image.repository` | `ghcr.io/openchack/xscan-controller` | Change only to use a mirror or a private registry. |
 | `image.tag` | the chart's version | Leave empty to run the controller version that matches the chart. |
-| `namespaceRegex` | `""` | Only watch namespaces whose name matches this regex. Empty means all. |
-| `namespaceLabelSelector` | `""` | Only watch namespaces whose labels match, for example `team=platform,env!=dev`. |
+| `namespaceRegex` | `""` | Only watch namespaces whose name matches this regex. Empty means all. Cluster-scoped resources are always watched. |
+| `namespaceLabelSelector` | `""` | Only watch namespaces whose labels match, for example `team=platform,env!=dev`. Cluster-scoped resources are always watched. |
 | `apiGroupRegex` | `""` | Only watch kinds whose API group matches, for example `\\.aws\\.`. |
 | `exceptions.configMapSelector` | `xscan.openchack.com/exceptions=true` | Label that marks a ConfigMap in the release namespace as an exceptions source. Empty turns exceptions off. |
 | `exceptions.affectScore` | `false` | Let acknowledged findings still lower the score. |

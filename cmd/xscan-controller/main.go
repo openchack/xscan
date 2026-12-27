@@ -34,7 +34,7 @@ func main() {
 	ctrl.SetLogger(zap.New())
 	entryLog := ctrl.Log.WithName("setup")
 
-	namespaceRegex := flag.String("namespace-regex", "", "only watch namespaces whose name matches this regex; empty means watch all namespaces")
+	namespaceRegex := flag.String("namespace-regex", "", "only watch namespaces whose name matches this regex; empty means watch all namespaces (cluster-scoped resources are always watched)")
 	namespaceLabelSelector := flag.String("namespace-label-selector", "", "only watch namespaces whose Namespace object matches this label selector (e.g. \"team=platform,env!=prod\"); empty means no label filtering")
 	apiGroupRegex := flag.String("apigroup-regex", "", "only watch resource kinds whose apiGroup matches this regex, narrowing what the loaded rules would otherwise watch; empty means watch every kind any loaded rule targets")
 	exceptionsConfigMapSelector := flag.String("exceptions-configmap-selector", "", "label selector (e.g. \"xscan.openchack.com/exceptions=true\") for ConfigMaps, within -exceptions-namespace, to treat as exception/risk-acceptance sources; empty disables the exceptions feature entirely (no ConfigMap watch, no extra RBAC exercised)")

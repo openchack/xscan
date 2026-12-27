@@ -50,11 +50,14 @@ type Reconciler struct {
 }
 
 func (r *Reconciler) Reconcile(ctx context.Context, req ctrl.Request) (ctrl.Result, error) {
-	if r.NamespaceRegex != nil && !r.NamespaceRegex.MatchString(req.Namespace) {
+	// The namespace filters are about namespaces: a cluster-scoped object
+	// (req.Namespace is "") is in none, so it is always scanned (#46).
+	namespaced := req.Namespace != ""
+	if namespaced && r.NamespaceRegex != nil && !r.NamespaceRegex.MatchString(req.Namespace) {
 		return ctrl.Result{}, nil
 	}
 
-	if r.NamespaceLabelSelector != nil {
+	if namespaced && r.NamespaceLabelSelector != nil {
 		var ns corev1.Namespace
 		if err := r.Get(ctx, types.NamespacedName{Name: req.Namespace}, &ns); err != nil {
 			if apierrors.IsNotFound(err) {
