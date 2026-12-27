@@ -44,16 +44,27 @@ var severityColour = map[string]string{
 // line gets textLength = its length × charW, so columns line up whichever
 // font the reader's system picks.
 const (
-	cols    = 92
-	fontPx  = 13.0
-	charW   = 7.8 // 0.6em, the usual monospace advance
-	lineH   = 20.0
-	padX    = 20.0
-	padTop  = 18.0
-	padBot  = 18.0
-	barH    = 32.0
-	typeCPS = 28.0 // characters typed per second
+	cols   = 92
+	fontPx = 13.0
+	charW  = 7.8 // 0.6em, the usual monospace advance
+	lineH  = 20.0
+	padX   = 20.0
+	padTop = 18.0
+	padBot = 18.0
+	barH   = 32.0
 )
+
+// tempo stretches every time in the demos: typing, pauses and how long each
+// screen stays up. At 1 the demos were too fast to follow the first time
+// (issue #64); 3 is a third of that speed.
+const tempo = 3.0
+
+// typeCPS is the typing speed, in characters a second, before the
+// small, human unevenness typingSchedule adds.
+const typeCPS = 28.0 / tempo
+
+// dashboardTotal is the dashboard demo's loop, in seconds.
+const dashboardTotal = 15 * tempo
 
 func main() {
 	log.SetFlags(0)
@@ -158,19 +169,141 @@ func (t *timeline) window(from, to float64) string {
 	return cls
 }
 
-// typing gives a class for the cover that slides off a command as it's
-// typed: from start, one character every 1/typeCPS seconds.
-func (t *timeline) typing(start float64, chars int) string {
+// typing gives a class for the cover that slides off text as it's typed:
+// from start, a chunk at a time, as typingSchedule says.
+func (t *timeline) typing(start float64, text string) string {
 	t.n++
 	cls := fmt.Sprintf("a%d", t.n)
-	end := start + float64(chars)/typeCPS
-	w := float64(chars) * charW
-	fmt.Fprintf(&t.css, ".%s{animation:k%d %.2fs infinite}@keyframes k%d{0%%,%.3f%%{transform:translateX(0)}%.3f%%,100%%{transform:translateX(%.1fpx)}}.%s{animation-timing-function:steps(%d,end)}\n",
-		cls, t.n, t.total, t.n, pct(start, t.total), pct(end, t.total), w, cls, chars)
+	at, _ := typingSchedule(text)
+	fmt.Fprintf(&t.css, ".%s{animation:k%d %.2fs step-end infinite}@keyframes k%d{0%%{transform:translateX(0)}", cls, t.n, t.total, t.n)
+	shown := 0
+	for i, c := range typingChunks(text) {
+		shown += len(c)
+		fmt.Fprintf(&t.css, "%.3f%%{transform:translateX(%.1fpx)}", pct(start+at[i], t.total), float64(shown)*charW)
+	}
+	t.css.WriteString("}\n")
 	return cls
 }
 
 func pct(at, total float64) float64 { return at / total * 100 }
+
+// typingChunks splits text the way a person types it, so a demo shows it
+// as readable pieces rather than one even stream of letters: a short word
+// at a time, and a long one a sound at a time (in|stan|ces), breaking
+// before punctuation (data|base|.yaml). A space goes with the word after
+// it. The chunks join back to text.
+func typingChunks(text string) []string {
+	var out []string
+	for i, word := range strings.SplitAfter(text, " ") {
+		lead := ""
+		if i > 0 {
+			lead = " "
+		}
+		word = strings.TrimSuffix(word, " ")
+		if word == "" {
+			if lead != "" {
+				out = append(out, lead)
+			}
+			continue
+		}
+		pieces := []string{word}
+		if len(word) > 5 {
+			pieces = nil
+			for _, part := range splitBefore(word, "./=:") {
+				if len(part) <= 5 {
+					pieces = append(pieces, part)
+					continue
+				}
+				pieces = append(pieces, sounds(part)...)
+			}
+		}
+		pieces[0] = lead + pieces[0]
+		out = append(out, pieces...)
+	}
+	return out
+}
+
+// splitBefore splits s before each byte in seps, except at the start.
+func splitBefore(s, seps string) []string {
+	var out []string
+	start := 0
+	for i := 1; i < len(s); i++ {
+		if strings.IndexByte(seps, s[i]) >= 0 {
+			out = append(out, s[start:i])
+			start = i
+		}
+	}
+	return append(out, s[start:])
+}
+
+func isVowel(c byte) bool { return strings.IndexByte("aeiouyAEIOUY", c) >= 0 }
+
+func isLetter(c byte) bool { return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' }
+
+// sounds splits a word into rough syllables: before a lone consonant
+// between vowels (da|ta), after the first of several (in|stan), then joins
+// neighbours while they stay within four letters (data|base).
+func sounds(w string) []string {
+	lead := len(w) - len(strings.TrimLeftFunc(w, func(r rune) bool { return !isLetter(byte(r)) }))
+	if lead > 0 {
+		out := sounds(w[lead:])
+		out[0] = w[:lead] + out[0]
+		return out
+	}
+	var cuts []int
+	for i := 1; i < len(w); i++ {
+		if !isLetter(w[i]) || isVowel(w[i]) || !isVowel(w[i-1]) {
+			continue
+		}
+		// w[i] starts a consonant run after a vowel.
+		j := i
+		for j < len(w) && isLetter(w[j]) && !isVowel(w[j]) {
+			j++
+		}
+		if j == len(w) || !isLetter(w[j]) {
+			continue
+		}
+		if j-i == 1 {
+			cuts = append(cuts, i)
+		} else {
+			cuts = append(cuts, i+1)
+		}
+	}
+	var syl []string
+	prev := 0
+	for _, c := range cuts {
+		syl = append(syl, w[prev:c])
+		prev = c
+	}
+	syl = append(syl, w[prev:])
+	var out []string
+	for _, s := range syl {
+		if n := len(out); n > 0 && len(out[n-1])+len(s) <= 4 {
+			out[n-1] += s
+			continue
+		}
+		out = append(out, s)
+	}
+	return out
+}
+
+// typingSchedule says when each of text's typingChunks appears, in seconds
+// after typing starts, and when the typing is done. A chunk takes as long
+// as its letters at typeCPS, a little more for some (people don't type
+// evenly), and a short beat comes before each new word.
+func typingSchedule(text string) (at []float64, end float64) {
+	t := 0.0
+	for i, c := range typingChunks(text) {
+		if strings.HasPrefix(c, " ") {
+			t += 0.12 * tempo / 3
+		}
+		// A fixed pattern, so the demo renders the same every time.
+		uneven := []float64{0, 0.18, 0.05, 0.25, 0.1}[i%5]
+		t += float64(len(c)) / typeCPS * (1 + uneven)
+		at = append(at, t)
+	}
+	return at, t
+}
 
 var severityRe = regexp.MustCompile(`^\[(critical|high|medium|low|info)\]`)
 
@@ -209,29 +342,32 @@ func renderLine(line string, emph bool, x, y float64, cls string) string {
 // terminal renders a scene as an animated terminal window: each command is
 // typed, its output appears, the critical finding's fix link is
 // highlighted, then the loop starts again.
-func terminal(sc scene) string {
-	type row struct {
-		text    string
-		emph    bool
-		command bool
-		at      float64 // seconds into the loop when it appears
-		typed   int     // characters typed, for command rows
-		highlit bool    // the fix link to draw attention to
-	}
-	var rows []row
-	t := 0.8
+// row is one line of a terminal demo.
+type row struct {
+	text    string
+	emph    bool
+	command bool
+	at      float64 // seconds into the loop when it appears
+	typing  float64 // seconds it takes to type, for command rows
+	highlit bool    // the fix link to draw attention to
+}
+
+// layout times a scene: when each row appears, and how long the loop is.
+func layout(sc scene) (rows []row, total float64) {
+	t := 0.8 * tempo
 	lastFix := -1
 	for _, st := range sc.steps {
 		cmd := wrap("$ "+st.command, cols, 4)
 		for i, l := range cmd {
-			chars := len(l)
+			typed := strings.TrimLeft(l, " ")
 			if i == 0 {
-				chars -= 2 // the prompt is already there
+				typed = l[2:] // the prompt is already there
 			}
-			rows = append(rows, row{text: l, command: true, at: t, typed: chars})
-			t += float64(chars) / typeCPS
+			_, d := typingSchedule(typed)
+			rows = append(rows, row{text: l, command: true, at: t, typing: d})
+			t += d
 		}
-		t += 0.6 // Enter, then the command runs
+		t += 0.6 * tempo // Enter, then the command runs
 		critical := false
 		for _, out := range st.output {
 			emph := strings.HasSuffix(out, emphasis)
@@ -246,16 +382,24 @@ func terminal(sc scene) string {
 					lastFix = len(rows)
 				}
 				rows = append(rows, r)
-				t += 0.04
+				t += 0.04 * tempo
 			}
 		}
-		t += 1.2
+		t += 1.2 * tempo
 	}
-	highlightAt := t - 0.6
 	if lastFix >= 0 {
 		rows[lastFix].highlit = true
 	}
-	tl := &timeline{total: highlightAt + 6.5}
+	return rows, highlightAt(t) + 6.5*tempo
+}
+
+// highlightAt is when the fix link lights up, given when the last step ended.
+func highlightAt(end float64) float64 { return end - 0.6*tempo }
+
+func terminal(sc scene) string {
+	rows, total := layout(sc)
+	tl := &timeline{total: total}
+	hl := total - 6.5*tempo
 
 	width := padX*2 + cols*charW
 	height := barH + padTop + float64(len(rows))*lineH + padBot
@@ -273,7 +417,7 @@ func terminal(sc scene) string {
 	for i, r := range rows {
 		y := barH + padTop + float64(i)*lineH + fontPx
 		if r.highlit {
-			cls := tl.appear(highlightAt)
+			cls := tl.appear(hl)
 			fmt.Fprintf(body, `<rect class="%s" x="%.1f" y="%.1f" width="%.1f" height="%.0f" rx="4" fill="%s" fill-opacity="0.16" stroke="%s" stroke-opacity="0.7"/>`+"\n",
 				cls, padX-6, y-fontPx-3, float64(len(r.text))*charW+12, lineH+2, teal, teal)
 		}
@@ -281,7 +425,7 @@ func terminal(sc scene) string {
 			body.WriteString(renderLine(r.text, r.emph, padX, y, tl.appear(r.at)))
 			continue
 		}
-		show := tl.appear(r.at - 0.25)
+		show := tl.appear(r.at - 0.25*tempo)
 		cmdText := r.text
 		x := padX
 		if strings.HasPrefix(cmdText, "$ ") {
@@ -295,8 +439,8 @@ func terminal(sc scene) string {
 		fmt.Fprintf(body, `<text class="%s" x="%.1f" y="%.1f" fill="%s" textLength="%.1f" lengthAdjust="spacingAndGlyphs">%s</text>`+"\n",
 			show, x, y, mist, float64(len(cmdText))*charW, html.EscapeString(cmdText))
 		// The cover hides what isn't typed yet and carries the cursor.
-		cover := tl.typing(r.at, len(cmdText))
-		visible := tl.window(r.at-0.25, r.at+float64(r.typed)/typeCPS+0.6)
+		cover := tl.typing(r.at, cmdText)
+		visible := tl.window(r.at-0.25*tempo, r.at+r.typing+0.6*tempo)
 		fmt.Fprintf(body, `<g class="%s"><g class="%s"><rect x="%.1f" y="%.1f" width="%.1f" height="%.0f" fill="%s"/><rect x="%.1f" y="%.1f" width="%.1f" height="%.0f" fill="%s" class="cursor"/></g></g>`+"\n",
 			visible, cover, x, y-fontPx, float64(len(cmdText))*charW+charW*2, lineH, night, x, y-fontPx+1, charW, fontPx+4, teal)
 	}
@@ -357,12 +501,12 @@ func dashboard(dir string) string {
 	}
 
 	const w, h, bar = 1280.0, 720.0, 44.0
-	tl := &timeline{total: 15}
+	tl := &timeline{total: dashboardTotal}
 	var css, body strings.Builder
 
 	// Frames: the full list, accepted findings hidden, then the fix page.
-	f2 := tl.appear(4.2)
-	f3 := tl.appear(8.4)
+	f2 := tl.appear(4.2 * tempo)
+	f3 := tl.appear(8.4 * tempo)
 	urlDash := "localhost:8082"
 	urlDoc := "xscan.openchack.com/recommendations/aws/rds-instance/#no-public-access"
 
@@ -382,7 +526,7 @@ func dashboard(dir string) string {
 	// critical finding's "how to fix" link, then rests on the fix page.
 	ax, ay := ptr.HideAck.X+ptr.HideAck.W/2, ptr.HideAck.Y+ptr.HideAck.H/2
 	fx, fy := ptr.FixLink.X+ptr.FixLink.W/2, ptr.FixLink.Y+ptr.FixLink.H/2
-	at := func(s float64) float64 { return pct(s, tl.total) }
+	at := func(s float64) float64 { return pct(s*tempo, tl.total) }
 	fmt.Fprintf(&css, ".ptr{animation:ptr %.0fs infinite ease-in-out}@keyframes ptr{0%%,%.2f%%{transform:translate(%.0fpx,%.0fpx);opacity:0}%.2f%%{opacity:1}%.2f%%,%.2f%%{transform:translate(%.0fpx,%.0fpx);opacity:1}%.2f%%,%.2f%%{transform:translate(%.0fpx,%.0fpx);opacity:1}%.2f%%,100%%{transform:translate(%.0fpx,%.0fpx);opacity:0}}\n",
 		tl.total, at(1.2), w-80, h-120, at(1.6), at(3.6), at(4.4), ax, ay, at(7.4), at(8.4), fx, fy, at(8.9), fx, fy)
 	fmt.Fprintf(&css, ".click1,.click2{transform-box:fill-box;transform-origin:center;opacity:0}.click1{animation:c1 %.0fs infinite}.click2{animation:c2 %.0fs infinite}@keyframes c1{0%%,%.2f%%{transform:scale(.1);opacity:0}%.2f%%{transform:scale(.2);opacity:.9}%.2f%%,100%%{transform:scale(1);opacity:0}}@keyframes c2{0%%,%.2f%%{transform:scale(.1);opacity:0}%.2f%%{transform:scale(.2);opacity:.9}%.2f%%,100%%{transform:scale(1);opacity:0}}\n",

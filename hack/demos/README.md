@@ -10,7 +10,10 @@ folder into the animated SVGs that the README and the docs home page show:
 | A live cluster | `scenes/cluster.txt` | `docs/images/demo-cluster.svg` |
 | The xscan-controller dashboard | `dashboard/*.jpg`, `dashboard/pointer.json` | `docs/images/demo-dashboard.svg` |
 
-The SVGs animate with CSS only, so they play in an `<img>` tag on GitHub and
+Commands are typed a word or a sound at a time, at a person's uneven pace,
+and every pause is stretched by `tempo` in `main.go` (3: a third of the
+first speed, so the demos can be followed the first time). The SVGs animate
+with CSS only, so they play in an `<img>` tag on GitHub and
 on the docs site, and show their final frame to readers who prefer reduced
 motion.
 
