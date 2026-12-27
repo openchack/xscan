@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
 
 	xscan "github.com/openchack/xscan"
@@ -140,7 +141,7 @@ type scanOptions struct {
 
 func addScanFlags(fs *flag.FlagSet) *scanOptions {
 	o := &scanOptions{}
-	fs.StringVar(&o.format, "format", "text", "output format: text or json")
+	fs.StringVar(&o.format, "format", "text", "output format: text, json, or sarif (for GitHub code scanning)")
 	fs.IntVar(&o.minScore, "min-score", -1, "minimum passing score (0-100); the scan fails if it's below. -1 disables this gate")
 	fs.StringVar(&o.failOnSeverity, "fail-on-severity", "", "fail if any finding is at or above this severity (critical, high, medium, low, info)")
 	addExceptionsFlag(fs, &o.exceptionsFile)
@@ -153,7 +154,7 @@ func addScanFlags(fs *flag.FlagSet) *scanOptions {
 // validate checks the flag values that don't need the rules, so a typo
 // fails before anything is read or listed.
 func (o *scanOptions) validate() error {
-	if err := checkFormat(o.format); err != nil {
+	if err := checkFormat(o.format, "text", "json", "sarif"); err != nil {
 		return err
 	}
 	if o.failOnSeverity != "" && !xscan.IsKnownSeverity(o.failOnSeverity) {
@@ -162,10 +163,18 @@ func (o *scanOptions) validate() error {
 	return nil
 }
 
-func checkFormat(format string) error {
-	switch format {
-	case "text", "json":
+// checkFormat checks format against the formats a mode writes.
+func checkFormat(format string, formats ...string) error {
+	if slices.Contains(formats, format) {
 		return nil
 	}
-	return fmt.Errorf("unknown format %q (want text or json)", format)
+	return fmt.Errorf("unknown format %q (want %s)", format, orList(formats))
+}
+
+// orList joins items as "a or b" or "a, b or c".
+func orList(items []string) string {
+	if len(items) < 2 {
+		return strings.Join(items, "")
+	}
+	return strings.Join(items[:len(items)-1], ", ") + " or " + items[len(items)-1]
 }

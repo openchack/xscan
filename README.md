@@ -46,7 +46,7 @@ All use **the same rules**, so you get the same answer before you deploy and aft
 Add xscan to CI to catch misconfigurations before they are deployed:
 
 - **Reject the merge.** xscan exits non-zero when a finding crosses your threshold: any finding, anything at or above a severity (`--fail-on-severity high`), or a score below a minimum (`--min-score 80`).
-- **Send a report.** `--format json` gives a machine-readable report to keep as a build artifact, post on the pull request or feed into your own tooling.
+- **Send a report.** `--format json` gives a machine-readable report to keep as a build artifact, post on the pull request or feed into your own tooling. `--format sarif` shows findings in GitHub code scanning.
 - **Run it anywhere.** GitHub Actions, GitLab CI, Jenkins, an Argo CD pre-sync hook or your laptop. `xscan files` scans manifests on disk or piped in, `xscan cluster` audits what's already running in a kubectl context, and `xscan rules` lists and explains every check. Add your own rules with `--rules-dir`, alongside the built-in ones.
 
 ### In your AI assistant: `xscan mcp`

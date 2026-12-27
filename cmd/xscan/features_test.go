@@ -66,6 +66,7 @@ func InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Given(`^stdin contains:$`, s.stdinContains)
 	registerClusterSteps(ctx, s)
 	registerRulesSteps(ctx, s)
+	registerSARIFSteps(ctx, s)
 	ctx.When(`^I run xscan with args "([^"]*)"$`, s.iRunXscanWithArgs)
 	ctx.Then(`^the exit code should be (\d+)$`, s.theExitCodeShouldBe)
 	ctx.Then(`^stdout should contain "([^"]*)"$`, s.stdoutShouldContain)
@@ -78,6 +79,8 @@ func InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.Then(`^violation (\d+) should not be acknowledged$`, s.violationShouldNotBeAcknowledged)
 	ctx.Then(`^violation (\d+) should be about "([^"]*)" "([^"]*)" "([^"]*)" "([^"]*)"$`, s.violationShouldBeAbout)
 	ctx.Then(`^the violation of rule "([^"]*)" should link to "([^"]*)"$`, s.theViolationOfRuleShouldLinkTo)
+	ctx.Then(`^violation (\d+) should be located in "([^"]*)" at line (\d+)$`, s.violationShouldBeLocatedAt)
+	ctx.Then(`^violation (\d+) should have no location$`, s.violationShouldHaveNoLocation)
 }
 
 // aFileNamed writes content (a manifest or an exceptions file, both just
@@ -255,6 +258,29 @@ func (s *scenarioState) violationShouldBeAbout(index int, apiVersion, kind, name
 	want := xscan.ResourceRef{APIVersion: apiVersion, Kind: kind, Namespace: namespace, Name: name}
 	if v.Resource == nil || *v.Resource != want {
 		return fmt.Errorf("violation %d: resource = %+v, want %+v", index, v.Resource, want)
+	}
+	return nil
+}
+
+func (s *scenarioState) violationShouldBeLocatedAt(index int, file string, line int) error {
+	v, err := s.violationAt(index)
+	if err != nil {
+		return err
+	}
+	want := xscan.Location{File: s.files[file], Line: line}
+	if v.Location == nil || *v.Location != want {
+		return fmt.Errorf("violation %d: location = %+v, want %+v", index, v.Location, want)
+	}
+	return nil
+}
+
+func (s *scenarioState) violationShouldHaveNoLocation(index int) error {
+	v, err := s.violationAt(index)
+	if err != nil {
+		return err
+	}
+	if v.Location != nil {
+		return fmt.Errorf("violation %d: location = %+v, want none", index, v.Location)
 	}
 	return nil
 }

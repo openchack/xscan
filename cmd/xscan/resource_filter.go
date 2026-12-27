@@ -149,18 +149,10 @@ func (f resourceFilter) narrow(rules []*xscan.Rule) []*xscan.Rule {
 	return narrowed
 }
 
-// filterResources keeps the resources of the wanted kinds.
-func (f resourceFilter) filterResources(resources []xscan.Resource) []xscan.Resource {
-	if len(f) == 0 {
-		return resources
-	}
-	var kept []xscan.Resource
-	for _, r := range resources {
-		if f.matchesResource(r) {
-			kept = append(kept, r)
-		}
-	}
-	return kept
+// keeps reports whether r is of a wanted kind: every resource is, with no
+// -resource flag.
+func (f resourceFilter) keeps(r xscan.Resource) bool {
+	return len(f) == 0 || f.matchesResource(r)
 }
 
 const resourceFlagUsage = "scan only this `kind`, as Kind or Kind.group (e.g. ProviderConfig or ProviderConfig.aws.upbound.io); repeat it or separate kinds with commas"

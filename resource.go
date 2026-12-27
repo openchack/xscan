@@ -39,23 +39,40 @@ func ParseResource(data []byte) (Resource, error) {
 // "---"), skipping empty documents. This is what manifest files scanned from
 // disk go through, since a single file commonly holds several objects.
 func ParseResources(data []byte) ([]Resource, error) {
+	resources, _, err := ParseResourcesWithLines(data)
+	return resources, err
+}
+
+// ParseResourcesWithLines is ParseResources that also returns, for each
+// resource, the 1-based line its YAML document starts on.
+func ParseResourcesWithLines(data []byte) ([]Resource, []int, error) {
 	dec := yaml.NewDecoder(bytes.NewReader(data))
 
 	var resources []Resource
+	var lines []int
 	for {
-		var res Resource
-		if err := dec.Decode(&res); err != nil {
+		var doc yaml.Node
+		if err := dec.Decode(&doc); err != nil {
 			if errors.Is(err, io.EOF) {
 				break
 			}
-			return nil, fmt.Errorf("parse resource: %w", err)
+			return nil, nil, fmt.Errorf("parse resource: %w", err)
+		}
+		var res Resource
+		if err := doc.Decode(&res); err != nil {
+			return nil, nil, fmt.Errorf("parse resource: %w", err)
 		}
 		if res == nil {
 			continue
 		}
+		line := doc.Line
+		if len(doc.Content) > 0 {
+			line = doc.Content[0].Line
+		}
 		resources = append(resources, res)
+		lines = append(lines, line)
 	}
-	return resources, nil
+	return resources, lines, nil
 }
 
 // ResourceRef identifies the object a violation is about.

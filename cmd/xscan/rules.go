@@ -33,7 +33,7 @@ func runRules(args []string, stdout, stderr io.Writer) int {
 		_, _ = fmt.Fprintln(stderr, "xscan: --resource filters the rule list; don't combine it with a rule ID")
 		return 2
 	}
-	if err := checkFormat(*format); err != nil {
+	if err := checkFormat(*format, "text", "json"); err != nil {
 		_, _ = fmt.Fprintln(stderr, "xscan:", err)
 		return 2
 	}

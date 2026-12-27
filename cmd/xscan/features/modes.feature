@@ -94,7 +94,7 @@ Feature: Choosing what to scan with a mode
   Scenario: An unknown --format is an error before anything is scanned
     When I run xscan with args "cluster --format xml"
     Then the exit code should be 2
-    And stderr should start with "xscan: unknown format \"xml\" (want text or json)"
+    And stderr should start with "xscan: unknown format \"xml\" (want text, json or sarif)"
 
   Scenario: A mistyped mode is reported as one
     When I run xscan with args "clutser"
