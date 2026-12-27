@@ -74,7 +74,7 @@
     },
     "operator": {
       "type": "string",
-      "enum": ["equals", "notEquals", "matches", "notMatches", "in", "notIn", "exists", "notExists"]
+      "enum": ["equals", "notEquals", "matches", "notMatches", "in", "notIn", "exists", "notExists", "looksLikeSecret"]
     },
     "condition": {
       "type": "object",
@@ -87,7 +87,7 @@
         },
         "operator": { "$ref": "#/$defs/operator" },
         "value": {
-          "description": "Scalar for equals/notEquals/matches/notMatches; a list for in/notIn; omitted for exists/notExists."
+          "description": "Scalar for equals/notEquals/matches/notMatches; a list for in/notIn; omitted for exists/notExists and looksLikeSecret."
         }
       }
     },
@@ -120,7 +120,7 @@
         },
         "kind": {
           "type": "string",
-          "description": "The resource kind, e.g. \"Pod\", \"Bucket\"."
+          "description": "The resource kind, e.g. \"Pod\", \"Bucket\", or \"*\" for every kind that is scanned."
         },
         "basePath": {
           "type": "string",

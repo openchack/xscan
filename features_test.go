@@ -3,6 +3,7 @@ package xscan
 import (
 	"fmt"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -52,6 +53,8 @@ func InitializeScenario(ctx *godog.ScenarioContext) {
 	ctx.When(`^I scan the manifests?$`, s.iScanTheManifest)
 	ctx.Then(`^the scan should report (\d+) violations?$`, s.theScanShouldReportViolations)
 	ctx.Then(`^the violation should reference rule "([^"]*)"$`, s.theViolationShouldReferenceRule)
+	ctx.Then(`^the violation message should contain "([^"]*)"$`, s.theViolationMessageShouldContain)
+	ctx.Then(`^the violation message should not contain "([^"]*)"$`, s.theViolationMessageShouldNotContain)
 	ctx.Then(`^the violation severity should be "([^"]*)"$`, s.theViolationSeverityShouldBe)
 	ctx.Then(`^the report score should be (\d+)$`, s.theReportScoreShouldBe)
 
@@ -123,6 +126,25 @@ func (s *scenarioState) theViolationShouldReferenceRule(ruleID string) error {
 		}
 	}
 	return fmt.Errorf("no violation referencing rule %q, got: %+v", ruleID, s.violations)
+}
+
+func (s *scenarioState) theViolationMessageShouldContain(text string) error {
+	if len(s.violations) != 1 {
+		return fmt.Errorf("want exactly 1 violation, got %d: %+v", len(s.violations), s.violations)
+	}
+	if !strings.Contains(s.violations[0].Message, text) {
+		return fmt.Errorf("message %q doesn't contain %q", s.violations[0].Message, text)
+	}
+	return nil
+}
+
+func (s *scenarioState) theViolationMessageShouldNotContain(text string) error {
+	for _, v := range s.violations {
+		if strings.Contains(v.Message, text) {
+			return fmt.Errorf("message %q contains %q", v.Message, text)
+		}
+	}
+	return nil
 }
 
 func (s *scenarioState) theViolationSeverityShouldBe(severity string) error {

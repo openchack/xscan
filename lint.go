@@ -10,7 +10,8 @@ import (
 // standalone provider (or core), <family>/<provider>/<kind>/<name> for a
 // provider family. Path is a convention for humans browsing rules/, not
 // something the engine depends on at runtime, so this is what actually
-// keeps it honest.
+// keeps it honest. A rule whose canonical selector matches every kind
+// ("*") lives at <provider>/<name>.
 func lintRulePath(id string, rule *Rule) error {
 	if len(rule.ResourceSelectors) == 0 {
 		return fmt.Errorf("rule %q: no resourceSelectors", id)
@@ -18,6 +19,13 @@ func lintRulePath(id string, rule *Rule) error {
 	canonical := rule.ResourceSelectors[0]
 
 	segments := strings.Split(id, "/")
+	// A rule for every kind has no kind directory: <provider>/<name>.
+	if canonical.IsWildcard() {
+		if len(segments) != 2 || segments[0] != canonical.Provider.Name {
+			return fmt.Errorf("rule %q: a rule for every kind lives at <provider>/<name>, with provider.name %q", id, canonical.Provider.Name)
+		}
+		return nil
+	}
 	if len(segments) < 3 {
 		return fmt.Errorf("rule %q: path too shallow (want <provider>/<kind>/<name> or <family>/<provider>/<kind>/<name>)", id)
 	}

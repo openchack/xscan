@@ -610,6 +610,8 @@ func describeCondition(operator string, value interface{}) string {
 		return "matches the pattern " + codeValue(value)
 	case "notMatches":
 		return "doesn't match the pattern " + codeValue(value)
+	case "looksLikeSecret":
+		return "holds what looks like a literal secret: a value shaped like a known credential, or a long, random-looking value under a secret-like name"
 	}
 	return operator + " " + codeValue(value)
 }
@@ -674,12 +676,20 @@ func rulePage(r *xscan.Rule, examples []featureExample) string {
 		if sel.CheckPath != "" {
 			where += fmt.Sprintf(", checking `%s`", sel.CheckPath)
 		}
-		fmt.Fprintf(&b, "| Applies to | `%s` (`%s`)%s |\n", sel.Kind, group, tableCell(where))
+		if sel.IsWildcard() {
+			fmt.Fprintf(&b, "| Applies to | Every kind xscan scans%s |\n", tableCell(where))
+		} else {
+			fmt.Fprintf(&b, "| Applies to | `%s` (`%s`)%s |\n", sel.Kind, group, tableCell(where))
+		}
 		for _, w := range sel.When {
 			fmt.Fprintf(&b, "| Only when | `%s` %s |\n", w.Path, tableCell(describeCondition(w.Operator, w.Value)))
 		}
 	}
-	fmt.Fprintf(&b, "| Field | `%s` |\n", r.Check.Path)
+	if r.Check.Path == "" {
+		b.WriteString("| Field | Every field, except `status` |\n")
+	} else {
+		fmt.Fprintf(&b, "| Field | `%s` |\n", r.Check.Path)
+	}
 	fmt.Fprintf(&b, "| Finding when the field | %s |\n\n", tableCell(describeCondition(r.Check.Operator, r.Check.Value)))
 
 	var fails, passes *featureExample

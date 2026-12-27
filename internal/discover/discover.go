@@ -32,6 +32,11 @@ func Targets(mapper meta.RESTMapper, rules []*xscan.Rule, apiGroupRegex *regexp.
 	seen := make(map[schema.GroupKind]bool)
 	for _, rule := range rules {
 		for _, sel := range rule.ResourceSelectors {
+			// A wildcard selector checks what the other rules list; it
+			// doesn't make the caller list every kind.
+			if sel.IsWildcard() {
+				continue
+			}
 			if apiGroupRegex != nil && !apiGroupRegex.MatchString(sel.ApiGroup) {
 				continue
 			}

@@ -54,6 +54,9 @@ func TestClusterRoleCoversBuiltinRules(t *testing.T) {
 	}
 	for _, r := range rules {
 		for _, sel := range r.ResourceSelectors {
+			if sel.IsWildcard() {
+				continue // checks what other rules watch; watches nothing itself
+			}
 			want := sel.ApiGroup + "/" + plural(sel.Kind)
 			if !granted[want] {
 				t.Errorf("%s selects %s, which the ClusterRole doesn't grant (%s)", r.ID, sel.Kind, want)
