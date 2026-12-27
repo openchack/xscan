@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"io/fs"
@@ -33,6 +34,7 @@ Usage:
   xscan cluster [flags]               scan live objects in a cluster
   xscan mcp     [flags]               serve the checks to AI assistants over MCP
   xscan rules   [flags] [id]          list the rules, or explain one
+  xscan completion bash|zsh|fish      print a shell completion script
   xscan version                       print the version
 
 Run "xscan <mode> -h" to see a mode's flags.
@@ -53,6 +55,10 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return runMCP(args[1:], stdin, stdout, stderr)
 	case "rules":
 		return runRules(args[1:], stdout, stderr)
+	case "completion":
+		return runCompletion(args[1:], stdout, stderr)
+	case completeCommand:
+		return runComplete(args[1:], stdout)
 	case "help", "-h", "-help", "--help":
 		_, _ = fmt.Fprint(stdout, modesHelp)
 		return 0
@@ -113,12 +119,16 @@ func deprecated(stderr io.Writer, mode string, args []string, old string) {
 	_, _ = fmt.Fprintf(stderr, "xscan: deprecated: %s will be removed in a later release; run \"%s\" instead\n", old, replacement)
 }
 
-func runFiles(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+func filesFlags() (*flag.FlagSet, *scanOptions) {
 	fs := newModeFlagSet("xscan files", modeUsage{
 		synopsis:    "xscan files [flags] <path|->...",
 		description: "Scans manifest files and directories (recursively, .yaml and .yml). Use - to read\nmanifests from stdin, e.g. crossplane render ... | xscan files -",
 	})
-	opts := addScanFlags(fs)
+	return fs, addScanFlags(fs)
+}
+
+func runFiles(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	fs, opts := filesFlags()
 	paths, code, ok := parseModeFlags(fs, args, stdout, stderr)
 	if !ok {
 		return code
@@ -132,14 +142,26 @@ func runFiles(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	})
 }
 
-func runCluster(args []string, stdout, stderr io.Writer) int {
+// clusterOptions are cluster mode's flags: the scan flags, plus where to
+// connect.
+type clusterOptions struct {
+	*scanOptions
+	namespace, kubeContext string
+}
+
+func clusterFlags() (*flag.FlagSet, *clusterOptions) {
 	fs := newModeFlagSet("xscan cluster", modeUsage{
 		synopsis:    "xscan cluster [flags]",
 		description: "Scans live objects in a cluster, from your kubeconfig: every kind a loaded rule\nchecks, across all namespaces. It only reads.",
 	})
-	opts := addScanFlags(fs)
-	namespace := fs.String("namespace", "", "scan only this namespace (cluster-scoped kinds are then skipped)")
-	kubeContext := fs.String("context", "", "the kubeconfig context to use instead of the current one")
+	o := &clusterOptions{scanOptions: addScanFlags(fs)}
+	fs.StringVar(&o.namespace, "namespace", "", "scan only this namespace (cluster-scoped kinds are then skipped)")
+	fs.StringVar(&o.kubeContext, "context", "", "the kubeconfig context to use instead of the current one")
+	return fs, o
+}
+
+func runCluster(args []string, stdout, stderr io.Writer) int {
+	fs, opts := clusterFlags()
 	positional, code, ok := parseModeFlags(fs, args, stdout, stderr)
 	if !ok {
 		return code
@@ -149,7 +171,7 @@ func runCluster(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	return opts.scan(stdout, stderr, func(rules []*xscan.Rule) ([]xscan.Resource, []*xscan.Location, error) {
-		resources, err := clusterResources(rules, *kubeContext, *namespace)
+		resources, err := clusterResources(rules, opts.kubeContext, opts.namespace)
 		return resources, nil, err
 	})
 }

@@ -2,6 +2,12 @@ version: 2
 
 project_name: xscan
 
+# Shell completion scripts, shipped in the archives, the Homebrew cask and
+# the .deb/.rpm packages, so Tab completion works straight after install.
+before:
+  hooks:
+    - sh -c 'mkdir -p completions && for shell in bash zsh fish; do go run ./cmd/xscan completion "$shell" > "completions/xscan.$shell"; done'
+
 # Only the CLI is distributed this way — xscan-controller is a Kubernetes
 # controller, installed via the Helm chart (see charts/xscan-controller),
 # not a binary end users run directly.
@@ -25,6 +31,10 @@ archives:
     ids: [xscan]
     formats: [tar.gz]
     name_template: "xscan_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+      - completions/*
 
 checksum:
   name_template: "xscan_{{ .Version }}_checksums.txt"
@@ -60,6 +70,13 @@ nfpms:
     formats:
       - deb
       - rpm
+    contents:
+      - src: completions/xscan.bash
+        dst: /usr/share/bash-completion/completions/xscan
+      - src: completions/xscan.zsh
+        dst: /usr/share/zsh/site-functions/_xscan
+      - src: completions/xscan.fish
+        dst: /usr/share/fish/vendor_completions.d/xscan.fish
 
 # release.yml derives its own is_prerelease from the tag the same way;
 # keep these in sync if that logic ever changes.
@@ -75,6 +92,10 @@ homebrew_casks:
   - name: xscan
     ids: [xscan]
     binaries: [xscan]
+    completions:
+      bash: completions/xscan.bash
+      zsh: completions/xscan.zsh
+      fish: completions/xscan.fish
     repository:
       owner: openchack
       name: homebrew-xscan

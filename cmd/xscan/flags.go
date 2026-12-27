@@ -154,7 +154,7 @@ func addScanFlags(fs *flag.FlagSet) *scanOptions {
 // validate checks the flag values that don't need the rules, so a typo
 // fails before anything is read or listed.
 func (o *scanOptions) validate() error {
-	if err := checkFormat(o.format, "text", "json", "sarif"); err != nil {
+	if err := checkFormat(o.format, scanFormats...); err != nil {
 		return err
 	}
 	if o.failOnSeverity != "" && !xscan.IsKnownSeverity(o.failOnSeverity) {
@@ -162,6 +162,12 @@ func (o *scanOptions) validate() error {
 	}
 	return nil
 }
+
+// The formats files and cluster write, and rules writes.
+var (
+	scanFormats  = []string{"text", "json", "sarif"}
+	rulesFormats = []string{"text", "json"}
+)
 
 // checkFormat checks format against the formats a mode writes.
 func checkFormat(format string, formats ...string) error {

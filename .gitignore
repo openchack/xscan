@@ -45,8 +45,10 @@ profile.cov
 go.work
 go.work.sum
 
-# GoReleaser build output (`goreleaser release --snapshot --clean`)
+# GoReleaser build output (`goreleaser release --snapshot --clean`), and
+# the completion scripts its before hook writes
 /dist/
+/completions/
 
 # env file
 .env

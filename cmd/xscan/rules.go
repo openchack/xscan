@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"flag"
 	"fmt"
 	"io"
 	"strings"
@@ -12,15 +13,26 @@ import (
 
 // runRules is the CLI version of the MCP list_rules and explain_rule
 // tools: with no ID it lists the loaded rules, with one it explains it.
-func runRules(args []string, stdout, stderr io.Writer) int {
+// rulesOptions are rules mode's flags.
+type rulesOptions struct {
+	sources *ruleSources
+	format  string
+	filter  resourceFilter
+}
+
+func rulesFlags() (*flag.FlagSet, *rulesOptions) {
 	fs := newModeFlagSet("xscan rules", modeUsage{
 		synopsis:    "xscan rules [flags] [id]",
 		description: "Lists the rules xscan loads, or with a rule ID explains that rule: why it matters,\nthe field it checks and how to fix a finding.",
 	})
-	sources := addRuleSourceFlags(fs)
-	format := fs.String("format", "text", "output format: text or json")
-	var filter resourceFilter
-	fs.Var(&filter, "resource", "list only the rules that check this `kind`, as Kind or Kind.group (e.g. ProviderConfig or ProviderConfig.aws.upbound.io); repeat it or separate kinds with commas")
+	o := &rulesOptions{sources: addRuleSourceFlags(fs)}
+	fs.StringVar(&o.format, "format", "text", "output format: text or json")
+	fs.Var(&o.filter, "resource", "list only the rules that check this `kind`, as Kind or Kind.group (e.g. ProviderConfig or ProviderConfig.aws.upbound.io); repeat it or separate kinds with commas")
+	return fs, o
+}
+
+func runRules(args []string, stdout, stderr io.Writer) int {
+	fs, opts := rulesFlags()
 	ids, code, ok := parseModeFlags(fs, args, stdout, stderr)
 	if !ok {
 		return code
@@ -29,33 +41,33 @@ func runRules(args []string, stdout, stderr io.Writer) int {
 		_, _ = fmt.Fprintln(stderr, "xscan: xscan rules takes at most one rule ID")
 		return 2
 	}
-	if len(ids) == 1 && len(filter) > 0 {
+	if len(ids) == 1 && len(opts.filter) > 0 {
 		_, _ = fmt.Fprintln(stderr, "xscan: --resource filters the rule list; don't combine it with a rule ID")
 		return 2
 	}
-	if err := checkFormat(*format, "text", "json"); err != nil {
+	if err := checkFormat(opts.format, rulesFormats...); err != nil {
 		_, _ = fmt.Fprintln(stderr, "xscan:", err)
 		return 2
 	}
-	rules, err := sources.load()
+	rules, err := opts.sources.load()
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "xscan:", err)
 		return 2
 	}
 
 	if len(ids) == 0 {
-		if err := filter.validate(rules); err != nil {
+		if err := opts.filter.validate(rules); err != nil {
 			_, _ = fmt.Fprintln(stderr, "xscan:", err)
 			return 2
 		}
 		var wanted []*xscan.Rule
 		for _, r := range rules {
-			if filter.matchesRule(r) {
+			if opts.filter.matchesRule(r) {
 				wanted = append(wanted, r)
 			}
 		}
 		out := listRules(wanted, "", "")
-		if *format == "json" {
+		if opts.format == "json" {
 			return writeJSON(stdout, stderr, out)
 		}
 		printRuleList(stdout, out)
@@ -68,7 +80,7 @@ func runRules(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	out := explainRule(rule)
-	if *format == "json" {
+	if opts.format == "json" {
 		return writeJSON(stdout, stderr, out)
 	}
 	printRuleExplanation(stdout, out)

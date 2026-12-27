@@ -30,6 +30,8 @@ go install github.com/openchack/xscan/cmd/xscan@latest
 xscan --help
 ```
 
+Homebrew and the packages also set up Tab completion for bash, zsh and fish. For other installs, see [Shell completion](reference/cli.md#shell-completion).
+
 Released versions are listed on the [releases page](https://github.com/openchack/xscan/releases). xscan is in alpha, so pin an exact version anywhere it matters, such as CI.
 
 ## 2. Run your first scan
