@@ -5,6 +5,8 @@ import (
 	"path"
 	"strings"
 	"text/template"
+
+	"github.com/openchack/xscan/internal/fieldpath"
 )
 
 type Violation struct {
@@ -168,7 +170,7 @@ func EvaluateWith(rule *Rule, resource Resource, opts EvalOptions) []Violation {
 			continue
 		}
 		if rule.Check.Operator == operatorLooksLikeSecret {
-			for _, base := range resolvePath(root, path) {
+			for _, base := range fieldpath.Resolve(root, path) {
 				for _, f := range findSecrets(base, path) {
 					violations = append(violations, Violation{
 						RuleID:     rule.ID,
@@ -223,7 +225,7 @@ func graphViolations(rule *Rule, resource Resource, root interface{}, path strin
 // checkAt runs rule's check against path in root.
 func checkAt(rule *Rule, resource Resource, root interface{}, path string) []Violation {
 	var violations []Violation
-	for _, v := range matchOperator(resolvePath(root, path), rule.Check.Operator, rule.Check.Value) {
+	for _, v := range matchOperator(fieldpath.Resolve(root, path), rule.Check.Operator, rule.Check.Value) {
 		violations = append(violations, Violation{
 			RuleID:     rule.ID,
 			Severity:   rule.Severity,
@@ -347,7 +349,7 @@ func resolveBase(resource Resource, basePath string) interface{} {
 	if basePath == "" {
 		return resource
 	}
-	vals := resolvePath(resource, basePath)
+	vals := fieldpath.Resolve(resource, basePath)
 	if len(vals) == 0 {
 		return nil
 	}
@@ -356,7 +358,7 @@ func resolveBase(resource Resource, basePath string) interface{} {
 
 func guardPasses(root interface{}, when []Condition) bool {
 	for _, cond := range when {
-		vals := resolvePath(root, cond.Path)
+		vals := fieldpath.Resolve(root, cond.Path)
 		if len(matchOperator(vals, cond.Operator, cond.Value)) == 0 {
 			return false
 		}

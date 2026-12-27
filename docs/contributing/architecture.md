@@ -13,6 +13,7 @@ xscan/
   schemas/                  # the rule file JSON Schema, go:embed'd for ParseRule
   web/                      # the report viewer (static HTML/JS), go:embed'd into xscan-controller
   internal/engine/          # package `engine` — the shared engine (see below)
+  internal/fieldpath/       # resolves a rule's dot paths, e.g. spec.containers[*].image
   internal/discover/        # maps the rules' kinds to a cluster's served resources
   cmd/xscan/                # the CLI, one-shot and light
   cmd/xscan-controller/     # the Controller, in-cluster and continuous
@@ -25,9 +26,12 @@ xscan/
 
 - **`rule.go`** — `Rule`/`ResourceSelector`/`Check`/`Condition` types; `LoadRule`/`LoadRules` (from any `fs.FS`, disk or embedded).
 - **`resource.go`** — parses YAML into the generic `Resource` (`map[string]interface{}`) the rest of the engine operates on; `ParseResources` splits multi-document files.
-- **`path.go`** — `resolvePath`: dot-path resolution with `[*]`/`[N]` array support.
 - **`operator.go`** — the 8 check/guard operators (`equals`, `notEquals`, `matches`, `notMatches`, `in`, `notIn`, `exists`, `notExists`).
 - **`engine.go`** — `Evaluate(rule, resource)`: matches selectors, applies `basePath`/`when` guards, runs the check, renders the remediation message; `NewReport(violations)`: OWASP-style severity × likelihood scoring.
+
+It uses leaf packages that know nothing about rules:
+
+- **`internal/fieldpath`** — `Resolve`: dot-path resolution with `[*]`/`[N]` array support.
 
 The data it works from is embedded in the root package, `embed.go`, because `go:embed` can't reach parent directories:
 
